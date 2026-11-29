@@ -21,4 +21,13 @@ public interface UserRepository extends JpaRepository<User, String > {
     @org.springframework.data.jpa.repository.Query("SELECT DISTINCT u.id FROM User u JOIN u.roles r WHERE r = :role")
     List<String> findIdsByRole(@org.springframework.data.repository.query.Param("role") com.example.demo.enums.Role role);
 
+    // Có tài khoản khác (trừ excludeUserId) mang role này và dùng số điện thoại này không
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COUNT(u) > 0 FROM User u JOIN u.roles r
+            WHERE r = :role AND u.phoneNumber = :phoneNumber AND u.id <> :excludeUserId
+            """)
+    boolean existsByRoleAndPhone(@org.springframework.data.repository.query.Param("role") com.example.demo.enums.Role role,
+                                 @org.springframework.data.repository.query.Param("phoneNumber") String phoneNumber,
+                                 @org.springframework.data.repository.query.Param("excludeUserId") String excludeUserId);
+
 }

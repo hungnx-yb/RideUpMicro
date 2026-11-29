@@ -34,6 +34,7 @@ public enum ErrorCode {
     FACE_VERIFICATION_FAILED(2011, "Face verification failed. Face does not match registered driver profile.", HttpStatus.BAD_REQUEST),
     FACE_SPOOF_DETECTED(2012, "Spoofed or fake face detected. Please use live camera.", HttpStatus.BAD_REQUEST),
     AI_SERVICE_ERROR(2013, "AI face verification service is unavailable or encountered an error.", HttpStatus.SERVICE_UNAVAILABLE),
+    CUSTOMER_PHONE_ALREADY_USED(1018, "Số điện thoại đã tồn tại", HttpStatus.BAD_REQUEST),
     DRIVER_PHONE_ALREADY_USED(2015, "Số điện thoại đã được dùng cho một tài khoản tài xế khác đang hoạt động", HttpStatus.BAD_REQUEST),
     FACE_NOT_MATCH_ID_CARD(2014, "Khuôn mặt quét eKYC không khớp với ảnh chân dung trên thẻ CCCD. Vui lòng quét khuôn mặt chính chủ.", HttpStatus.BAD_REQUEST),
     
