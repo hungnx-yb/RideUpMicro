@@ -45,7 +45,7 @@ const LoginScreen = ({ navigation }) => {
       const backendMsg = error.response?.data?.message || error.message || 'Không thể kết nối đến máy chủ.';
       const backendCode = error.response?.data?.code;
       if (backendCode === 1007) {
-        setErrorMsg('Tài khoản này không phải tài khoản khách hàng. Vui lòng sử dụng app tài xế.');
+        setErrorMsg('Tài khoản không tồn tại.');
       } else {
         setErrorMsg(backendMsg);
       }
