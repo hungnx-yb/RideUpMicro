@@ -539,7 +539,7 @@ function AdminDriverManagementPage() {
                 type="search"
                 value={keywordInput}
                 onChange={(e) => setKeywordInput(e.target.value)}
-                placeholder="Tên, email, SĐT, CCCD, GPLX, biển số…"
+                placeholder="Tên, SĐT, CCCD, GPLX, email…"
                 className={`${inputClass} pl-9`}
               />
             </div>

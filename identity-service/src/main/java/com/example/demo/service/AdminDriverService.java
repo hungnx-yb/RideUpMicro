@@ -116,8 +116,7 @@ public class AdminDriverService {
                         cb.like(cb.lower(cb.coalesce(user.get("email"), "")), like),
                         cb.like(cb.lower(cb.coalesce(user.get("phoneNumber"), "")), like),
                         cb.like(cb.lower(cb.coalesce(root.get("cccd"), "")), like),
-                        cb.like(cb.lower(cb.coalesce(root.get("gplx"), "")), like),
-                        cb.like(cb.lower(cb.coalesce(vehicle.get("plateNumber"), "")), like)
+                        cb.like(cb.lower(cb.coalesce(root.get("gplx"), "")), like)
                 ));
             }
 
