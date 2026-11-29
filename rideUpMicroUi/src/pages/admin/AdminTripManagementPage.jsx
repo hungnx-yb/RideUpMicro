@@ -42,7 +42,6 @@ const DEFAULT_FILTERS = {
 
 const TRIP_STATUS = {
   OPEN: { label: "Đang nhận khách", tone: "blue" },
-  FULL: { label: "Đã đủ chỗ", tone: "amber" },
   STARTED: { label: "Đang chạy", tone: "orange" },
   COMPLETED: { label: "Hoàn thành", tone: "green" },
   CANCELED: { label: "Đã hủy", tone: "red" },

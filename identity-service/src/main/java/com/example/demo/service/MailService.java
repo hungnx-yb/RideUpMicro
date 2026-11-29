@@ -131,5 +131,26 @@ public class MailService {
             log.error("Failed to send OTP change password email to {}: {}", email, e.getMessage());
         }
     }
+
+    public void sendNewPasswordEmail(String email, String newPassword, String username) {
+        String displayName = (username != null && !username.isBlank()) ? username : "bạn";
+        String subject = "Mật khẩu mới cho tài khoản RideUp";
+        String content = "<b>Xin chào " + displayName + ",</b><br><br>"
+                + "Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản trên ứng dụng RideUp.<br>"
+                + "Mật khẩu mới của bạn là:<br><br>"
+                + "<h2 style=\"letter-spacing: 2px;\">" + newPassword + "</h2><br>"
+                + "Vui lòng đăng nhập bằng mật khẩu này và đổi lại mật khẩu mới để đảm bảo an toàn cho tài khoản.";
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(email);
+            helper.setSubject(subject);
+            helper.setText(content, true);
+            mailSender.send(message);
+        } catch (Exception e) {
+            log.error("Failed to send new password email to {}: {}", email, e.getMessage());
+            throw new RuntimeException("Không thể gửi email mật khẩu mới", e);
+        }
+    }
 }
 

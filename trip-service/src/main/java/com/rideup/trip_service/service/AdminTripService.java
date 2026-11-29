@@ -53,7 +53,7 @@ public class AdminTripService {
 
     /**
      * @param keyword  tìm theo mã chuyến, địa chỉ đi / đến
-     * @param status   ALL | OPEN | FULL | STARTED | COMPLETED | CANCELED
+     * @param status   ALL | OPEN | STARTED | COMPLETED | CANCELED
      * @param fromDate lọc giờ khởi hành từ ngày này (bao gồm)
      * @param toDate   lọc giờ khởi hành đến hết ngày này (bao gồm)
      */
@@ -69,10 +69,13 @@ public class AdminTripService {
         Sort sort = Sort.by(Sort.Direction.DESC, "departureTime").and(Sort.by(Sort.Direction.ASC, "id"));
         Page<Trip> result = tripRepository.findAll(spec, PageRequest.of(Math.max(page, 0), safeSize, sort));
 
-        // Số chuyến theo từng trạng thái, cùng bộ lọc (trừ trạng thái) để hiện trên tab
+        // Số chuyến theo từng trạng thái (trừ FULL), cùng bộ lọc để hiện trên tab
         Map<String, Long> statusCounts = new LinkedHashMap<>();
         long total = 0;
         for (TripStatus value : TripStatus.values()) {
+            if (value == TripStatus.FULL) {
+                continue;
+            }
             long count = tripRepository.count(baseSpec.and(hasStatus(value)));
             statusCounts.put(value.name(), count);
             total += count;
@@ -94,6 +97,7 @@ public class AdminTripService {
                                          LocalDate fromDate, LocalDate toDate) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.notEqual(root.get("status"), TripStatus.FULL));
 
             if (keyword != null && !keyword.isBlank()) {
                 String like = "%" + keyword.trim().toLowerCase() + "%";

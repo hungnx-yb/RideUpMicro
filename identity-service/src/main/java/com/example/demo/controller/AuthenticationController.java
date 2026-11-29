@@ -83,6 +83,14 @@ public class AuthenticationController {
                 .build();
     }
 
+    @PostMapping("/forgot-password")
+    public ApiResponse<Void> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        authenticationService.forgotPassword(request);
+        return ApiResponse.<Void>builder()
+                .message("Mật khẩu mới đã được gửi về email của bạn")
+                .build();
+    }
+
 
     @GetMapping("/set")
     public ApiResponse<String> set() {

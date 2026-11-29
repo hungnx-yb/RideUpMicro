@@ -16,6 +16,7 @@ apiClient.interceptors.request.use(
       config.url &&
       (config.url.includes('/auth/authentication') ||
         config.url.includes('/auth/register') ||
+        config.url.includes('/auth/forgot-password') ||
         config.url.includes('/api/location/province') ||
         config.url.includes('/api/location/ward') ||
         config.url.includes('/config/max-distance'))
@@ -45,6 +46,9 @@ export const apiService = {
   },
   register: async (payload) => {
     return await apiClient.post('/api/identity/auth/register', payload);
+  },
+  forgotPassword: async (email) => {
+    return await apiClient.post('/api/identity/auth/forgot-password', { email, role: 'CUSTOMER' });
   },
   getMyUserInfo: async () => {
     return await apiClient.get('/api/identity/users/me');

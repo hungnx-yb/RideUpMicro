@@ -32,6 +32,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -292,6 +293,52 @@ public class AuthenticationService {
         userRepository.save(user);
         redisTemplate.delete(RedisPrefixKeyConstant.OTP_CHANGE_PASSWORD + user.getId());
         refreshTokenRepository.revokeAllByUser(user);
+    }
+
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        if (request == null || request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+        }
+
+        String email = request.getEmail().trim();
+        List<User> candidates = userRepository.findAllByEmailAndVerifiedIsTrue(email);
+        if (candidates.isEmpty()) {
+            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+        }
+
+        Role targetRole = Role.DRIVER;
+        if (request.getRole() != null && !request.getRole().isBlank()) {
+            try {
+                targetRole = Role.valueOf(request.getRole().trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new AppException(ErrorCode.UNAUTHORIZED);
+            }
+        }
+
+        Role finalRole = targetRole;
+        User user = candidates.stream()
+                .filter(u -> u.getRoles() != null && u.getRoles().contains(finalRole))
+                .findFirst()
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        String newPassword = generateRandomPassword(10);
+        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        refreshTokenRepository.revokeAllByUser(user);
+
+        mailService.sendNewPasswordEmail(user.getEmail(), newPassword, user.getFullName());
+    }
+
+    private String generateRandomPassword(int length) {
+        final String chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+        SecureRandom random = new SecureRandom();
+        StringBuilder sb = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            sb.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return sb.toString();
     }
 
     @Scheduled(cron = "0 0 2 * * ?")
