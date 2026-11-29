@@ -7,7 +7,6 @@ import com.example.demo.entity.User;
 import com.example.demo.exception.AppException;
 import com.example.demo.exception.ErrorCode;
 import com.example.demo.enums.DriverStatus;
-import com.example.demo.enums.Role;
 import com.example.demo.repository.DriverProfileRepository;
 import com.example.demo.repository.UserRepository;
 import lombok.AccessLevel;
@@ -68,12 +67,6 @@ public class UserService {
         if (request.getPhoneNumber() != null) {
             String phoneNumber = request.getPhoneNumber().trim();
             boolean phoneChanged = !phoneNumber.equals(user.getPhoneNumber());
-            // Khách hàng không được dùng số đã thuộc về tài khoản khách hàng khác
-            if (phoneChanged && !phoneNumber.isEmpty()
-                    && user.getRoles() != null && user.getRoles().contains(Role.CUSTOMER)
-                    && userRepository.existsByRoleAndPhone(Role.CUSTOMER, phoneNumber, user.getId())) {
-                throw new AppException(ErrorCode.CUSTOMER_PHONE_ALREADY_USED);
-            }
             // Tài xế đang hoạt động không được đổi sang số đã thuộc về tài xế đang hoạt động khác
             boolean isActiveDriver = driverProfileRepository.findByUser(user)
                     .map(p -> p.getStatus() == DriverStatus.PENDING || p.getStatus() == DriverStatus.APPROVED)
