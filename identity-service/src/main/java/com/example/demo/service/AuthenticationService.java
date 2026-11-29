@@ -64,14 +64,15 @@ public class AuthenticationService {
 
     public UserResponse  registerAccount(AccountRegisterRequest request) throws Exception {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new AppException(ErrorCode.EMAIL_EXISTED);
-        }
 
         String requestedRole = request.getRole();
         Role role = requestedRole == null || requestedRole.isBlank()
                 ? Role.CUSTOMER
                 : Role.valueOf(requestedRole.toUpperCase());
+        // Email chỉ cần duy nhất trong cùng loại tài khoản: đăng ký tài xế không bị chặn bởi tài khoản khách hàng và ngược lại
+        if (userRepository.existsByEmailAndRole(request.getEmail(), role)) {
+            throw new AppException(ErrorCode.EMAIL_EXISTED);
+        }
         User user = modelMapper.map(request, User.class);
         if (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank()) {
             user.setPhoneNumber(request.getPhoneNumber());
@@ -105,21 +106,35 @@ public class AuthenticationService {
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-        User user = userRepository.findByEmailAndVerifiedIsTrue(request.getEmail()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
-        if (!authenticated) throw new AppException(ErrorCode.PASSWORD_NOT_CORRECT);
+        List<User> candidates = userRepository.findAllByEmailAndVerifiedIsTrue(request.getEmail());
+        if (candidates.isEmpty()) throw new AppException(ErrorCode.USER_NOT_EXISTED);
 
-        // Validate role: ngăn tài xế login app customer và ngược lại
+        // Chọn đúng tài khoản theo app đang đăng nhập (1 email có thể có cả tài khoản khách hàng và tài xế)
+        User user;
         if (request.getRole() != null && !request.getRole().isEmpty()) {
+            Role requiredRole;
             try {
-                Role requiredRole = Role.valueOf(request.getRole().toUpperCase());
-                if (user.getRoles() == null || !user.getRoles().contains(requiredRole)) {
-                    throw new AppException(ErrorCode.UNAUTHORIZED);
-                }
+                requiredRole = Role.valueOf(request.getRole().toUpperCase());
             } catch (IllegalArgumentException e) {
                 throw new AppException(ErrorCode.UNAUTHORIZED);
             }
+            // Ngăn tài xế login app customer và ngược lại
+            user = candidates.stream()
+                    .filter(u -> u.getRoles() != null && u.getRoles().contains(requiredRole))
+                    .findFirst()
+                    .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        } else if (candidates.size() == 1) {
+            user = candidates.get(0);
+        } else {
+            // Không gửi role (web admin): ưu tiên tài khoản ADMIN
+            user = candidates.stream()
+                    .filter(u -> u.getRoles() != null && u.getRoles().contains(Role.ADMIN))
+                    .findFirst()
+                    .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         }
+
+        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
+        if (!authenticated) throw new AppException(ErrorCode.PASSWORD_NOT_CORRECT);
 
         var token = generateToken(user);
         redisTemplate.opsForValue().set(
