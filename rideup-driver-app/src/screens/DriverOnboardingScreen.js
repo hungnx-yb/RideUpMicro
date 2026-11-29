@@ -609,6 +609,16 @@ export default function DriverOnboardingScreen({ navigation }) {
       // 2. Gửi hồ sơ đăng ký tài xế (CCCD & GPLX 2 mặt)
       const formData = new FormData();
       formData.append('cccd', cccd.trim());
+      // Thông tin đọc từ QR CCCD: nơi thường trú + ngày cấp (dd/MM/yyyy -> yyyy-MM-dd)
+      if (address && address.trim()) {
+        formData.append('cccdAddress', address.trim());
+      }
+      if (issueDate && issueDate.includes('/')) {
+        const p = issueDate.split('/');
+        if (p.length === 3) {
+          formData.append('cccdIssueDate', `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`);
+        }
+      }
       formData.append('gplx', gplx.trim());
       if (!isIndefiniteGplx && gplxExpiryDate) {
         const parts = gplxExpiryDate.split('/');

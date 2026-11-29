@@ -35,6 +35,11 @@ public class DriverProfile {
         }
     }
     String cccd;
+    // Thông tin đọc từ mã QR trên CCCD (ngày sinh / giới tính lưu ở User)
+    @Column(name = "cccd_address", length = 500)
+    String cccdAddress;
+    @Column(name = "cccd_issue_date")
+    LocalDate cccdIssueDate;
     String cccdImageFront;
     String cccdImageBack;
     String portraitImage;

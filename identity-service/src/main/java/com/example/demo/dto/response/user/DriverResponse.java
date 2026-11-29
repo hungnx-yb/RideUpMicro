@@ -16,6 +16,8 @@ import java.util.List;
 public class DriverResponse {
     String id;
     String cccd;
+    String cccdAddress;
+    LocalDate cccdIssueDate;
     String cccdImageFront;
     String cccdImageBack;
     String portraitImage;
@@ -52,6 +54,8 @@ public class DriverResponse {
     String email;
     String phoneNumber;
     String avatarUrl;
+    LocalDate dateOfBirth;
+    String gender;
 
 //    Vehicle info
     String vehicleId;

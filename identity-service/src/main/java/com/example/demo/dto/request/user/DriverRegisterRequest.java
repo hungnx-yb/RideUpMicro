@@ -16,7 +16,10 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DriverRegisterRequest {
     String cccd;
-    
+    // Đọc từ mã QR CCCD: nơi thường trú + ngày cấp thẻ
+    String cccdAddress;
+    LocalDate cccdIssueDate;
+
 
     MultipartFile cccdImageFront;
     

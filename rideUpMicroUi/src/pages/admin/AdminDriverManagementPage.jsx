@@ -142,13 +142,45 @@ function InfoRow({ label, children }) {
   );
 }
 
-function InfoSection({ title, children }) {
+function InfoSection({ title, children, docs }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4">
       <h4 className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</h4>
       <div className="divide-y divide-slate-100">{children}</div>
+      {docs?.length ? (
+        <div className={`mt-3 grid gap-3 ${docs.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {docs.map((doc) => (
+            <DocThumb key={doc.label} doc={doc} />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
+}
+
+function DocThumb({ doc }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+      {doc.url ? (
+        <a href={doc.url} target="_blank" rel="noreferrer" title={doc.label}>
+          <img src={doc.url} alt={doc.label} className="h-40 w-full object-cover transition hover:scale-105" loading="lazy" />
+        </a>
+      ) : (
+        <div className="flex h-40 items-center justify-center text-xs font-semibold text-slate-400">Chưa có ảnh</div>
+      )}
+      <p className="border-t border-slate-100 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-600">{doc.label}</p>
+    </div>
+  );
+}
+
+const GENDER_LABEL = { MALE: "Nam", FEMALE: "Nữ", OTHER: "Khác" };
+
+// GPLX hết hạn khi ngày hết hạn < hôm nay; không có ngày hết hạn = không thời hạn
+function isGplxExpired(expiryDate) {
+  if (!expiryDate) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return new Date(expiryDate) < today;
 }
 
 function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
@@ -278,13 +310,18 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
   const status = DRIVER_STATUS[driver.status] || { label: driver.status || "—", tone: "slate" };
   const vehicle = vehicleBadge(driver);
   const avatarUrl = resolveImageUrl(driver.avatarUrl || driver.portraitImage);
-  const driverDocs = [
-    { label: "Ảnh chân dung", url: resolveImageUrl(driver.portraitImage || driver.avatarUrl) },
+  const cccdDocs = [
     { label: "CCCD mặt trước", url: resolveImageUrl(driver.cccdImageFront) },
     { label: "CCCD mặt sau", url: resolveImageUrl(driver.cccdImageBack) },
+  ];
+  const gplxDocs = [
     { label: "GPLX mặt trước", url: resolveImageUrl(driver.gplxImageFront) },
     { label: "GPLX mặt sau", url: resolveImageUrl(driver.gplxImageBack) },
   ];
+  const portraitDocs = [
+    { label: "Ảnh chân dung", url: resolveImageUrl(driver.portraitImage || driver.avatarUrl) },
+  ];
+  const gplxExpired = isGplxExpired(driver.gplxExpiryDate);
   const vehicleDocs = driver.vehicleId
     ? [
         { label: "Đăng ký xe mặt trước", url: resolveImageUrl(driver.registrationImage) },
@@ -295,7 +332,7 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
 
   const tabs = [
     { key: "activity", label: "Hoạt động" },
-    { key: "driver", label: "Thông tin tài xế", pending: canReviewDriver },
+    { key: "driver", label: "Thông tin cá nhân", pending: canReviewDriver },
     { key: "vehicle", label: "Thông tin xe", pending: canReviewVehicle },
   ];
 
@@ -375,16 +412,35 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
           ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <InfoSection title="Giấy tờ">
+            <InfoSection title="Căn cước công dân (CCCD)" docs={cccdDocs}>
               <InfoRow label="Số CCCD">{driver.cccd}</InfoRow>
-              <InfoRow label="Số GPLX">{driver.gplx}</InfoRow>
-              <InfoRow label="Hạng GPLX">{driver.gplxClasses?.length ? driver.gplxClasses.join(", ") : "—"}</InfoRow>
-              <InfoRow label="Ngày cấp GPLX">{formatDate(driver.gplxIssueDate)}</InfoRow>
-              <InfoRow label="Hết hạn GPLX">{driver.gplxExpiryDate ? formatDate(driver.gplxExpiryDate) : "Không thời hạn"}</InfoRow>
-              <InfoRow label="Nơi cấp">{driver.gplxIssuePlace}</InfoRow>
+              <InfoRow label="Họ và tên">{driver.fullName}</InfoRow>
+              <InfoRow label="Ngày sinh">{driver.dateOfBirth ? formatDate(driver.dateOfBirth) : "—"}</InfoRow>
+              <InfoRow label="Giới tính">{GENDER_LABEL[driver.gender] || "—"}</InfoRow>
+              <InfoRow label="Nơi thường trú">{driver.cccdAddress || "—"}</InfoRow>
+              <InfoRow label="Ngày cấp">{driver.cccdIssueDate ? formatDate(driver.cccdIssueDate) : "—"}</InfoRow>
             </InfoSection>
 
-            <InfoSection title="Xác thực khuôn mặt (eKYC)">
+            <InfoSection title="Giấy phép lái xe (GPLX)" docs={gplxDocs}>
+              <InfoRow label="Số GPLX">{driver.gplx}</InfoRow>
+              <InfoRow label="Hạng">{driver.gplxClasses?.length ? driver.gplxClasses.join(", ") : "—"}</InfoRow>
+              <InfoRow label="Ngày cấp">{driver.gplxIssueDate ? formatDate(driver.gplxIssueDate) : "—"}</InfoRow>
+              <InfoRow label="Ngày hết hạn">
+                {driver.gplxExpiryDate ? (
+                  <span className={gplxExpired ? "text-red-600" : ""}>
+                    {formatDate(driver.gplxExpiryDate)}
+                    {gplxExpired ? " (đã hết hạn)" : ""}
+                  </span>
+                ) : (
+                  "Không thời hạn"
+                )}
+              </InfoRow>
+              <InfoRow label="Nơi cấp">{driver.gplxIssuePlace}</InfoRow>
+            </InfoSection>
+          </div>
+
+          <div className="mt-4">
+            <InfoSection title="Xác thực khuôn mặt (eKYC)" docs={portraitDocs}>
               <InfoRow label="Đã đăng ký khuôn mặt">{driver.isFaceEnrolled ? "Có" : "Chưa"}</InfoRow>
               <InfoRow label="Độ khớp với CCCD">
                 {driver.faceMatchScore != null ? `${(Number(driver.faceMatchScore) * (driver.faceMatchScore <= 1 ? 100 : 1)).toFixed(1)}%` : "—"}
@@ -392,8 +448,6 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
               <InfoRow label="Lần xác minh gần nhất">{driver.lastFaceVerifiedAt ? formatDateTime(driver.lastFaceVerifiedAt) : "—"}</InfoRow>
             </InfoSection>
           </div>
-
-          <DocGallery title="Hình ảnh giấy tờ tài xế" docs={driverDocs} />
         </>
       ) : null}
 
@@ -432,16 +486,7 @@ function DocGallery({ title, docs }) {
       <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</h4>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {docs.map((doc) => (
-          <div key={doc.label} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
-            {doc.url ? (
-              <a href={doc.url} target="_blank" rel="noreferrer" title={doc.label}>
-                <img src={doc.url} alt={doc.label} className="h-40 w-full object-cover transition hover:scale-105" loading="lazy" />
-              </a>
-            ) : (
-              <div className="flex h-40 items-center justify-center text-xs font-semibold text-slate-400">Chưa có ảnh</div>
-            )}
-            <p className="border-t border-slate-100 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-600">{doc.label}</p>
-          </div>
+          <DocThumb key={doc.label} doc={doc} />
         ))}
       </div>
     </section>

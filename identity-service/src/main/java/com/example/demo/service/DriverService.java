@@ -82,6 +82,12 @@ public class DriverService {
         if (request.getGplxExpiryDate() != null && request.getGplxExpiryDate().isBefore(LocalDate.now())) {
             throw new AppException(ErrorCode.GPLX_EXPIRED);
         }
+
+        String phoneNumber = currentUser.getPhoneNumber();
+        if (phoneNumber != null && !phoneNumber.isBlank()
+                && driverProfileRepository.existsActiveDriverWithPhone(phoneNumber.trim(), currentUser.getId())) {
+            throw new AppException(ErrorCode.DRIVER_PHONE_ALREADY_USED);
+        }
         String cccdImageFrontUrl = fileService.upload(request.getCccdImageFront(), "drivers/documents");
         String cccdImageBackUrl = fileService.upload(request.getCccdImageBack(), "drivers/documents");
         String portraitImageUrl = request.getPortraitImage() != null 
@@ -101,6 +107,8 @@ public class DriverService {
                 .build();
 
         driverProfile.setCccd(request.getCccd());
+        driverProfile.setCccdAddress(request.getCccdAddress());
+        driverProfile.setCccdIssueDate(request.getCccdIssueDate());
         driverProfile.setCccdImageFront(cccdImageFrontUrl);
         driverProfile.setCccdImageBack(cccdImageBackUrl);
         if (portraitImageUrl != null) {
@@ -327,6 +335,9 @@ public class DriverService {
             response.setEmail(driverProfile.getUser().getEmail());
             response.setPhoneNumber(driverProfile.getUser().getPhoneNumber());
             response.setAvatarUrl(driverProfile.getUser().getAvatarUrl());
+            response.setDateOfBirth(driverProfile.getUser().getDateOfBirth());
+            response.setGender(driverProfile.getUser().getGender() != null
+                    ? driverProfile.getUser().getGender().name() : null);
         }
 
         if (driverProfile.getVehicle() != null) {
