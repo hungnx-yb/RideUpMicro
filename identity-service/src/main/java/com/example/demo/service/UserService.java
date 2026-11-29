@@ -6,6 +6,8 @@ import com.example.demo.dto.response.user.UserResponse;
 import com.example.demo.entity.User;
 import com.example.demo.exception.AppException;
 import com.example.demo.exception.ErrorCode;
+import com.example.demo.enums.DriverStatus;
+import com.example.demo.repository.DriverProfileRepository;
 import com.example.demo.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ import java.util.Objects;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class UserService {
     UserRepository userRepository;
+    DriverProfileRepository driverProfileRepository;
     ModelMapper modelMapper;
     FileService fileService;
 
@@ -61,7 +64,18 @@ public class UserService {
     public UserResponse updateMyInfor(UserInforRequest request) {
         User user = getCurrentUser();
         if (request.getFullName() != null) user.setFullName(request.getFullName());
-        if (request.getPhoneNumber() != null) user.setPhoneNumber(request.getPhoneNumber());
+        if (request.getPhoneNumber() != null) {
+            String phoneNumber = request.getPhoneNumber().trim();
+            // Tài xế đang hoạt động không được đổi sang số đã thuộc về tài xế đang hoạt động khác
+            boolean isActiveDriver = driverProfileRepository.findByUser(user)
+                    .map(p -> p.getStatus() == DriverStatus.PENDING || p.getStatus() == DriverStatus.APPROVED)
+                    .orElse(false);
+            if (isActiveDriver && !phoneNumber.equals(user.getPhoneNumber())
+                    && driverProfileRepository.existsActiveDriverWithPhone(phoneNumber, user.getId())) {
+                throw new AppException(ErrorCode.DRIVER_PHONE_ALREADY_USED);
+            }
+            user.setPhoneNumber(phoneNumber);
+        }
         if (request.getDateOfBirth() != null) user.setDateOfBirth(request.getDateOfBirth());
         if (request.getGender() != null) user.setGender(request.getGender());
         return modelMapper.map(userRepository.save(user), UserResponse.class);

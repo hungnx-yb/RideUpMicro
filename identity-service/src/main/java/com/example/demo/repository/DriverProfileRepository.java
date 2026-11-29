@@ -22,6 +22,16 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
     boolean existsByUser(User user);
     boolean existsByCccd(String cccd);
     boolean existsByGplx(String gplx);
+
+    // Tài xế "đang hoạt động" = hồ sơ PENDING/APPROVED (REJECTED không tính); bỏ qua chính user đang thao tác
+    @Query("""
+            SELECT COUNT(d) > 0 FROM DriverProfile d
+            WHERE d.user.phoneNumber = :phoneNumber
+              AND d.user.id <> :excludeUserId
+              AND d.status IN (com.example.demo.enums.DriverStatus.PENDING, com.example.demo.enums.DriverStatus.APPROVED)
+            """)
+    boolean existsActiveDriverWithPhone(@Param("phoneNumber") String phoneNumber,
+                                        @Param("excludeUserId") String excludeUserId);
     long countByStatus(DriverStatus status);
     List<DriverProfile> findAllByStatus(DriverStatus status);
     // Hồ sơ đã gửi đầy đủ: cccd chỉ được ghi khi tài xế submit toàn bộ form (registerDriver).
