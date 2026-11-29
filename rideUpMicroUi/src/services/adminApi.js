@@ -164,6 +164,33 @@ export async function searchAdminDriversApi({
   return unwrapApiResponse(response) || { items: [], page: 0, size, totalElements: 0, totalPages: 0 };
 }
 
+/**
+ * Quản lý khách hàng: danh sách tài khoản khách hàng kèm bộ lọc + phân trang.
+ * Trả về { items, page, size, totalElements, totalPages }.
+ */
+export async function searchAdminCustomersApi({
+  keyword,
+  verified = "ALL",
+  sort = "NEWEST",
+  fromDate,
+  toDate,
+  page = 0,
+  size = 20,
+} = {}) {
+  const response = await axiosClient.get("/admin/customers", {
+    params: {
+      keyword: keyword || undefined,
+      verified,
+      sort,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      page,
+      size,
+    },
+  });
+  return unwrapApiResponse(response) || { items: [], page: 0, size, totalElements: 0, totalPages: 0 };
+}
+
 export async function getDriverDebtsApi({ keyword, status } = {}) {
   const response = await axiosClient.get("/admin/finance/driver-debts", {
     params: { keyword: keyword || undefined, status: status || "ALL" },
@@ -253,6 +280,7 @@ export async function searchAdminTripsApi({
   startWardId,
   endProvinceId,
   endWardId,
+  driverId,
   fromDate,
   toDate,
   page = 0,
@@ -266,6 +294,7 @@ export async function searchAdminTripsApi({
       startWardId: startWardId || undefined,
       endProvinceId: endProvinceId || undefined,
       endWardId: endWardId || undefined,
+      driverId: driverId || undefined,
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
       page,

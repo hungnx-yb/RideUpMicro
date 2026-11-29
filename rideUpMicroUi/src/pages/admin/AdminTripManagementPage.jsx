@@ -23,7 +23,7 @@ import {
   useToast,
 } from "../../components/admin/AdminUi";
 import DateRangeCalendar from "../../components/admin/DateRangeCalendar";
-import { getTripCustomersApi, searchAdminTripsApi } from "../../services/adminApi";
+import { getTripCustomersApi, searchAdminDriversApi, searchAdminTripsApi } from "../../services/adminApi";
 import { getApiErrorMessage } from "../../services/authApi";
 import { getAllProvinces, getAllWards } from "../../services/locationApi";
 import { resolveImageUrl } from "../../utils/imageUrl";
@@ -35,6 +35,8 @@ const DEFAULT_FILTERS = {
   startWardId: "",
   endProvinceId: "",
   endWardId: "",
+  // Lọc theo tài xế (userId), rỗng = tất cả
+  driverId: "",
   // Lọc theo ngày khởi hành (yyyy-MM-dd), rỗng = không lọc
   fromDate: "",
   toDate: "",
@@ -242,12 +244,17 @@ function AdminTripManagementPage() {
   const [data, setData] = useState({ items: [], totalElements: 0, totalPages: 0, statusCounts: {} });
   const [isLoading, setIsLoading] = useState(true);
   const [provinces, setProvinces] = useState([]);
+  const [drivers, setDrivers] = useState([]);
   const [selectedTrip, setSelectedTrip] = useState(null);
   const { showToast, toastElement } = useToast();
   const latestRequestRef = useRef(0);
 
   useEffect(() => {
     getAllProvinces().then((list) => setProvinces(list || [])).catch(() => {});
+    // Tài xế đã duyệt (mới có thể tạo chuyến) cho ô lọc tài xế
+    searchAdminDriversApi({ status: "APPROVED", sort: "NEWEST", page: 0, size: 100 })
+      .then((result) => setDrivers(result?.items || []))
+      .catch(() => {});
   }, []);
 
   // Danh sách xã/phường theo tỉnh đang chọn trên form
@@ -385,6 +392,21 @@ function AdminTripManagementPage() {
             maxDate="9999-12-31"
             onChange={({ fromDate, toDate }) => setDraft((prev) => ({ ...prev, fromDate, toDate }))}
           />
+          <label className="block w-[220px]">
+            <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">Tài xế</span>
+            <select
+              value={draft.driverId}
+              onChange={(e) => setDraft((prev) => ({ ...prev, driverId: e.target.value }))}
+              className={`${inputClass} mt-1 block`}
+            >
+              <option value="">Tất cả</option>
+              {drivers.map((driver) => (
+                <option key={driver.userId} value={driver.userId}>
+                  {driver.fullName || driver.email}{driver.phoneNumber ? ` · ${driver.phoneNumber}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
           {locationFilters("start", "Tỉnh đi", "Xã/phường đi")}
           {locationFilters("end", "Tỉnh đến", "Xã/phường đến")}
           <Button type="submit" disabled={isLoading}>

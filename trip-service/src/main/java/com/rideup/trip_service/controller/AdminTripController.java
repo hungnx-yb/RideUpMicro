@@ -35,12 +35,13 @@ public class AdminTripController {
             @RequestParam(required = false) String startWardId,
             @RequestParam(required = false) String endProvinceId,
             @RequestParam(required = false) String endWardId,
+            @RequestParam(required = false) String driverId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
         AdminTripPageResponse result = adminTripService.searchTrips(
-                keyword, status, startProvinceId, startWardId, endProvinceId, endWardId, fromDate, toDate, page, size);
+                keyword, status, startProvinceId, startWardId, endProvinceId, endWardId, driverId, fromDate, toDate, page, size);
         return ApiResponse.<AdminTripPageResponse>builder()
                 .result(result)
                 .count(result.getTotalElements())

@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface UserRepository extends JpaRepository<User, String > {
+public interface UserRepository extends JpaRepository<User, String >,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<User> {
     Optional<User> findByEmailAndVerifiedIsTrue(String email );
     boolean existsByEmail(String email);
 

@@ -53,15 +53,16 @@ public class AdminTripService {
 
     /**
      * @param keyword  tìm theo mã chuyến, địa chỉ đi / đến
+     * @param driverId lọc chuyến của một tài xế (userId)
      * @param status   ALL | OPEN | STARTED | COMPLETED | CANCELED
      * @param fromDate lọc giờ khởi hành từ ngày này (bao gồm)
      * @param toDate   lọc giờ khởi hành đến hết ngày này (bao gồm)
      */
     public AdminTripPageResponse searchTrips(String keyword, String status, String startProvinceId,
                                              String startWardId, String endProvinceId, String endWardId,
-                                             LocalDate fromDate, LocalDate toDate, int page, int size) {
+                                             String driverId, LocalDate fromDate, LocalDate toDate, int page, int size) {
         Specification<Trip> baseSpec = buildSpec(keyword, startProvinceId, startWardId, endProvinceId, endWardId,
-                fromDate, toDate);
+                driverId, fromDate, toDate);
         TripStatus tripStatus = parseStatus(status);
         Specification<Trip> spec = tripStatus == null ? baseSpec : baseSpec.and(hasStatus(tripStatus));
 
@@ -93,7 +94,7 @@ public class AdminTripService {
     }
 
     static Specification<Trip> buildSpec(String keyword, String startProvinceId, String startWardId,
-                                         String endProvinceId, String endWardId,
+                                         String endProvinceId, String endWardId, String driverId,
                                          LocalDate fromDate, LocalDate toDate) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -106,6 +107,9 @@ public class AdminTripService {
                         cb.like(cb.lower(cb.coalesce(root.get("startAddressText"), "")), like),
                         cb.like(cb.lower(cb.coalesce(root.get("endAddressText"), "")), like)
                 ));
+            }
+            if (driverId != null && !driverId.isBlank()) {
+                predicates.add(cb.equal(root.get("driverId"), driverId.trim()));
             }
             if (startProvinceId != null && !startProvinceId.isBlank()) {
                 predicates.add(cb.equal(root.get("startProvinceId"), startProvinceId));

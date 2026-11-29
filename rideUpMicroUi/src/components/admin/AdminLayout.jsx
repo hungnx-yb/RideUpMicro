@@ -12,6 +12,7 @@ import {
   FaSignOutAlt,
   FaTaxi,
   FaTimes,
+  FaUserFriends,
   FaUserShield,
   FaUsers,
 } from "react-icons/fa";
@@ -22,6 +23,7 @@ export const ADMIN_MENU_GROUPS = [
     title: "Quản lý",
     items: [
       { label: "Quản lý tài xế", path: "/admin/drivers", icon: FaUsers },
+      { label: "Quản lý khách hàng", path: "/admin/customers", icon: FaUserFriends },
       { label: "Quản lý chuyến xe", path: "/admin/trips", icon: FaCarSide },
     ],
   },
