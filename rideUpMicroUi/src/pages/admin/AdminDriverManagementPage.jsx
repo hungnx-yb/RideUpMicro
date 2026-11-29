@@ -24,6 +24,7 @@ import {
   inputClass,
   useToast,
 } from "../../components/admin/AdminUi";
+import DateRangeCalendar from "../../components/admin/DateRangeCalendar";
 import {
   approveDriverApi,
   approveVehicleApi,
@@ -35,13 +36,14 @@ import { getApiErrorMessage } from "../../services/authApi";
 import { resolveImageUrl, vehicleBackAndExtraDocs } from "../../utils/imageUrl";
 
 const PAGE_SIZE = 20;
-const SEARCH_DEBOUNCE_MS = 400;
 
 const DEFAULT_FILTERS = {
   status: "ALL",
   vehicleStatus: "ALL",
   lockStatus: "ALL",
-  sort: "NEWEST",
+  // Lọc theo ngày đăng ký (yyyy-MM-dd), rỗng = không lọc
+  fromDate: "",
+  toDate: "",
 };
 
 const FILTER_FIELDS = [
@@ -63,7 +65,6 @@ const FILTER_FIELDS = [
       { value: "VERIFIED", label: "Đã duyệt" },
       { value: "PENDING", label: "Chờ duyệt" },
       { value: "REJECTED", label: "Bị từ chối" },
-      { value: "NONE", label: "Chưa có xe" },
     ],
   },
   {
@@ -73,18 +74,6 @@ const FILTER_FIELDS = [
       { value: "ALL", label: "Tất cả" },
       { value: "ACTIVE", label: "Đang hoạt động" },
       { value: "LOCKED", label: "Bị khóa" },
-    ],
-  },
-  {
-    key: "sort",
-    label: "Sắp xếp",
-    options: [
-      { value: "NEWEST", label: "Mới đăng ký nhất" },
-      { value: "OLDEST", label: "Cũ nhất" },
-      { value: "RATING_DESC", label: "Đánh giá cao nhất" },
-      { value: "REPUTATION_ASC", label: "Uy tín thấp nhất" },
-      { value: "DEBT_DESC", label: "Công nợ cao nhất" },
-      { value: "RIDES_DESC", label: "Nhiều chuyến nhất" },
     ],
   },
 ];
@@ -169,6 +158,9 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
 
   const canReviewDriver = driver.status === "PENDING";
   const canReviewVehicle = isVehiclePending(driver);
+  // Mở sẵn tab đang cần duyệt để admin xem giấy tờ ngay; không có gì chờ duyệt thì mở tab Hoạt động
+  const [activeTab, setActiveTab] = useState(() =>
+    canReviewDriver ? "driver" : canReviewVehicle ? "vehicle" : "activity");
 
   const runAction = async (key, action, patch, successMessage) => {
     setBusy(key);
@@ -285,25 +277,45 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
 
   const status = DRIVER_STATUS[driver.status] || { label: driver.status || "—", tone: "slate" };
   const vehicle = vehicleBadge(driver);
-  const docs = [
+  const avatarUrl = resolveImageUrl(driver.avatarUrl || driver.portraitImage);
+  const driverDocs = [
     { label: "Ảnh chân dung", url: resolveImageUrl(driver.portraitImage || driver.avatarUrl) },
     { label: "CCCD mặt trước", url: resolveImageUrl(driver.cccdImageFront) },
     { label: "CCCD mặt sau", url: resolveImageUrl(driver.cccdImageBack) },
     { label: "GPLX mặt trước", url: resolveImageUrl(driver.gplxImageFront) },
     { label: "GPLX mặt sau", url: resolveImageUrl(driver.gplxImageBack) },
-    ...(driver.vehicleId
-      ? [
-          { label: "Đăng ký xe mặt trước", url: resolveImageUrl(driver.registrationImage) },
-          ...vehicleBackAndExtraDocs(driver),
-          { label: "Hình ảnh xe", url: resolveImageUrl(driver.vehicleImage) },
-        ]
-      : []),
+  ];
+  const vehicleDocs = driver.vehicleId
+    ? [
+        { label: "Đăng ký xe mặt trước", url: resolveImageUrl(driver.registrationImage) },
+        ...vehicleBackAndExtraDocs(driver),
+        { label: "Hình ảnh xe", url: resolveImageUrl(driver.vehicleImage) },
+      ]
+    : [];
+
+  const tabs = [
+    { key: "activity", label: "Hoạt động" },
+    { key: "driver", label: "Thông tin tài xế", pending: canReviewDriver },
+    { key: "vehicle", label: "Thông tin xe", pending: canReviewVehicle },
   ];
 
   return (
-    <ModalShell title="Thông tin tài xế" onClose={onClose} maxWidth="max-w-4xl" footer={footer}>
+    <ModalShell title="Thông tin tài xế" onClose={onClose} maxWidth="max-w-6xl h-[90vh]" footer={footer}>
       <div className="mb-4">
         <div className="min-w-0">
+          {avatarUrl ? (
+            <a href={avatarUrl} target="_blank" rel="noreferrer" title="Xem ảnh đại diện" className="mb-3 inline-block">
+              <img
+                src={avatarUrl}
+                alt={driver.fullName || "Ảnh đại diện"}
+                className="h-20 w-20 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-orange-200"
+              />
+            </a>
+          ) : (
+            <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-orange-100 text-2xl font-extrabold text-orange-600 ring-2 ring-orange-200">
+              {(driver.fullName || driver.email || "?").trim().charAt(0).toUpperCase()}
+            </div>
+          )}
           <p className="text-xl font-extrabold text-slate-900">{driver.fullName || "Chưa cập nhật tên"}</p>
           <p className="text-sm text-slate-500">{driver.email}{driver.phoneNumber ? ` · ${driver.phoneNumber}` : ""}</p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -315,20 +327,27 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
         </div>
       </div>
 
-      {driver.status === "REJECTED" && driver.rejectionReason ? (
-        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <strong>Lý do từ chối:</strong> {driver.rejectionReason}
-        </div>
-      ) : null}
+      <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+              activeTab === tab.key
+                ? "border-orange-500 text-orange-600"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {tab.label}
+            {tab.pending ? <span className="h-2 w-2 rounded-full bg-amber-400" title="Đang chờ duyệt" /> : null}
+          </button>
+        ))}
+      </div>
 
-      {driver.vehicleRejectedAt ? (
-        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <strong>Phương tiện bị từ chối</strong> ({formatDateTime(driver.vehicleRejectedAt)})
-          {driver.vehicleRejectionReason ? `: ${driver.vehicleRejectionReason}` : ""}
-        </div>
-      ) : null}
-
-      <div className="grid gap-4 md:grid-cols-2">
+      {activeTab === "activity" ? (
         <InfoSection title="Hoạt động">
           <InfoRow label="Đánh giá">
             <span className="inline-flex items-center gap-1">
@@ -345,58 +364,87 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
           <InfoRow label="Ngày đăng ký">{formatDateTime(driver.createdAt)}</InfoRow>
           <InfoRow label="Ngày duyệt">{driver.approvedAt ? formatDateTime(driver.approvedAt) : "—"}</InfoRow>
         </InfoSection>
+      ) : null}
 
-        <InfoSection title="Giấy tờ">
-          <InfoRow label="Số CCCD">{driver.cccd}</InfoRow>
-          <InfoRow label="Số GPLX">{driver.gplx}</InfoRow>
-          <InfoRow label="Hạng GPLX">{driver.gplxClasses?.length ? driver.gplxClasses.join(", ") : "—"}</InfoRow>
-          <InfoRow label="Ngày cấp GPLX">{formatDate(driver.gplxIssueDate)}</InfoRow>
-          <InfoRow label="Hết hạn GPLX">{driver.gplxExpiryDate ? formatDate(driver.gplxExpiryDate) : "Không thời hạn"}</InfoRow>
-          <InfoRow label="Nơi cấp">{driver.gplxIssuePlace}</InfoRow>
-        </InfoSection>
+      {activeTab === "driver" ? (
+        <>
+          {driver.status === "REJECTED" && driver.rejectionReason ? (
+            <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <strong>Lý do từ chối:</strong> {driver.rejectionReason}
+            </div>
+          ) : null}
 
-        <InfoSection title="Phương tiện">
-          {driver.vehicleId ? (
-            <>
+          <div className="grid gap-4 md:grid-cols-2">
+            <InfoSection title="Giấy tờ">
+              <InfoRow label="Số CCCD">{driver.cccd}</InfoRow>
+              <InfoRow label="Số GPLX">{driver.gplx}</InfoRow>
+              <InfoRow label="Hạng GPLX">{driver.gplxClasses?.length ? driver.gplxClasses.join(", ") : "—"}</InfoRow>
+              <InfoRow label="Ngày cấp GPLX">{formatDate(driver.gplxIssueDate)}</InfoRow>
+              <InfoRow label="Hết hạn GPLX">{driver.gplxExpiryDate ? formatDate(driver.gplxExpiryDate) : "Không thời hạn"}</InfoRow>
+              <InfoRow label="Nơi cấp">{driver.gplxIssuePlace}</InfoRow>
+            </InfoSection>
+
+            <InfoSection title="Xác thực khuôn mặt (eKYC)">
+              <InfoRow label="Đã đăng ký khuôn mặt">{driver.isFaceEnrolled ? "Có" : "Chưa"}</InfoRow>
+              <InfoRow label="Độ khớp với CCCD">
+                {driver.faceMatchScore != null ? `${(Number(driver.faceMatchScore) * (driver.faceMatchScore <= 1 ? 100 : 1)).toFixed(1)}%` : "—"}
+              </InfoRow>
+              <InfoRow label="Lần xác minh gần nhất">{driver.lastFaceVerifiedAt ? formatDateTime(driver.lastFaceVerifiedAt) : "—"}</InfoRow>
+            </InfoSection>
+          </div>
+
+          <DocGallery title="Hình ảnh giấy tờ tài xế" docs={driverDocs} />
+        </>
+      ) : null}
+
+      {activeTab === "vehicle" ? (
+        driver.vehicleId ? (
+          <>
+            {driver.vehicleRejectedAt ? (
+              <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <strong>Phương tiện bị từ chối</strong> ({formatDateTime(driver.vehicleRejectedAt)})
+                {driver.vehicleRejectionReason ? `: ${driver.vehicleRejectionReason}` : ""}
+              </div>
+            ) : null}
+
+            <InfoSection title="Phương tiện">
               <InfoRow label="Biển số">{driver.plateNumber}</InfoRow>
               <InfoRow label="Hãng / dòng xe">{[driver.vehicleBrand, driver.vehicleModel].filter(Boolean).join(" ") || "—"}</InfoRow>
               <InfoRow label="Loại xe">{VEHICLE_TYPE_LABELS[driver.vehicleType] || driver.vehicleType}</InfoRow>
               <InfoRow label="Số chỗ">{driver.seatCapacity}</InfoRow>
               <InfoRow label="Màu / năm sản xuất">{[driver.vehicleColor, driver.vehicleYear].filter(Boolean).join(" · ") || "—"}</InfoRow>
               <InfoRow label="Đang hoạt động">{driver.isVehicleActive ? "Có" : "Không"}</InfoRow>
-            </>
-          ) : (
-            <p className="py-2 text-sm text-slate-500">Tài xế chưa đăng ký phương tiện.</p>
-          )}
-        </InfoSection>
+            </InfoSection>
 
-        <InfoSection title="Xác thực khuôn mặt (eKYC)">
-          <InfoRow label="Đã đăng ký khuôn mặt">{driver.isFaceEnrolled ? "Có" : "Chưa"}</InfoRow>
-          <InfoRow label="Độ khớp với CCCD">
-            {driver.faceMatchScore != null ? `${(Number(driver.faceMatchScore) * (driver.faceMatchScore <= 1 ? 100 : 1)).toFixed(1)}%` : "—"}
-          </InfoRow>
-          <InfoRow label="Lần xác minh gần nhất">{driver.lastFaceVerifiedAt ? formatDateTime(driver.lastFaceVerifiedAt) : "—"}</InfoRow>
-        </InfoSection>
-      </div>
-
-      <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
-        <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Hình ảnh giấy tờ & phương tiện</h4>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-          {docs.map((doc) => (
-            <div key={doc.label} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
-              {doc.url ? (
-                <a href={doc.url} target="_blank" rel="noreferrer" title={doc.label}>
-                  <img src={doc.url} alt={doc.label} className="h-32 w-full object-cover transition hover:scale-105" loading="lazy" />
-                </a>
-              ) : (
-                <div className="flex h-32 items-center justify-center text-xs font-semibold text-slate-400">Chưa có ảnh</div>
-              )}
-              <p className="border-t border-slate-100 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-600">{doc.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+            <DocGallery title="Hình ảnh giấy tờ & phương tiện" docs={vehicleDocs} />
+          </>
+        ) : (
+          <EmptyState>Tài xế chưa đăng ký phương tiện.</EmptyState>
+        )
+      ) : null}
     </ModalShell>
+  );
+}
+
+function DocGallery({ title, docs }) {
+  return (
+    <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
+      <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</h4>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        {docs.map((doc) => (
+          <div key={doc.label} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+            {doc.url ? (
+              <a href={doc.url} target="_blank" rel="noreferrer" title={doc.label}>
+                <img src={doc.url} alt={doc.label} className="h-40 w-full object-cover transition hover:scale-105" loading="lazy" />
+              </a>
+            ) : (
+              <div className="flex h-40 items-center justify-center text-xs font-semibold text-slate-400">Chưa có ảnh</div>
+            )}
+            <p className="border-t border-slate-100 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-600">{doc.label}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -415,22 +463,15 @@ function AdminDriverManagementPage() {
   const [searchParams] = useSearchParams();
   const [keywordInput, setKeywordInput] = useState("");
   const [keyword, setKeyword] = useState("");
+  // filters: bộ lọc đang áp dụng; draft: giá trị đang chọn trên form, chỉ áp dụng khi bấm "Tìm kiếm"
   const [filters, setFilters] = useState(() => filtersFromQuery(searchParams));
+  const [draft, setDraft] = useState(filters);
   const [page, setPage] = useState(0);
   const [data, setData] = useState({ items: [], totalElements: 0, totalPages: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const { showToast, toastElement } = useToast();
   const latestRequestRef = useRef(0);
-
-  // Chờ người dùng ngừng gõ rồi mới tìm, đồng thời quay về trang đầu
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setKeyword(keywordInput.trim());
-      setPage(0);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [keywordInput]);
 
   const loadDrivers = useCallback(async () => {
     const requestId = ++latestRequestRef.current;
@@ -452,17 +493,24 @@ function AdminDriverManagementPage() {
     loadDrivers();
   }, [loadDrivers]);
 
-  const updateFilter = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+  const updateDraft = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
+
+  const updateDateRange = ({ fromDate, toDate }) => setDraft((prev) => ({ ...prev, fromDate, toDate }));
+
+  const applyFilters = (event) => {
+    event?.preventDefault();
+    setKeyword(keywordInput.trim());
+    setFilters(draft);
     setPage(0);
   };
 
   const hasActiveFilter =
-    keywordInput.trim() !== "" || Object.keys(DEFAULT_FILTERS).some((key) => filters[key] !== DEFAULT_FILTERS[key]);
+    keywordInput.trim() !== "" || Object.keys(DEFAULT_FILTERS).some((key) => draft[key] !== DEFAULT_FILTERS[key]);
 
   const resetFilters = () => {
     setKeywordInput("");
     setKeyword("");
+    setDraft(DEFAULT_FILTERS);
     setFilters(DEFAULT_FILTERS);
     setPage(0);
   };
@@ -482,8 +530,8 @@ function AdminDriverManagementPage() {
       )}
     >
       <Card className="mb-6">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block min-w-[240px] flex-1">
+        <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
+          <label className="block w-[340px]">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Tìm kiếm</span>
             <div className="relative mt-1">
               <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -496,13 +544,19 @@ function AdminDriverManagementPage() {
               />
             </div>
           </label>
+          <DateRangeCalendar
+            label="Ngày"
+            fromDate={draft.fromDate}
+            toDate={draft.toDate}
+            onChange={updateDateRange}
+          />
           {FILTER_FIELDS.map((field) => (
-            <label key={field.key} className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{field.label}</span>
+            <label key={field.key} className={`block ${field.key === "lockStatus" ? "w-[170px]" : "w-[140px]"}`}>
+              <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">{field.label}</span>
               <select
-                value={filters[field.key]}
-                onChange={(e) => updateFilter(field.key, e.target.value)}
-                className={`${inputClass} mt-1 min-w-[150px]`}
+                value={draft[field.key]}
+                onChange={(e) => updateDraft(field.key, e.target.value)}
+                className={`${inputClass} mt-1 block`}
               >
                 {field.options.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
@@ -510,12 +564,15 @@ function AdminDriverManagementPage() {
               </select>
             </label>
           ))}
+          <Button type="submit" disabled={isLoading}>
+            <FaSearch /> Tìm kiếm
+          </Button>
           {hasActiveFilter ? (
-            <Button variant="ghost" onClick={resetFilters}>
+            <Button type="button" variant="ghost" onClick={resetFilters}>
               <FaTimes /> Xóa bộ lọc
             </Button>
           ) : null}
-        </div>
+        </form>
       </Card>
 
       <Card
@@ -529,15 +586,12 @@ function AdminDriverManagementPage() {
         ) : (
           <>
             <div className={`overflow-x-auto transition-opacity ${isLoading ? "opacity-60" : ""}`}>
-              <table className="w-full min-w-[980px] text-sm">
+              <table className="w-full min-w-[760px] text-sm">
                 <thead>
                   <tr className="border-b-2 border-slate-300 text-left text-xs uppercase tracking-wide text-slate-400">
                     <th className="w-12 py-3 pr-3 text-center">STT</th>
                     <th className="py-3 pr-3">Tài xế</th>
                     <th className="py-3 pr-3">Thông tin</th>
-                    <th className="py-3 pr-3 text-right">Đánh giá</th>
-                    <th className="py-3 pr-3 text-right">Uy tín</th>
-                    <th className="py-3 pr-3 text-right">Công nợ</th>
                     <th className="py-3 pr-3">Trạng thái</th>
                     <th className="py-3 text-right">Thao tác</th>
                   </tr>
@@ -557,16 +611,6 @@ function AdminDriverManagementPage() {
                           <p>SĐT: <span className="font-semibold text-slate-800">{driver.phoneNumber || "—"}</span></p>
                           <p className="mt-0.5">CCCD: <span className="font-semibold text-slate-800">{driver.cccd || "—"}</span></p>
                           <p className="mt-0.5">GPLX: <span className="font-semibold text-slate-800">{driver.gplx || "—"}</span></p>
-                        </td>
-                        <td className="py-3 pr-3 text-right">
-                          <p className="inline-flex items-center gap-1 font-bold text-slate-800">
-                            <FaStar className="text-amber-400" /> {Number(driver.driverRating ?? 0).toFixed(1)}
-                          </p>
-                          <p className="text-xs text-slate-500">{driver.totalDriverRides ?? 0} chuyến</p>
-                        </td>
-                        <td className="py-3 pr-3 text-right font-bold text-slate-800">{driver.reputationScore ?? "—"}</td>
-                        <td className={`py-3 pr-3 text-right font-bold ${Number(driver.systemDebt) > 0 ? "text-orange-600" : "text-slate-400"}`}>
-                          {formatVnd(driver.systemDebt)}
                         </td>
                         <td className="py-3 pr-3">
                           {/* Trạng thái hồ sơ + trạng thái xe (+ bị khóa nhận chuyến nếu có) */}

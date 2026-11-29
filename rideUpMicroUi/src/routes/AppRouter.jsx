@@ -7,6 +7,7 @@ import AdminTimeoutConfigPage from "../pages/admin/AdminTimeoutConfigPage";
 import AdminBroadcastPage from "../pages/admin/AdminBroadcastPage";
 import AdminFareBoundaryPage from "../pages/admin/AdminFareBoundaryPage";
 import AdminDriverManagementPage from "../pages/admin/AdminDriverManagementPage";
+import AdminTripManagementPage from "../pages/admin/AdminTripManagementPage";
 import ProtectedRoute from "./ProtectedRoute";
 import useAuth from "../hooks/useAuth";
 
@@ -41,6 +42,7 @@ function AppRouter() {
         <Route path="/admin/broadcast-push" element={<AdminBroadcastPage />} />
         <Route path="/admin/fare-boundary" element={<AdminFareBoundaryPage />} />
         <Route path="/admin/drivers" element={<AdminDriverManagementPage />} />
+        <Route path="/admin/trips" element={<AdminTripManagementPage />} />
         <Route path="/dashboard" element={<Navigate to="/admin/drivers" replace />} />
       </Route>
 

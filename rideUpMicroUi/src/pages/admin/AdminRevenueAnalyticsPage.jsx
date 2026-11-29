@@ -11,7 +11,8 @@ import {
 } from "react-icons/fa";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { Button, Card, EmptyState, KpiCard, ModalShell, StatusBadge, formatDateTime, formatVnd, inputClass, useToast } from "../../components/admin/AdminUi";
-import DateRangePicker, { resolvePresetRange } from "../../components/admin/DateRangePicker";
+import { resolvePresetRange } from "../../components/admin/DateRangePicker";
+import DateRangeCalendar from "../../components/admin/DateRangeCalendar";
 import DriverDebtTable from "../../components/admin/DriverDebtTable";
 import {
   getDriverDebtTransactionsApi,
@@ -267,10 +268,11 @@ function AdminRevenueAnalyticsPage() {
     >
       <Card className="mb-6">
         <div className="flex flex-wrap items-end gap-3">
-          <DateRangePicker
-            preset={filter.preset}
+          <DateRangeCalendar
+            label="Khoảng thời gian"
             fromDate={filter.fromDate}
             toDate={filter.toDate}
+            clearable={false}
             onChange={(next) => setFilter((prev) => ({ ...prev, ...next }))}
           />
           <label className="block">

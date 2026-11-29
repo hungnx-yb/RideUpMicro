@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   FaBars,
   FaBroadcastTower,
+  FaCarSide,
   FaChartLine,
   FaClipboardList,
   FaClock,
@@ -19,7 +20,10 @@ import useAuth from "../../hooks/useAuth";
 export const ADMIN_MENU_GROUPS = [
   {
     title: "Quản lý",
-    items: [{ label: "Quản lý tài xế", path: "/admin/drivers", icon: FaUsers }],
+    items: [
+      { label: "Quản lý tài xế", path: "/admin/drivers", icon: FaUsers },
+      { label: "Quản lý chuyến xe", path: "/admin/trips", icon: FaCarSide },
+    ],
   },
   {
     title: "Thống kê & Báo cáo",

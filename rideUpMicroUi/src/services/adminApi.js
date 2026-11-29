@@ -143,11 +143,23 @@ export async function searchAdminDriversApi({
   vehicleStatus = "ALL",
   lockStatus = "ALL",
   sort = "NEWEST",
+  fromDate,
+  toDate,
   page = 0,
   size = 20,
 } = {}) {
   const response = await axiosClient.get("/admin/drivers", {
-    params: { keyword: keyword || undefined, status, vehicleStatus, lockStatus, sort, page, size },
+    params: {
+      keyword: keyword || undefined,
+      status,
+      vehicleStatus,
+      lockStatus,
+      sort,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      page,
+      size,
+    },
   });
   return unwrapApiResponse(response) || { items: [], page: 0, size, totalElements: 0, totalPages: 0 };
 }
@@ -232,3 +244,39 @@ export async function estimateFareApi(startProvinceId, endProvinceId) {
   return unwrapApiResponse(response);
 }
 
+
+// ---------- Quản lý chuyến xe (trip-service) ----------
+export async function searchAdminTripsApi({
+  keyword,
+  status = "ALL",
+  startProvinceId,
+  startWardId,
+  endProvinceId,
+  endWardId,
+  fromDate,
+  toDate,
+  page = 0,
+  size = 20,
+} = {}) {
+  const response = await axiosClient.get(`${tripAdminBase}/admin/trips`, {
+    params: {
+      keyword: keyword || undefined,
+      status,
+      startProvinceId: startProvinceId || undefined,
+      startWardId: startWardId || undefined,
+      endProvinceId: endProvinceId || undefined,
+      endWardId: endWardId || undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      page,
+      size,
+    },
+  });
+  return unwrapApiResponse(response) || { items: [], page: 0, size, totalElements: 0, totalPages: 0, statusCounts: {} };
+}
+
+// Khách đã đặt một chuyến (booking-service)
+export async function getTripCustomersApi(tripId) {
+  const response = await axiosClient.get(`${bookingAdminBase}/admin/trips/${tripId}/customers`);
+  return unwrapApiResponse(response) || [];
+}

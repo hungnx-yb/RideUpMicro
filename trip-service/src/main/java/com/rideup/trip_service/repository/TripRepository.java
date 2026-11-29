@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
-public interface TripRepository extends JpaRepository<Trip, String>, TripRepositoryCustom {
+public interface TripRepository extends JpaRepository<Trip, String>, JpaSpecificationExecutor<Trip>, TripRepositoryCustom {
 
     List<Trip> findByStatusInAndDepartureTimeLessThanEqual(List<TripStatus> statuses, LocalDateTime cutoff);
 

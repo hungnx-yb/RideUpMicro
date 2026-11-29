@@ -51,4 +51,5 @@ public class TripResponse {
     String vehicleImage;
     String vehicleBrand;
     String vehicleModel;
+    String plateNumber;
 }

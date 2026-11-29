@@ -22,6 +22,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,9 +49,12 @@ public class AdminDriverService {
      * @param vehicleStatus ALL | VERIFIED | PENDING | REJECTED | NONE
      * @param lockStatus    ALL | LOCKED (nợ >= hạn mức hoặc uy tín < ngưỡng) | ACTIVE
      * @param sort          NEWEST | OLDEST | RATING_DESC | REPUTATION_ASC | DEBT_DESC | RIDES_DESC
+     * @param fromDate      lọc ngày đăng ký từ ngày này (bao gồm), null = không giới hạn
+     * @param toDate        lọc ngày đăng ký đến hết ngày này (bao gồm), null = không giới hạn
      */
     public PageResult<DriverResponse> searchDrivers(String keyword, String status, String vehicleStatus,
-                                                    String lockStatus, String sort, int page, int size) {
+                                                    String lockStatus, String sort, LocalDate fromDate,
+                                                    LocalDate toDate, int page, int size) {
         // Đọc ngưỡng khóa trước (có thể khởi tạo cấu hình mặc định lần đầu)
         CommissionConfigResponse config = commissionService.getCommissionConfig();
         BigDecimal creditLimit = config.getCreditLimit() != null
@@ -58,7 +63,7 @@ public class AdminDriverService {
                 ? config.getMinAcceptScore() : CommissionService.DEFAULT_MIN_ACCEPT_SCORE;
 
         Specification<DriverProfile> spec = buildSpec(keyword, status, vehicleStatus, lockStatus,
-                creditLimit, minAcceptScore);
+                fromDate, toDate, creditLimit, minAcceptScore);
 
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Page<DriverProfile> result = driverProfileRepository.findAll(spec,
@@ -83,7 +88,8 @@ public class AdminDriverService {
 
     // package-private + static: không dùng field nào, tách riêng để kiểm thử được
     static Specification<DriverProfile> buildSpec(String keyword, String status, String vehicleStatus,
-                                                  String lockStatus, BigDecimal creditLimit, int minAcceptScore) {
+                                                  String lockStatus, LocalDate fromDate, LocalDate toDate,
+                                                  BigDecimal creditLimit, int minAcceptScore) {
         return (root, query, cb) -> {
             // Truy vấn đếm (count) không được fetch; truy vấn lấy dữ liệu thì fetch luôn user + vehicle để tránh N+1
             boolean isCountQuery = query.getResultType() == Long.class || query.getResultType() == long.class;
@@ -132,6 +138,14 @@ public class AdminDriverService {
                         cb.isNotNull(vehicle.get("rejectedAt"))));
                 case "NONE" -> predicates.add(cb.isNull(vehicle.get("id")));
                 default -> { /* ALL */ }
+            }
+
+            // Lọc theo ngày đăng ký: [fromDate 00:00, toDate + 1 ngày 00:00)
+            if (fromDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.<LocalDateTime>get("createdAt"), fromDate.atStartOfDay()));
+            }
+            if (toDate != null) {
+                predicates.add(cb.lessThan(root.<LocalDateTime>get("createdAt"), toDate.plusDays(1).atStartOfDay()));
             }
 
             // Cùng quy tắc với CommissionService.getDriverEligibility: nợ >= hạn mức hoặc uy tín < ngưỡng => khóa

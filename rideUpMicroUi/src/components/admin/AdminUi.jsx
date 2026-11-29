@@ -130,6 +130,7 @@ export function StatusBadge({ tone = "slate", children }) {
     amber: "border-amber-200 bg-amber-50 text-amber-700",
     red: "border-red-200 bg-red-50 text-red-700",
     blue: "border-sky-200 bg-sky-50 text-sky-700",
+    orange: "border-orange-200 bg-orange-50 text-orange-700",
   };
   return (
     <span className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold ${tones[tone] || tones.slate}`}>
@@ -155,7 +156,7 @@ export function ModalShell({ title, onClose, children, footer, maxWidth = "max-w
             <FaTimes />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div className="grow overflow-y-auto px-5 py-4">{children}</div>
         {footer ? <div className="border-t border-slate-100 px-5 py-3">{footer}</div> : null}
       </div>
     </div>
