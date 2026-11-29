@@ -131,7 +131,7 @@ export default function FaceVerificationModal({
         setVerificationResult(null);
       }
     } catch (error) {
-      console.error('Error taking photo:', error);
+      console.log('Error taking photo:', error);
       Alert.alert('Lỗi', 'Không thể chụp ảnh. Vui lòng thử lại.');
     } finally {
       setTakingPhoto(false);
@@ -253,7 +253,7 @@ export default function FaceVerificationModal({
         onSuccess(resultData, capturedImage);
       }
     } catch (error) {
-      console.error('Face verification error:', error?.response?.data || error.message);
+      console.log('Face verification error:', error?.response?.data || error.message);
       const errorMsg =
         error?.response?.data?.message ||
         'Không thể xác minh khuôn mặt. Vui lòng đảm bảo chụp ảnh người thật, đủ ánh sáng và thử lại.';
