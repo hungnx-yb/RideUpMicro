@@ -71,22 +71,12 @@ function LoginPage() {
             <FaTaxi className="text-3xl text-white" />
           </div>
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            Ride<span className="text-orange-500">Up</span> Portal
+            Ride<span className="text-orange-500">Up</span>
           </h1>
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-400">
-            <FaShieldAlt className="text-[11px]" />
-            <span>Hệ thống Quản trị & Điều hành</span>
-          </div>
         </div>
 
         {/* Card */}
         <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl">
-          <div className="mb-6">
-            <h2 className="text-lg font-bold text-white">Đăng nhập Quản trị viên</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Vui lòng dùng tài khoản được cấp quyền Admin để truy cập
-            </p>
-          </div>
 
           {errorMessage && (
             <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-medium text-red-400">
@@ -97,7 +87,7 @@ function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Email Quản trị
+                Tài khoản
               </label>
               <div className="relative">
                 <FaEnvelope className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-500" />
@@ -141,13 +131,13 @@ function LoginPage() {
               disabled={isSubmitting}
               className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
             >
-              {isSubmitting ? "Đang xác thực..." : "Đăng nhập hệ thống"}
+              {isSubmitting ? "Đang xác thực..." : "Đăng nhập"}
             </button>
           </form>
 
           <div className="mt-6 border-t border-slate-800/80 pt-4 text-center">
             <p className="text-xs text-slate-500">
-              © {new Date().getFullYear()} RideUp Microservices • Trung tâm quản trị
+              © {new Date().getFullYear()} RideUp Microservices
             </p>
           </div>
         </div>
