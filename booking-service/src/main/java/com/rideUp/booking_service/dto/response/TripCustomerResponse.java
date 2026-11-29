@@ -19,4 +19,6 @@ public class TripCustomerResponse {
     String bookingId;
     String customerName;
     String customerPhone;
+    String customerEmail;
+    Integer seatCount;
 }

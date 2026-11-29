@@ -207,11 +207,21 @@ function TripDetailModal({ trip, provinceName, onClose }) {
           <ul className="mt-2 divide-y divide-slate-100">
             {customers.map((customer, index) => (
               <li key={customer.bookingId} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="font-semibold text-slate-800">
-                  <span className="mr-2 text-slate-400">{index + 1}.</span>
-                  {customer.customerName || "Chưa có tên"}
-                </span>
-                <span className="text-slate-600">{customer.customerPhone || "—"}</span>
+                <div className="min-w-0">
+                  <span className="font-semibold text-slate-800">
+                    <span className="mr-2 text-slate-400">{index + 1}.</span>
+                    {customer.customerName || "Chưa có tên"}
+                  </span>
+                  {customer.customerEmail ? (
+                    <p className="pl-5 text-xs text-slate-500">{customer.customerEmail}</p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                    {customer.seatCount ?? 1} ghế
+                  </span>
+                  <span className="text-slate-600">{customer.customerPhone || "—"}</span>
+                </div>
               </li>
             ))}
           </ul>

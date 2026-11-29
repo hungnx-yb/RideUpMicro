@@ -52,13 +52,14 @@ public class AdminTripCustomerService {
                     .bookingId(booking.getId())
                     .customerName(firstNonBlank(booking.getPassengerName(), user != null ? user.getFullName() : null))
                     .customerPhone(firstNonBlank(booking.getPassengerPhone(), user != null ? user.getPhoneNumber() : null))
+                    .customerEmail(user != null ? user.getEmail() : null)
+                    .seatCount(booking.getSeatCount())
                     .build();
         }).toList();
     }
 
     private Map<String, UserResponse> loadUsers(List<Booking> bookings) {
         List<String> ids = bookings.stream()
-                .filter(b -> isBlank(b.getPassengerName()) || isBlank(b.getPassengerPhone()))
                 .map(Booking::getCustomerId)
                 .filter(Objects::nonNull)
                 .distinct()
