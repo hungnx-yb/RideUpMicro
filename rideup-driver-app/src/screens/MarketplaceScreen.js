@@ -53,6 +53,7 @@ export default function MarketplaceScreen({ navigation, route }) {
 
   // Operating Provinces (Tỉnh hoạt động của tài xế)
   const [operatingProvinceIds, setOperatingProvinceIds] = useState([]);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [isOperatingModalVisible, setIsOperatingModalVisible] = useState(false);
   const [tempOperatingIds, setTempOperatingIds] = useState([]);
   const [provinceSearchQuery, setProvinceSearchQuery] = useState('');
@@ -241,12 +242,18 @@ export default function MarketplaceScreen({ navigation, route }) {
     return [];
   };
 
-  // 2. Lấy hồ sơ tài xế (danh sách tỉnh hoạt động)
+  // 2. Lấy hồ sơ tài xế (danh sách tỉnh hoạt động) & userId để nhận diện lời mời đã gửi
   const fetchDriverProfile = async () => {
     try {
-      const res = await apiService.getMyDriverProfile();
-      if (res.data.code === 1000 && res.data.result?.operatingProvinceIds) {
-        const ids = res.data.result.operatingProvinceIds.map(String);
+      const [driverRes, userRes] = await Promise.all([
+        apiService.getMyDriverProfile().catch(() => null),
+        apiService.getMyUserInfo().catch(() => null),
+      ]);
+      const uid = userRes?.data?.result?.id || driverRes?.data?.result?.userId;
+      if (uid) setCurrentUserId(String(uid));
+
+      if (driverRes?.data?.code === 1000 && driverRes.data.result?.operatingProvinceIds) {
+        const ids = driverRes.data.result.operatingProvinceIds.map(String);
         setOperatingProvinceIds(ids);
         return ids;
       }
@@ -555,6 +562,12 @@ export default function MarketplaceScreen({ navigation, route }) {
     const startName = item.startProvinceName || getProvinceName(item.startProvinceId) || item.startAddressText || 'Tỉnh đi';
     const endName = item.endProvinceName || getProvinceName(item.endProvinceId) || item.endAddressText || 'Tỉnh đến';
     const departureTime = item.departureTime || item.fromTime;
+    const invitationsList = Array.isArray(item.invitations) ? item.invitations : [];
+    const myInvitations = invitationsList.filter(
+      (inv) => currentUserId && String(inv.driverId) === String(currentUserId)
+    );
+    const hasSentInvite = myInvitations.length > 0;
+    const pendingCount = item.pendingInvitationCount ?? invitationsList.length;
 
     return (
       <View style={styles.card}>
@@ -632,13 +645,37 @@ export default function MarketplaceScreen({ navigation, route }) {
         ) : null}
 
         <View style={styles.cardFooter}>
-          <View style={styles.statusPill}>
-            <View style={styles.statusDot} />
-            <Text style={styles.statusPillText}>Chờ tài xế báo giá</Text>
-          </View>
-          <TouchableOpacity style={styles.inviteBtn} onPress={() => handleOpenInvite(item)}>
-            <Ionicons name="chatbubble-ellipses" size={15} color={COLORS.surface} style={{ marginRight: 6 }} />
-            <Text style={styles.inviteBtnText}>BÁO GIÁ & MỜI ĐI</Text>
+          {hasSentInvite ? (
+            <View style={[styles.statusPill, { backgroundColor: 'rgba(16, 185, 129, 0.12)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
+              <Ionicons name="checkmark-circle" size={14} color={COLORS.success} style={{ marginRight: 5 }} />
+              <Text style={[styles.statusPillText, { color: COLORS.success, fontWeight: '700' }]}>
+                Đã gửi lời mời ({myInvitations.length}) • Chờ khách
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.statusPill}>
+              <View style={styles.statusDot} />
+              <Text style={styles.statusPillText}>
+                {pendingCount > 0 ? `Đang mở (${pendingCount}/5 lời mời)` : 'Chờ tài xế báo giá'}
+              </Text>
+            </View>
+          )}
+          <TouchableOpacity
+            style={[
+              styles.inviteBtn,
+              hasSentInvite && { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.primary }
+            ]}
+            onPress={() => handleOpenInvite(item)}
+          >
+            <Ionicons
+              name={hasSentInvite ? 'add-circle-outline' : 'chatbubble-ellipses'}
+              size={15}
+              color={hasSentInvite ? COLORS.primary : COLORS.surface}
+              style={{ marginRight: 6 }}
+            />
+            <Text style={[styles.inviteBtnText, hasSentInvite && { color: COLORS.primary }]}>
+              {hasSentInvite ? 'MỜI CHUYẾN KHÁC' : 'BÁO GIÁ & MỜI ĐI'}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

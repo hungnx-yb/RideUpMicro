@@ -1539,21 +1539,30 @@ export default function DriverDashboardScreen() {
                   • +1 điểm: Nhận đánh giá trung bình đạt 5.0 sao.
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
-                  • −5 điểm: Chuyến đã có khách đặt nhưng quá giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
+                  • −5 điểm: Chuyến đã có khách đặt nhưng quá 60 phút sau giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
-                  • −2 điểm: Quá thời gian dự kiến đến nhưng chưa bấm "Hoàn thành" (hệ thống tự đóng chuyến).
+                  • −2 điểm: Quá 30 phút sau giờ đến dự kiến nhưng chưa bấm "Hoàn thành" (hệ thống tự đóng chuyến).
                 </Text>
               </View>
 
-              {/* Tham số vận hành Admin cấu hình */}
+              {/* Tham số tự động chuyển trạng thái & Tạm khóa */}
               <View style={styles.policyCard}>
-                <Text style={styles.policyCardTitle}>3. Ngưỡng vận hành & Tạm khóa</Text>
+                <Text style={styles.policyCardTitle}>3. Tự động chuyển trạng thái (SLA) & Tạm khóa</Text>
                 <Text style={styles.policyBullet}>
-                  • Tài khoản bị tạm khóa tạo/nhận chuyến nếu điểm uy tín dưới {policyInfo.minAcceptScore} điểm hoặc dư nợ công tác đạt từ {formatMoney(creditLimit)} trở lên.
+                  • Tự hủy chuyến chưa chạy: Sau 60 phút kể từ giờ khởi hành nếu chưa bấm "Bắt đầu" (tự hoàn tiền/cọc cho khách).
                 </Text>
                 <Text style={styles.policyBullet}>
-                  • Giá vé tạo chuyến phải nằm trong khung giá sàn/trần theo tuyến do Quản trị viên quy định.
+                  • Tự hoàn thành chuyến: Sau 30 phút kể từ giờ đến dự kiến nếu chưa bấm "Hoàn thành" (tự quyết toán hoa hồng).
+                </Text>
+                <Text style={styles.policyBullet}>
+                  • Vé chờ duyệt & sửa vé: Vé chờ duyệt tự hủy trước giờ khởi hành 120 phút; yêu cầu sửa vé hết hạn sau 15 phút nếu chưa phản hồi.
+                </Text>
+                <Text style={styles.policyBullet}>
+                  • Tạm khóa nhận chuyến nếu điểm uy tín dưới {policyInfo.minAcceptScore} điểm hoặc dư nợ công tác đạt từ {formatMoney(creditLimit)} trở lên.
+                </Text>
+                <Text style={styles.policyBullet}>
+                  • Giá vé tạo chuyến phải nằm trong khung giá sàn/trần theo tuyến do Quản trị viên quy định (mốc SLA có thể thay đổi theo cấu hình Admin).
                 </Text>
               </View>
             </ScrollView>
