@@ -37,4 +37,26 @@ public interface DebtTransactionRepository extends JpaRepository<DebtTransaction
     BigDecimal sumDebtReduced(@Param("type") DebtTransactionType type,
                               @Param("from") LocalDateTime from,
                               @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.commissionAmount), 0) FROM DebtTransaction t
+            WHERE t.driverUserId = :driverUserId
+              AND t.type IN :types
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumDriverCommission(@Param("driverUserId") String driverUserId,
+                                   @Param("types") Collection<DebtTransactionType> types,
+                                   @Param("from") LocalDateTime from,
+                                   @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.grossAmount), 0) FROM DebtTransaction t
+            WHERE t.driverUserId = :driverUserId
+              AND t.type IN :types
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumDriverGross(@Param("driverUserId") String driverUserId,
+                              @Param("types") Collection<DebtTransactionType> types,
+                              @Param("from") LocalDateTime from,
+                              @Param("to") LocalDateTime to);
 }

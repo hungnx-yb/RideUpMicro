@@ -95,6 +95,11 @@ export const apiService = {
   getMyWallet: async () => {
     return await apiClient.get('/api/identity/drivers/me/wallet');
   },
+  getMyProfitSummary: async (startDate, endDate) => {
+    return await apiClient.get('/api/identity/drivers/me/profit-summary', {
+      params: { startDate, endDate },
+    });
+  },
   // ADM-FEAT-01/02: hạn mức nợ & ngưỡng uy tín do Admin cấu hình động
   getMyEligibility: async () => {
     return await apiClient.get('/api/identity/drivers/me/eligibility');

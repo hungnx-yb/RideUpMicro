@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.response.driver.DriverProfitSummaryResponse;
 import com.example.demo.entity.DebtTransaction;
 import com.example.demo.entity.DriverProfile;
 import com.example.demo.enums.DebtTransactionType;
@@ -11,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 
 /**
@@ -77,5 +80,36 @@ public class DebtLedgerService {
 
     private String resolveUserId(DriverProfile profile) {
         return profile.getUser() != null ? profile.getUser().getId() : profile.getId();
+    }
+
+    /**
+     * Tổng hợp doanh thu gộp, hoa hồng thực tế đã ghi nhận và lợi nhuận thực nhận của tài xế theo khoảng ngày.
+     */
+    public DriverProfitSummaryResponse getDriverProfitSummary(String driverUserId, LocalDate startDate, LocalDate endDate) {
+        LocalDate effectiveStart = startDate != null ? startDate : LocalDate.now().withDayOfMonth(1);
+        LocalDate effectiveEnd = endDate != null ? endDate : LocalDate.now();
+        if (effectiveStart.isAfter(effectiveEnd)) {
+            LocalDate tmp = effectiveStart;
+            effectiveStart = effectiveEnd;
+            effectiveEnd = tmp;
+        }
+        LocalDateTime from = effectiveStart.atStartOfDay();
+        LocalDateTime to = effectiveEnd.plusDays(1).atStartOfDay();
+        EnumSet<DebtTransactionType> commissionTypes = EnumSet.of(
+                DebtTransactionType.CASH_COMMISSION,
+                DebtTransactionType.STRIPE_COMMISSION
+        );
+
+        BigDecimal gross = debtTransactionRepository.sumDriverGross(driverUserId, commissionTypes, from, to);
+        BigDecimal commission = debtTransactionRepository.sumDriverCommission(driverUserId, commissionTypes, from, to);
+        if (gross == null) gross = BigDecimal.ZERO;
+        if (commission == null) commission = BigDecimal.ZERO;
+        BigDecimal net = gross.subtract(commission).max(BigDecimal.ZERO);
+
+        return DriverProfitSummaryResponse.builder()
+                .grossRevenue(gross)
+                .totalCommission(commission)
+                .netProfit(net)
+                .build();
     }
 }

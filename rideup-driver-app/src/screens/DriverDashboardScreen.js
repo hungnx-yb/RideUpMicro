@@ -101,6 +101,8 @@ export default function DriverDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState({
     totalRevenue: 0,
+    totalCommission: 0,
+    netProfit: 0,
     tripsCompleted: 0,
     totalPassengers: 0,
     rating: '5.0'
@@ -232,18 +234,18 @@ export default function DriverDashboardScreen() {
 
   const getRevenueTitle = () => {
     if (dateRange.preset === 'THIS_MONTH') {
-      return `DOANH THU THÁNG ${dateRange.startDate.getMonth() + 1}/${dateRange.startDate.getFullYear()}`;
+      return `LỢI NHUẬN THÁNG ${dateRange.startDate.getMonth() + 1}/${dateRange.startDate.getFullYear()}`;
     }
     if (dateRange.preset === 'TODAY') {
-      return 'DOANH THU HÔM NAY';
+      return 'LỢI NHUẬN HÔM NAY';
     }
     if (dateRange.preset === 'LAST_7_DAYS') {
-      return 'DOANH THU 7 NGÀY GẦN NHẤT';
+      return 'LỢI NHUẬN 7 NGÀY GẦN NHẤT';
     }
     if (dateRange.preset === 'LAST_MONTH') {
-      return `DOANH THU THÁNG ${dateRange.startDate.getMonth() + 1}/${dateRange.startDate.getFullYear()}`;
+      return `LỢI NHUẬN THÁNG ${dateRange.startDate.getMonth() + 1}/${dateRange.startDate.getFullYear()}`;
     }
-    return 'DOANH THU THEO KHOẢNG NGÀY';
+    return 'LỢI NHUẬN THEO KHOẢNG NGÀY';
   };
 
   const handleOpenFilterModal = () => {
@@ -326,18 +328,23 @@ export default function DriverDashboardScreen() {
     try {
       const sDateStr = formatYMD(start);
       const eDateStr = formatYMD(end);
-      const [statsRes, repRes] = await Promise.all([
+      const [statsRes, repRes, profitRes] = await Promise.all([
         apiService.getDriverTrips({ startDate: sDateStr, endDate: eDateStr, size: 500, page: 0 }).catch(() => null),
-        apiService.getDriverReputation().catch(() => null)
+        apiService.getDriverReputation().catch(() => null),
+        apiService.getMyProfitSummary(sDateStr, eDateStr).catch(() => null)
       ]);
       const rawStatsTrips = statsRes?.data?.result;
       const statsTrips = Array.isArray(rawStatsTrips) ? rawStatsTrips : (rawStatsTrips?.content || []);
       const { revenue, completed, passengers } = calculateRevenueFromTrips(statsTrips);
+      const totalCommission = Number(profitRes?.data?.result?.totalCommission) || 0;
+      const netProfit = Math.max(0, revenue - totalCommission);
       const driverRating = repRes?.data?.result?.driverRating || driverProfile?.rating || 5.0;
 
       setStats(prev => ({
         ...prev,
         totalRevenue: revenue,
+        totalCommission,
+        netProfit,
         tripsCompleted: completed,
         totalPassengers: passengers,
         rating: Number(driverRating).toFixed(1)
@@ -358,7 +365,7 @@ export default function DriverDashboardScreen() {
       const eDateStr = formatYMD(targetDateRange.endDate);
 
       // 1. Gọi song song thông tin người dùng, hồ sơ sinh trắc học, chuyến đi, dữ liệu tài chính và thống kê khoảng ngày
-      const [userRes, driverRes, res, walletRes, stripeRes, statsRes, repRes, eligibilityRes] = await Promise.all([
+      const [userRes, driverRes, res, walletRes, stripeRes, statsRes, repRes, eligibilityRes, profitRes] = await Promise.all([
         apiService.getMyUserInfo().catch(() => null),
         apiService.getMyDriverProfile().catch(() => null),
         apiService.getDriverTrips({ size: 100, page: 0 }).catch(() => null),
@@ -366,7 +373,8 @@ export default function DriverDashboardScreen() {
         apiService.getStripeAccountStatus().catch(() => null),
         apiService.getDriverTrips({ startDate: sDateStr, endDate: eDateStr, size: 500, page: 0 }).catch(() => null),
         apiService.getDriverReputation().catch(() => null),
-        apiService.getMyEligibility().catch(() => null)
+        apiService.getMyEligibility().catch(() => null),
+        apiService.getMyProfitSummary(sDateStr, eDateStr).catch(() => null)
       ]);
       if (walletRes?.data?.result !== undefined) {
         setWalletDebt(Number(walletRes.data.result) || 0);
@@ -411,10 +419,14 @@ export default function DriverDashboardScreen() {
       const rawStatsTrips = statsRes?.data?.result;
       const statsTrips = Array.isArray(rawStatsTrips) ? rawStatsTrips : (rawStatsTrips?.content || []);
       const { revenue, completed, passengers } = calculateRevenueFromTrips(statsTrips);
+      const totalCommission = Number(profitRes?.data?.result?.totalCommission) || 0;
+      const netProfit = Math.max(0, revenue - totalCommission);
       const driverRating = repRes?.data?.result?.driverRating || driverRes?.data?.result?.rating || 5.0;
 
       setStats({
         totalRevenue: revenue,
+        totalCommission,
+        netProfit,
         tripsCompleted: completed,
         totalPassengers: passengers,
         rating: Number(driverRating).toFixed(1)
@@ -692,13 +704,16 @@ export default function DriverDashboardScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Revenue Amount */}
+          {/* Net Profit Amount */}
           <View style={styles.revenueValueRow}>
-            <Text style={styles.revenueValue}>{formatMoney(stats.totalRevenue)}</Text>
+            <Text style={styles.revenueValue}>{formatMoney(stats.netProfit)}</Text>
             {statsLoading && (
               <ActivityIndicator size="small" color="#FFF" style={{ marginLeft: 10, alignSelf: 'center' }} />
             )}
           </View>
+          <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 12, fontWeight: '600', marginBottom: 10 }}>
+            Doanh thu: {formatMoney(stats.totalRevenue)} • Hoa hồng: −{formatMoney(stats.totalCommission)}
+          </Text>
 
           {/* Date Filter Badge Row (Nhấn vào để mở Modal lọc khoảng ngày) */}
           <View style={styles.dateFilterRow}>

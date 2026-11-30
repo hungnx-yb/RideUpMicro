@@ -19,8 +19,11 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import com.example.demo.dto.response.driver.DriverCommissionRateResponse;
+import com.example.demo.dto.response.driver.DriverProfitSummaryResponse;
 import com.example.demo.dto.response.driver.DriverReputationResponse;
 import com.example.demo.service.CommissionService;
+import com.example.demo.service.DebtLedgerService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.example.demo.dto.request.driver.UpdateDriverStripeStatusRequest;
 import com.example.demo.dto.response.driver.DriverFinancialProfileResponse;
@@ -28,6 +31,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import java.util.List;
 
@@ -38,6 +42,7 @@ import java.util.List;
 public class DriverController {
     DriverService driverService;
     CommissionService commissionService;
+    DebtLedgerService debtLedgerService;
 
     @PostMapping(value = "/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<DriverResponse> registerDriver( @ModelAttribute DriverRegisterRequest request) {
@@ -230,6 +235,17 @@ public class DriverController {
         return ApiResponse.<DriverReputationResponse>builder()
                 .result(commissionService.getDriverReputation(userId))
                 .message("Driver reputation retrieved successfully")
+                .build();
+    }
+
+    @GetMapping("/me/profit-summary")
+    public ApiResponse<DriverProfitSummaryResponse> getMyProfitSummary(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ApiResponse.<DriverProfitSummaryResponse>builder()
+                .result(debtLedgerService.getDriverProfitSummary(userId, startDate, endDate))
+                .message("Driver profit summary retrieved successfully")
                 .build();
     }
 
