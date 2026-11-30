@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView,
-  TouchableOpacity, ActivityIndicator, RefreshControl, Dimensions, Image, Modal, Alert, Platform
+  TouchableOpacity, ActivityIndicator, RefreshControl, Dimensions, Image, Modal, Alert, Platform, Linking
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -137,6 +137,15 @@ export default function DriverDashboardScreen() {
   const [showRejectModModal, setShowRejectModModal] = useState(false);
   const [rejectingMod, setRejectingMod] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [showSupportModal, setShowSupportModal] = useState(false);
+  const [policyInfo, setPolicyInfo] = useState({
+    reputationScore: 80,
+    minAcceptScore: 50,
+    driverRating: 5.0,
+    effectiveRate: 0.18,
+    baseRate: 0.18,
+    discount: 0,
+  });
 
   const PENDING_PAGE_SIZE = 3;
   const totalPendingPages = Math.ceil(pendingRequests.length / PENDING_PAGE_SIZE) || 1;
@@ -364,6 +373,18 @@ export default function DriverDashboardScreen() {
       }
       if (Number(eligibilityRes?.data?.result?.creditLimit) > 0) {
         setCreditLimit(Number(eligibilityRes.data.result.creditLimit));
+      }
+      const repData = repRes?.data?.result;
+      const eligData = eligibilityRes?.data?.result;
+      if (repData || eligData) {
+        setPolicyInfo({
+          reputationScore: eligData?.reputationScore ?? repData?.reputationScore ?? 80,
+          minAcceptScore: eligData?.minAcceptScore ?? 50,
+          driverRating: repData?.driverRating ?? 5.0,
+          effectiveRate: repData?.effectiveRate ?? 0.18,
+          baseRate: repData?.baseRate ?? 0.18,
+          discount: repData?.discount ?? 0,
+        });
       }
       if (stripeRes?.data?.result) {
         setStripeStatus(stripeRes.data.result);
@@ -732,19 +753,13 @@ export default function DriverDashboardScreen() {
             </View>
             <Text style={styles.actionText}>Ví tài xế</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionItem}>
+          <TouchableOpacity style={styles.actionItem} onPress={() => navigation.navigate('DriverTrips')}>
             <View style={[styles.actionIconBox, { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
               <Ionicons name="time" size={24} color={COLORS.warning} />
             </View>
             <Text style={styles.actionText}>Lịch sử</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionItem}>
-            <View style={[styles.actionIconBox, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-              <Ionicons name="bar-chart" size={24} color="#8b5cf6" />
-            </View>
-            <Text style={styles.actionText}>Thống kê</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionItem}>
+          <TouchableOpacity style={styles.actionItem} onPress={() => setShowSupportModal(true)}>
             <View style={[styles.actionIconBox, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
               <Ionicons name="headset" size={24} color={COLORS.error} />
             </View>
@@ -1452,6 +1467,110 @@ export default function DriverDashboardScreen() {
         </View>
       </Modal>
 
+      {/* MODAL HỖ TRỢ & CHÍNH SÁCH TÀI XẾ */}
+      <Modal
+        visible={showSupportModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowSupportModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.filterModalCard, { maxHeight: '85%' }]}>
+            <View style={styles.filterModalHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={[styles.filterIconCircle, { backgroundColor: 'rgba(239,68,68,0.1)' }]}>
+                  <Ionicons name="headset" size={18} color={COLORS.error} />
+                </View>
+                <Text style={styles.filterModalTitle}>Chính sách & Hỗ trợ tài xế</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowSupportModal(false)}>
+                <Ionicons name="close" size={22} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 430 }}>
+              {/* Thông số hiện tại của tài xế */}
+              <View style={styles.policyHighlightBox}>
+                <Text style={styles.policySectionTitle}>THÔNG SỐ ÁP DỤNG CỦA BẠN</Text>
+                <View style={styles.policyStatRow}>
+                  <Text style={styles.policyStatLabel}>Hoa hồng áp dụng</Text>
+                  <Text style={styles.policyStatValue}>
+                    {(Number(policyInfo.effectiveRate || 0.18) * 100).toFixed(1)}%
+                    {Number(policyInfo.discount) > 0
+                      ? ` (giảm ${(Number(policyInfo.discount) * 100).toFixed(1)}%)`
+                      : ''}
+                  </Text>
+                </View>
+                <View style={styles.policyStatRow}>
+                  <Text style={styles.policyStatLabel}>Điểm uy tín hiện tại</Text>
+                  <Text style={styles.policyStatValue}>
+                    {policyInfo.reputationScore}/100 (Tối thiểu: {policyInfo.minAcceptScore})
+                  </Text>
+                </View>
+                <View style={styles.policyStatRow}>
+                  <Text style={styles.policyStatLabel}>Hạn mức công nợ</Text>
+                  <Text style={styles.policyStatValue}>
+                    {formatMoney(walletDebt)} / {formatMoney(creditLimit)}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Quy tắc tính hoa hồng */}
+              <View style={styles.policyCard}>
+                <Text style={styles.policyCardTitle}>1. Quy tắc tính hoa hồng</Text>
+                <Text style={styles.policyBullet}>
+                  • Mức cơ bản của sàn: {(Number(policyInfo.baseRate || 0.18) * 100).toFixed(0)}% (dao động từ 12% đến 25% tùy cấu hình Admin).
+                </Text>
+                <Text style={styles.policyBullet}>
+                  • Hoa hồng cá nhân hóa = Cơ bản − Ưu đãi Rating − Ưu đãi Uy tín. Tài xế mới chưa có đánh giá được tính mặc định 5.0★ và 80 điểm uy tín.
+                </Text>
+                <Text style={styles.policyBullet}>
+                  • Giữ đánh giá trên 4.5★ và uy tín trên 80 điểm sẽ được giảm trực tiếp % chiết khấu trên mỗi chuyến hoàn thành.
+                </Text>
+              </View>
+
+              {/* Quy tắc cộng / trừ điểm uy tín */}
+              <View style={styles.policyCard}>
+                <Text style={styles.policyCardTitle}>2. Quy tắc cộng / trừ điểm uy tín</Text>
+                <Text style={[styles.policyBullet, { color: COLORS.success }]}>
+                  • +1 điểm: Hoàn thành chuyến đi (tối đa 100 điểm).
+                </Text>
+                <Text style={[styles.policyBullet, { color: COLORS.success }]}>
+                  • +1 điểm: Nhận đánh giá trung bình đạt 5.0 sao.
+                </Text>
+                <Text style={[styles.policyBullet, { color: COLORS.error }]}>
+                  • −5 điểm: Chuyến đã có khách đặt nhưng quá giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
+                </Text>
+                <Text style={[styles.policyBullet, { color: COLORS.error }]}>
+                  • −2 điểm: Quá thời gian dự kiến đến nhưng chưa bấm "Hoàn thành" (hệ thống tự đóng chuyến).
+                </Text>
+              </View>
+
+              {/* Tham số vận hành Admin cấu hình */}
+              <View style={styles.policyCard}>
+                <Text style={styles.policyCardTitle}>3. Ngưỡng vận hành & Tạm khóa</Text>
+                <Text style={styles.policyBullet}>
+                  • Tài khoản bị tạm khóa tạo/nhận chuyến nếu điểm uy tín dưới {policyInfo.minAcceptScore} điểm hoặc dư nợ công tác đạt từ {formatMoney(creditLimit)} trở lên.
+                </Text>
+                <Text style={styles.policyBullet}>
+                  • Giá vé tạo chuyến phải nằm trong khung giá sàn/trần theo tuyến do Quản trị viên quy định.
+                </Text>
+              </View>
+            </ScrollView>
+
+            {/* Hotline khiếu nại */}
+            <TouchableOpacity
+              style={styles.hotlineBtn}
+              activeOpacity={0.85}
+              onPress={() => Linking.openURL('tel:19001900')}
+            >
+              <Ionicons name="call" size={18} color="#FFF" />
+              <Text style={styles.hotlineBtnText}>Gọi Hotline khiếu nại: 1900 1900</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -1665,4 +1784,16 @@ const styles = StyleSheet.create({
   resetFilterBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted },
   applyFilterBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 12, backgroundColor: COLORS.primary },
   applyFilterBtnText: { fontSize: 14, fontWeight: '800', color: '#FFF' },
+
+  // Support & Policy Modal
+  policyHighlightBox: { backgroundColor: '#F0F9FF', borderWidth: 1, borderColor: '#BAE6FD', borderRadius: 14, padding: 14, marginBottom: 12 },
+  policySectionTitle: { fontSize: 11, fontWeight: '800', color: COLORS.primary, marginBottom: 8, letterSpacing: 0.5 },
+  policyStatRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  policyStatLabel: { fontSize: 13, color: COLORS.textMuted, fontWeight: '600' },
+  policyStatValue: { fontSize: 13, color: COLORS.text, fontWeight: '800' },
+  policyCard: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 14, marginBottom: 12 },
+  policyCardTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text, marginBottom: 8 },
+  policyBullet: { fontSize: 12.5, color: COLORS.textMuted, lineHeight: 19, marginBottom: 5 },
+  hotlineBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.error, paddingVertical: 13, borderRadius: 14, marginTop: 10 },
+  hotlineBtnText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
 });

@@ -11,7 +11,8 @@ import {
   Image,
   Modal,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  Linking
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -109,6 +110,11 @@ export default function DriverProfileScreen({ navigation, route }) {
 
   const [driver, setDriver] = useState(null);
   const [vehicle, setVehicle] = useState(null);
+  const [profileMetrics, setProfileMetrics] = useState({
+    reviewCount: 0,
+    rating: 5.0,
+    reputationScore: 80,
+  });
 
   const [editForm, setEditForm] = useState({
     fullName: '', phoneNumber: '', dateOfBirth: '', gender: ''
@@ -267,11 +273,14 @@ export default function DriverProfileScreen({ navigation, route }) {
   const fetchProfileData = async () => {
     try {
       const userRes = await apiService.getMyUserInfo();
-      if (userRes?.data?.result) setUser(userRes.data.result);
+      const userData = userRes?.data?.result;
+      if (userData) setUser(userData);
       
+      let driverData = null;
       try {
         const driverRes = await apiService.getMyDriverProfile();
-        if (driverRes?.data?.result) setDriver(driverRes.data.result);
+        driverData = driverRes?.data?.result;
+        if (driverData) setDriver(driverData);
       } catch (e) { console.log('No driver profile yet'); }
 
       try {
@@ -283,6 +292,23 @@ export default function DriverProfileScreen({ navigation, route }) {
           }
         }
       } catch (e) { console.log('No vehicle registered yet'); }
+
+      const targetDriverId = driverData?.id || userData?.id;
+      const [repRes, reviewsRes] = await Promise.all([
+        apiService.getDriverReputation().catch(() => null),
+        targetDriverId ? apiService.getDriverReviews(targetDriverId).catch(() => null) : Promise.resolve(null),
+      ]);
+      const repData = repRes?.data?.result;
+      const rawReviews = reviewsRes?.data?.result;
+      const reviewCount = Array.isArray(rawReviews)
+        ? rawReviews.length
+        : (rawReviews?.totalElements ?? rawReviews?.reviews?.length ?? 0);
+
+      setProfileMetrics({
+        reviewCount,
+        rating: repData?.driverRating ?? driverData?.driverRating ?? driverData?.rating ?? 5.0,
+        reputationScore: repData?.reputationScore ?? driverData?.reputationScore ?? 80,
+      });
 
     } catch (error) {
       console.log(error);
@@ -386,7 +412,18 @@ export default function DriverProfileScreen({ navigation, route }) {
         <View style={styles.headerCover}>
           <View style={styles.headerActions}>
             <Text style={styles.headerTitle}>Hồ Sơ Tài Xế</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Hỗ trợ', 'Liên hệ tổng đài: 1900 xxxx')}>
+            <TouchableOpacity
+              onPress={() =>
+                Alert.alert(
+                  'Hỗ trợ & Khiếu nại',
+                  'Tổng đài hỗ trợ tài xế 24/7: 1900 1900',
+                  [
+                    { text: 'Đóng', style: 'cancel' },
+                    { text: 'Gọi 1900 1900', onPress: () => Linking.openURL('tel:19001900') },
+                  ]
+                )
+              }
+            >
               <Ionicons name="headset" size={24} color={COLORS.background} />
             </TouchableOpacity>
           </View>
@@ -421,9 +458,9 @@ export default function DriverProfileScreen({ navigation, route }) {
 
         {/* Performance Metrics */}
         <View style={styles.metricsContainer}>
-          <MetricBox icon="wallet" value="0 đ" label="Doanh thu/Tuần" color={COLORS.success} />
-          <MetricBox icon="car" value="0" label="Chuyến đã chạy" color={COLORS.primary} />
-          <MetricBox icon="heart" value="0%" label="Đánh giá tốt" color={COLORS.error} />
+          <MetricBox icon="chatbubble-ellipses" value={String(profileMetrics.reviewCount)} label="Số đánh giá" color={COLORS.primary} />
+          <MetricBox icon="star" value={`${Number(profileMetrics.rating ?? 5.0).toFixed(1)} ★`} label="Rating" color={COLORS.warning} />
+          <MetricBox icon="shield-checkmark" value={`${profileMetrics.reputationScore}/100`} label="Điểm uy tín" color={COLORS.success} />
         </View>
 
         {/* Action Menu */}

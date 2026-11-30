@@ -229,7 +229,14 @@ const BookingChatScreen = ({ route, navigation }) => {
           </View>
           <TouchableOpacity
             style={styles.callBtn}
-            onPress={() => Linking.openURL(`tel:${displayPassengerPhone}`)}
+            onPress={() => {
+              const phone = displayPassengerPhone ? String(displayPassengerPhone).trim() : '';
+              if (!phone) {
+                Alert.alert('Chưa có số điện thoại', 'Không tìm thấy số điện thoại của hành khách để thực hiện cuộc gọi.');
+                return;
+              }
+              Linking.openURL(`tel:${phone}`);
+            }}
             activeOpacity={0.8}
           >
             <Ionicons name="call" size={18} color="#FFFFFF" />
