@@ -74,6 +74,12 @@ public class BookingModificationService {
         if (booking.getStatus() == BookingStatus.WAITING_DRIVER_APPROVAL) {
             log.info("Booking {} đang chờ tài xế duyệt -> Tự động cập nhật trực tiếp vào Booking", bookingId);
 
+            String oldPickup = booking.getPickupAddressText();
+            String oldDropoff = booking.getDropoffAddressText();
+            String oldPassengerName = booking.getPassengerName();
+            String oldPassengerPhone = booking.getPassengerPhone();
+            String oldNote = booking.getNote();
+
             booking.setPickupAddressText(request.getPickupAddressText());
             booking.setPickupWardId(request.getPickupWardId());
 
@@ -97,9 +103,11 @@ public class BookingModificationService {
                     .bookingId(savedBooking.getId())
                     .customerId(savedBooking.getCustomerId())
                     .tripId(savedBooking.getTripId())
-                    .oldPickupAddressText(booking.getPickupAddressText())
-                    .oldDropoffAddressText(booking.getDropoffAddressText())
-                    .oldNote(booking.getNote())
+                    .oldPickupAddressText(oldPickup)
+                    .oldDropoffAddressText(oldDropoff)
+                    .oldPassengerName(oldPassengerName)
+                    .oldPassengerPhone(oldPassengerPhone)
+                    .oldNote(oldNote)
                     .newPickupAddressText(request.getPickupAddressText())
                     .newPickupWardId(request.getPickupWardId())
                     .newDropoffAddressText(request.getDropoffAddressText())
@@ -158,6 +166,8 @@ public class BookingModificationService {
                 // Snapshot cũ
                 .oldPickupAddressText(booking.getPickupAddressText())
                 .oldDropoffAddressText(booking.getDropoffAddressText())
+                .oldPassengerName(booking.getPassengerName())
+                .oldPassengerPhone(booking.getPassengerPhone())
                 .oldNote(booking.getNote())
                 // Dữ liệu mới đề xuất
                 .newPickupAddressText(request.getPickupAddressText())
