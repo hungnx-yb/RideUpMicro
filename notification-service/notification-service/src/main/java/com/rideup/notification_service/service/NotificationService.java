@@ -103,7 +103,7 @@ public class NotificationService {
             String key = RedisPrefixKeyConstant.UNRED_NOTIFICATION + userId;
             if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
                 Object value = redisTemplate.opsForValue().get(key);
-                if (value instanceof Long count && count > 0) {
+                if (value instanceof Number count && count.longValue() > 0) {
                     redisTemplate.opsForValue().decrement(key);
                 }
             }

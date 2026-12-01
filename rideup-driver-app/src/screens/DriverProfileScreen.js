@@ -293,7 +293,7 @@ export default function DriverProfileScreen({ navigation, route }) {
         }
       } catch (e) { console.log('No vehicle registered yet'); }
 
-      const targetDriverId = driverData?.id || userData?.id;
+      const targetDriverId = userData?.id || driverData?.userId || driverData?.id;
       const [repRes, reviewsRes] = await Promise.all([
         apiService.getDriverReputation().catch(() => null),
         targetDriverId ? apiService.getDriverReviews(targetDriverId).catch(() => null) : Promise.resolve(null),

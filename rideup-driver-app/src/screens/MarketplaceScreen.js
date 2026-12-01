@@ -649,7 +649,7 @@ export default function MarketplaceScreen({ navigation, route }) {
             <View style={[styles.statusPill, { backgroundColor: 'rgba(16, 185, 129, 0.12)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
               <Ionicons name="checkmark-circle" size={14} color={COLORS.success} style={{ marginRight: 5 }} />
               <Text style={[styles.statusPillText, { color: COLORS.success, fontWeight: '700' }]}>
-                Đã gửi lời mời ({myInvitations.length}) • Chờ khách
+                Đã gửi lời mời • Chờ khách
               </Text>
             </View>
           ) : (
@@ -660,23 +660,22 @@ export default function MarketplaceScreen({ navigation, route }) {
               </Text>
             </View>
           )}
-          <TouchableOpacity
-            style={[
-              styles.inviteBtn,
-              hasSentInvite && { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.primary }
-            ]}
-            onPress={() => handleOpenInvite(item)}
-          >
-            <Ionicons
-              name={hasSentInvite ? 'add-circle-outline' : 'chatbubble-ellipses'}
-              size={15}
-              color={hasSentInvite ? COLORS.primary : COLORS.surface}
-              style={{ marginRight: 6 }}
-            />
-            <Text style={[styles.inviteBtnText, hasSentInvite && { color: COLORS.primary }]}>
-              {hasSentInvite ? 'MỜI CHUYẾN KHÁC' : 'BÁO GIÁ & MỜI ĐI'}
-            </Text>
-          </TouchableOpacity>
+          {!hasSentInvite && (
+            <TouchableOpacity
+              style={styles.inviteBtn}
+              onPress={() => handleOpenInvite(item)}
+            >
+              <Ionicons
+                name="chatbubble-ellipses"
+                size={15}
+                color={COLORS.surface}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={styles.inviteBtnText}>
+                BÁO GIÁ & MỜI ĐI
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -1736,8 +1735,10 @@ const styles = StyleSheet.create({
 
   cardFooter: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 4,
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -1746,6 +1747,7 @@ const styles = StyleSheet.create({
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     backgroundColor: '#F1F5F9',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1762,6 +1764,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: COLORS.textMuted,
+    flexShrink: 1,
   },
   quoteBox: {
     marginTop: 8,
@@ -1801,14 +1804,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     borderRadius: 10,
     marginLeft: 'auto',
+    flexShrink: 0,
   },
   inviteBtnText: {
     color: COLORS.surface,
     fontWeight: '700',
-    fontSize: 13,
+    fontSize: 11,
   },
 
   // Empty State
