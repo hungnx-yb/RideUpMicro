@@ -584,7 +584,9 @@ public class BookingService {
             if (priceVnd == null || priceVnd.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new AppException(ErrorCode.TRIP_SERVICE_UNAVAILABLE);
             }
-            if (trip.getDepartureTime() != null && trip.getDepartureTime().minusHours(1).isBefore(LocalDateTime.now())) {
+            int approvalMinutes = timeoutConfigService.getMinutes(
+                    com.rideUp.booking_service.enums.TimeoutConfigKey.BOOKING_DRIVER_APPROVAL_TIMEOUT);
+            if (trip.getDepartureTime() != null && trip.getDepartureTime().minusMinutes(approvalMinutes).isBefore(LocalDateTime.now())) {
                 throw new AppException(ErrorCode.TRIP_DEPARTURE_TOO_SOON);
             }
             return trip;
