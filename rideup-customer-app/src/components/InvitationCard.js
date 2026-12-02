@@ -17,7 +17,6 @@ const COLORS = {
 const InvitationCard = ({ invitation, onAccept, onReject }) => {
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
-  const [expanded, setExpanded] = useState(false);
 
   const handleAccept = async () => {
     setIsAccepting(true);
@@ -39,7 +38,6 @@ const InvitationCard = ({ invitation, onAccept, onReject }) => {
 
   const rating = invitation.driverRating != null ? Number(invitation.driverRating).toFixed(1) : null;
   const totalRides = invitation.totalRides || invitation.driver?.totalDriverRides || 0;
-  const phoneNumber = invitation.driverPhone || invitation.driver?.phoneNumber || '';
   const plateNumber = invitation.plateNumber || invitation.driver?.plateNumber || '';
   const vehicleColor = invitation.vehicleColor || invitation.driver?.vehicleColor || '';
   const seatCapacity = invitation.driver?.seatCapacity || null;
@@ -61,11 +59,7 @@ const InvitationCard = ({ invitation, onAccept, onReject }) => {
   const dropoffStops = stops.filter(s => s.stopType === 'DROPOFF');
 
   return (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.95}
-      onPress={() => setExpanded(!expanded)}
-    >
+    <View style={styles.card}>
       {/* ── Header: Tài xế + Giá ── */}
       <View style={styles.topRow}>
         <View style={styles.driverInfo}>
@@ -203,20 +197,6 @@ const InvitationCard = ({ invitation, onAccept, onReject }) => {
         </View>
       )}
 
-      {/* ── SĐT (khi mở rộng) ── */}
-      {expanded && phoneNumber ? (
-        <View style={styles.expandedInfo}>
-          <Ionicons name="call-outline" size={14} color={COLORS.primaryDark} />
-          <Text style={styles.expandedText}>SĐT tài xế: {phoneNumber}</Text>
-        </View>
-      ) : null}
-
-      {/* ── Nhấn để xem thêm ── */}
-      <TouchableOpacity style={styles.expandToggle} onPress={() => setExpanded(!expanded)}>
-        <Text style={styles.expandToggleText}>{expanded ? 'Thu gọn' : 'Xem thêm'}</Text>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={COLORS.textMuted} />
-      </TouchableOpacity>
-
       {/* ── Nút hành động ── */}
       <View style={styles.actionRow}>
         <TouchableOpacity
@@ -249,7 +229,7 @@ const InvitationCard = ({ invitation, onAccept, onReject }) => {
           )}
         </TouchableOpacity>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 
@@ -464,31 +444,6 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 12,
     flex: 1,
-  },
-  expandedInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  expandedText: {
-    fontSize: 13,
-    color: COLORS.primaryDark,
-    fontWeight: '600',
-  },
-  expandToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-    gap: 4,
-    marginBottom: 6,
-  },
-  expandToggleText: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-    fontWeight: '600',
   },
   actionRow: {
     flexDirection: 'row',
