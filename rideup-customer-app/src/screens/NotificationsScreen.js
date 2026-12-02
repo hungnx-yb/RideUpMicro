@@ -1,25 +1,24 @@
 import React, { useState, useEffect, useCallback, useContext } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { NotificationContext } from '../context/NotificationContext';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  SafeAreaView, 
-  FlatList, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  FlatList,
+  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
-import { notificationSocket } from '../services/notificationSocket';
 
-const COLORS = { 
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
-  text: '#0F172A', textMuted: '#64748B', error: '#ef4444', 
-  border: '#E2E8F0', success: '#10b981', info: '#3b82f6' 
+const COLORS = {
+  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',
+  text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
+  border: '#E2E8F0', success: '#10b981', info: '#3b82f6'
 };
 
 const SIZES = { small: 12, font: 14, medium: 16, large: 20, title: 28 };
@@ -31,7 +30,7 @@ const NotificationItem = ({ item, onPress }) => {
   let iconName = 'notifications';
   let iconColor = COLORS.primary;
   const titleLower = (item.title || '').toLowerCase();
-  
+
   if (titleLower.includes('đặt') || titleLower.includes('booking')) {
     iconName = 'car-sport';
     iconColor = COLORS.info;
@@ -62,8 +61,8 @@ const NotificationItem = ({ item, onPress }) => {
   };
 
   return (
-    <TouchableOpacity 
-      style={[styles.notiCard, !isRead && styles.notiCardUnread]} 
+    <TouchableOpacity
+      style={[styles.notiCard, !isRead && styles.notiCardUnread]}
       onPress={() => onPress(item)}
       activeOpacity={0.85}
     >
@@ -111,10 +110,10 @@ const NotificationsScreen = ({ navigation }) => {
   useFocusEffect(
     useCallback(() => {
       let unsubscribe = null;
-      
+
       fetchNotifications();
       fetchUnreadCount(); // Đảm bảo số lượng luôn mới nhất khi mở lại tab này
-      
+
       // Lắng nghe socket để update list realtime khi đang mở tab này
       if (notificationSocket.isConnected) {
         unsubscribe = notificationSocket.subscribe((newNoti) => {
@@ -155,10 +154,10 @@ const NotificationsScreen = ({ navigation }) => {
     // A. Chuyến đi hoàn thành -> Màn đánh giá (Rating) hoặc MyTrips
     if (notiType === 'BOOKING_COMPLETED' || titleLower.includes('hoàn thành') || titleLower.includes('đánh giá')) {
       if (bookingId) {
-        navigation.navigate('Rating', { 
-          bookingId: bookingId, 
+        navigation.navigate('Rating', {
+          bookingId: bookingId,
           tripId: metadata.tripId,
-          driverName: metadata.driverName || 'Tài xế' 
+          driverName: metadata.driverName || 'Tài xế'
         });
       } else {
         navigation.navigate('MyTrips');
@@ -168,14 +167,14 @@ const NotificationsScreen = ({ navigation }) => {
 
     // B. Đặt chỗ xác nhận, hủy, thanh toán, đổi lộ trình -> Màn chi tiết chuyến đi (BookingDetail)
     if (
-      notiType === 'BOOKING_CONFIRMED' || 
-      notiType === 'BOOKING_CANCELLED' || 
-      notiType === 'BOOKING_MODIFICATION_RESOLVED' || 
-      notiType === 'PAYMENT_SUCCESS' || 
-      notiType === 'PAYMENT_FAILED' || 
-      titleLower.includes('đặt chỗ') || 
-      titleLower.includes('thay đổi') || 
-      titleLower.includes('đổi điểm đón') || 
+      notiType === 'BOOKING_CONFIRMED' ||
+      notiType === 'BOOKING_CANCELLED' ||
+      notiType === 'BOOKING_MODIFICATION_RESOLVED' ||
+      notiType === 'PAYMENT_SUCCESS' ||
+      notiType === 'PAYMENT_FAILED' ||
+      titleLower.includes('đặt chỗ') ||
+      titleLower.includes('thay đổi') ||
+      titleLower.includes('đổi điểm đón') ||
       titleLower.includes('hủy') ||
       bookingId
     ) {
@@ -200,16 +199,16 @@ const NotificationsScreen = ({ navigation }) => {
   const handleMarkAllRead = async () => {
     const unreadExists = notifications.some(n => n.status !== 'READ' && !n.isRead);
     if (!unreadExists) return;
-    
+
     Alert.alert("Đánh dấu đã đọc", "Đánh dấu tất cả thông báo là đã đọc?", [
       { text: "Hủy", style: "cancel" },
-      { 
-        text: "Đồng ý", 
+      {
+        text: "Đồng ý",
         onPress: async () => {
           const old = [...notifications];
           setNotifications(prev => prev.map(n => ({ ...n, status: 'READ', isRead: true })));
           clearUnreadCount();
-          
+
           try {
             await apiService.markAllNotificationsRead();
           } catch (error) {
@@ -265,7 +264,7 @@ const NotificationsScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  
+
   // Header
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
   headerSub: { color: COLORS.primary, fontSize: SIZES.small, fontWeight: 'bold', letterSpacing: 1, marginBottom: 2 },
@@ -274,7 +273,7 @@ const styles = StyleSheet.create({
 
   // List
   listContainer: { padding: 16, paddingBottom: 40 },
-  
+
   // Item
   notiCard: { flexDirection: 'row', padding: 16, paddingRight: 24, marginBottom: 16, borderRadius: 20, backgroundColor: COLORS.surface, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 10, elevation: 2 },
   notiCardUnread: { backgroundColor: '#F0F9FF', borderColor: 'rgba(14, 165, 233, 0.2)', borderWidth: 1 },

@@ -6,9 +6,17 @@ export const NotificationContext = createContext();
 
 export const NotificationProvider = ({ children }) => {
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState([]);
+
+  const ensureSocketConnected = useCallback(async () => {
+    if (!notificationSocket.isConnected) {
+      await notificationSocket.connect();
+    }
+  }, []);
 
   const fetchUnreadCount = useCallback(async () => {
     try {
+      await ensureSocketConnected();
       const res = await apiService.getUnreadNotificationCount();
       if (res?.data?.result !== undefined) {
         setUnreadCount(res.data.result);
@@ -18,7 +26,18 @@ export const NotificationProvider = ({ children }) => {
     } catch (error) {
       console.log('Error fetching unread notification count:', error);
     }
-  }, []);
+  }, [ensureSocketConnected]);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      await ensureSocketConnected();
+      const res = await apiService.getMyNotifications();
+      const data = res?.data?.result ?? res?.data ?? [];
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.log('Error fetching notifications:', error);
+    }
+  }, [ensureSocketConnected]);
 
   const incrementUnreadCount = useCallback(() => {
     setUnreadCount((prev) => prev + 1);
@@ -46,10 +65,17 @@ export const NotificationProvider = ({ children }) => {
       }
 
       // 3. Subscribe to real-time events
-      unsubscribe = notificationSocket.subscribe(() => {
+      unsubscribe = notificationSocket.subscribe((newNoti) => {
         if (!isMounted) return;
-        // Chỉ cập nhật số đỏ trên chuông thông báo, không bật Alert popup gây phiền nhiễu
         incrementUnreadCount();
+        if (newNoti) {
+          setNotifications((prev) => {
+            if (newNoti.id && prev.some((n) => n.id === newNoti.id)) {
+              return prev;
+            }
+            return [newNoti, ...prev];
+          });
+        }
       });
     };
 
@@ -66,6 +92,9 @@ export const NotificationProvider = ({ children }) => {
     <NotificationContext.Provider
       value={{
         unreadCount,
+        notifications,
+        setNotifications,
+        fetchNotifications,
         fetchUnreadCount,
         incrementUnreadCount,
         decrementUnreadCount,

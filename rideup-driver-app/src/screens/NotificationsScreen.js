@@ -109,26 +109,30 @@ const NotificationItem = ({ item, onPress }) => {
 };
 
 const NotificationsScreen = ({ navigation }) => {
-  const { decrementUnreadCount, clearUnreadCount, fetchUnreadCount } = useContext(NotificationContext) || {};
-  const [notifications, setNotifications] = useState([]);
+  const {
+    notifications,
+    setNotifications,
+    fetchNotifications: loadNotificationsFromContext,
+    decrementUnreadCount,
+    clearUnreadCount,
+    fetchUnreadCount,
+  } = useContext(NotificationContext) || {};
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchNotifications = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
-    else setLoading(true);
+    else if (!notifications || notifications.length === 0) setLoading(true);
 
     try {
-      const res = await apiService.getMyNotifications();
-      const data = res?.data?.result ?? res?.data ?? [];
-      setNotifications(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.log('Fetch notifications error', error);
+      if (loadNotificationsFromContext) {
+        await loadNotificationsFromContext();
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [loadNotificationsFromContext, notifications?.length]);
 
   useFocusEffect(
     useCallback(() => {
