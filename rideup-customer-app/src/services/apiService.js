@@ -94,6 +94,9 @@ export const apiService = {
   getBookingModifications: async (bookingId) => {
     return await apiClient.get(`/api/booking/bookings/${bookingId}/modifications`);
   },
+  getSystemTimeouts: async () => {
+    return await apiClient.get('/api/booking/system-timeouts');
+  },
 
   // Payment Service
   createPaymentIntent: async (payload) => {

@@ -130,7 +130,7 @@ public class BookingModificationService {
             throw new AppException(ErrorCode.MODIFICATION_ALREADY_PENDING);
         }
 
-        // Quy tắc 2: Cut-off time >= 2 tiếng trước giờ xuất phát
+        // Quy tắc 2: Cut-off time theo cấu hình SLA động (mặc định 120 phút trước giờ xuất phát)
         TripResponse trip = null;
         try {
             ApiResponse<TripResponse> tripRes = tripServiceClient.getTripById(booking.getTripId());
@@ -141,9 +141,11 @@ public class BookingModificationService {
             log.warn("Không thể tải thông tin tripId={}: {}", booking.getTripId(), e.getMessage());
         }
 
+        int modificationCutoffMinutes = timeoutConfigService.getMinutes(
+                com.rideUp.booking_service.enums.TimeoutConfigKey.BOOKING_MODIFICATION_CUTOFF);
         LocalDateTime now = LocalDateTime.now();
         if (trip != null && trip.getDepartureTime() != null) {
-            if (trip.getDepartureTime().isBefore(now.plusHours(2))) {
+            if (trip.getDepartureTime().isBefore(now.plusMinutes(modificationCutoffMinutes))) {
                 throw new AppException(ErrorCode.MODIFICATION_CUTOFF_EXCEEDED);
             }
         }

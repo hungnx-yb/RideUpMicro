@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { apiService } from '../services/apiService';
 import { NotificationContext } from '../context/NotificationContext';
+import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
 
 const { width } = Dimensions.get('window');
 
@@ -88,6 +89,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
   const [availableTrips, setAvailableTrips] = useState([]);
   const [provinces, setProvinces] = useState([]);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [timeoutConfigs, setTimeoutConfigs] = useState(DEFAULT_TIMEOUT_CONFIGS);
 
   const updateGreeting = () => {
     const hour = new Date().getHours();
@@ -104,13 +106,18 @@ const CustomerDashboardScreen = ({ navigation }) => {
       updateGreeting();
 
       // Gọi đồng thời tất cả API thực tế từ backend
-      const [userRes, bookingsRes, requestsRes, provRes, tripsRes] = await Promise.all([
+      const [userRes, bookingsRes, requestsRes, provRes, tripsRes, timeoutsRes] = await Promise.all([
         apiService.getMyUserInfo().catch(() => null),
         apiService.getMyBookings().catch(() => null),
         apiService.getMyTripRequests({ size: 10, page: 0 }).catch(() => null),
         apiService.getAllProvinces().catch(() => null),
         apiService.getAllTrips({ page: 0, size: 10 }).catch(() => null),
+        apiService.getSystemTimeouts().catch(() => null),
       ]);
+
+      if (timeoutsRes?.data?.result) {
+        setTimeoutConfigs(prev => ({ ...prev, ...timeoutsRes.data.result }));
+      }
 
       // 1. Thông tin người dùng
       if (userRes?.data?.result) {
@@ -594,7 +601,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
             <View style={styles.trustContent}>
               <Text style={styles.trustTitle}>Cam kết bảo vệ hành khách 100%</Text>
               <Text style={styles.trustDesc}>
-                Hủy miễn phí trước 2 tiếng • Tài xế xác thực sinh trắc học • Hoàn tiền tự động
+                Hủy miễn phí trước {formatDurationVi(timeoutConfigs.CUSTOMER_CANCEL_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.CUSTOMER_CANCEL_CUTOFF)} • Tài xế xác thực sinh trắc học • Hoàn tiền tự động
               </Text>
             </View>
             <Ionicons name="information-circle-outline" size={20} color="#16A34A" />
@@ -625,7 +632,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.policyItemTitle}>Hủy vé & Hoàn tiền linh hoạt</Text>
                   <Text style={styles.policyItemDesc}>
-                    Hành khách được hoàn lại 100% tiền cọc khi hủy trước giờ khởi hành trên 2 tiếng. Nếu hủy cận giờ, tiền cọc sẽ được chuyển hỗ trợ chi phí cho tài xế.
+                    Hành khách được hoàn lại 100% tiền cọc khi hủy trước giờ khởi hành trên {formatDurationVi(timeoutConfigs.CUSTOMER_CANCEL_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.CUSTOMER_CANCEL_CUTOFF)}. Nếu hủy cận giờ, tiền cọc sẽ được chuyển hỗ trợ chi phí cho tài xế.
                   </Text>
                 </View>
               </View>
@@ -645,7 +652,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.policyItemTitle}>Đổi điểm đón/trả tiện lợi</Text>
                   <Text style={styles.policyItemDesc}>
-                    Hỗ trợ gửi yêu cầu đổi điểm đón/trả tối đa 2 lần trước giờ chạy 2 tiếng. Tài xế sẽ phản hồi duyệt trong vòng 15 phút.
+                    Hỗ trợ gửi yêu cầu đổi điểm đón/trả tối đa 2 lần trước giờ chạy {formatDurationVi(timeoutConfigs.BOOKING_MODIFICATION_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.BOOKING_MODIFICATION_CUTOFF)}. Tài xế sẽ phản hồi duyệt trong vòng {formatDurationVi(timeoutConfigs.BOOKING_MODIFICATION_RESPONSE_TIMEOUT ?? DEFAULT_TIMEOUT_CONFIGS.BOOKING_MODIFICATION_RESPONSE_TIMEOUT)}.
                   </Text>
                 </View>
               </View>

@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
 import LocationMapPicker from '../components/LocationMapPicker';
+import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -142,6 +143,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const [cancelReason, setCancelReason] = useState('Thay đổi kế hoạch cá nhân');
   const [customCancelReason, setCustomCancelReason] = useState('');
   const [submittingCancel, setSubmittingCancel] = useState(false);
+  const [timeoutConfigs, setTimeoutConfigs] = useState(DEFAULT_TIMEOUT_CONFIGS);
   const [editForm, setEditForm] = useState({
     pickupDetailAddress: '',
     pickupWardId: '',
@@ -183,6 +185,16 @@ const BookingDetailScreen = ({ route, navigation }) => {
   useEffect(() => {
     fetchBooking();
   }, [fetchBooking]);
+
+  useEffect(() => {
+    apiService.getSystemTimeouts()
+      .then(res => {
+        if (res?.data?.result) {
+          setTimeoutConfigs(prev => ({ ...prev, ...res.data.result }));
+        }
+      })
+      .catch(err => console.log('Fetch system timeouts error:', err));
+  }, []);
 
   useEffect(() => {
     if (booking?.tripId) {
@@ -260,13 +272,21 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const approvedCount = modifications.filter(m => m.status === 'APPROVED').length;
   const canModify = ['CONFIRMED', 'WAITING_DRIVER_APPROVAL'].includes(booking.status) && !pendingMod && approvedCount < 2;
 
-  // ── Cancellation Calculations (REQ: Cho phép khách huỷ trước X giờ) ──
+  // ── Policy Configs ──
+  const cancelCutoffMinutes = timeoutConfigs.CUSTOMER_CANCEL_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.CUSTOMER_CANCEL_CUTOFF;
+  const modCutoffMinutes = timeoutConfigs.BOOKING_MODIFICATION_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.BOOKING_MODIFICATION_CUTOFF;
+  const modResponseMinutes = timeoutConfigs.BOOKING_MODIFICATION_RESPONSE_TIMEOUT ?? DEFAULT_TIMEOUT_CONFIGS.BOOKING_MODIFICATION_RESPONSE_TIMEOUT;
+  const cancelCutoffText = formatDurationVi(cancelCutoffMinutes);
+  const modCutoffText = formatDurationVi(modCutoffMinutes);
+  const modResponseText = formatDurationVi(modResponseMinutes);
+
+  // ── Cancellation Calculations (REQ: Cho phép khách huỷ trước X phút cấu hình) ──
   const canCancel = ['CONFIRMED', 'WAITING_DRIVER_APPROVAL', 'PENDING_PAYMENT'].includes(booking.status);
   const tripDepTime = booking.trip?.departureTime || trip?.departureTime;
-  const hoursUntilDep = tripDepTime
-    ? (new Date(tripDepTime).getTime() - new Date().getTime()) / (1000 * 60 * 60)
-    : 999;
-  const isPastCutoff = tripDepTime && hoursUntilDep < 2; // Cấu hình giới hạn trước 2 tiếng
+  const minutesUntilDep = tripDepTime
+    ? (new Date(tripDepTime).getTime() - new Date().getTime()) / (1000 * 60)
+    : 999999;
+  const isPastCutoff = tripDepTime && minutesUntilDep < cancelCutoffMinutes;
 
   // ── Driver Details Resolution ──
   const resolvedDriverName = trip?.driverName || booking.trip?.driverName || booking.driverName || 'Tài xế';
@@ -283,7 +303,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
     if (booking.status === 'CONFIRMED' && isPastCutoff) {
       Alert.alert(
         'Không thể hủy vé',
-        'Theo chính sách của RideUp, chỉ được phép hủy vé trước giờ khởi hành tối thiểu 2 tiếng. Hiện chuyến xe đã quá cận giờ chạy.'
+        `Theo chính sách của RideUp, chỉ được phép hủy vé trước giờ khởi hành tối thiểu ${cancelCutoffText}. Hiện chuyến xe đã quá cận giờ chạy.`
       );
       return;
     }
@@ -383,7 +403,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
       } else {
         Alert.alert(
           'Đã gửi yêu cầu thành công',
-          'Yêu cầu sửa đổi lộ trình đã được gửi tới tài xế. Tài xế có tối đa 15 phút để phản hồi.',
+          `Yêu cầu sửa đổi lộ trình đã được gửi tới tài xế. Tài xế có tối đa ${modResponseText} để phản hồi.`,
           [{ text: 'Đã hiểu' }]
         );
       }
@@ -431,9 +451,6 @@ const BookingDetailScreen = ({ route, navigation }) => {
               <View style={s.modPendingHeaderLeft}>
                 <Ionicons name="time" size={18} color="#D97706" />
                 <Text style={s.modPendingTitle}>YÊU CẦU ĐỔI LỘ TRÌNH ĐANG CHỜ DUYỆT</Text>
-              </View>
-              <View style={s.modPendingBadge}>
-                <Text style={s.modPendingBadgeText}>TỐI ĐA 15 PHÚT</Text>
               </View>
             </View>
 
@@ -840,7 +857,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
               />
               <Text style={[s.btnCancelText, isPastCutoff && booking.status === 'CONFIRMED' && { color: COLORS.textMuted }]}>
                 {isPastCutoff && booking.status === 'CONFIRMED'
-                  ? 'Hết hạn hủy (Dưới 2 tiếng trước giờ chạy)'
+                  ? `Hết hạn hủy (Dưới ${cancelCutoffText} trước giờ chạy)`
                   : 'Hủy vé chuyến đi'}
               </Text>
             </TouchableOpacity>
@@ -895,7 +912,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 <Text style={s.modalNoticeText}>
                   {booking.status === 'WAITING_DRIVER_APPROVAL'
                     ? 'Vé đang chờ tài xế duyệt: Bạn có thể cập nhật lại điểm đón/trả và thông tin người đi, hệ thống sẽ tự động cập nhật ngay vào vé mà không cần chờ tài xế duyệt lại.'
-                    : 'Chính sách: Bạn được chỉnh sửa tối đa 2 lần và phải thực hiện trước giờ xuất phát ít nhất 2 tiếng. Tài xế có 15 phút để phản hồi xác nhận.'}
+                    : `Chính sách: Bạn được chỉnh sửa tối đa 2 lần và phải thực hiện trước giờ xuất phát ít nhất ${modCutoffText}. Tài xế có ${modResponseText} để phản hồi xác nhận.`}
                 </Text>
               </View>
 
@@ -1115,7 +1132,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 <View style={{ flex: 1, marginLeft: 8 }}>
                   <Text style={s.cancelWarningTitle}>Quy định hủy chuyến RideUp</Text>
                   <Text style={s.cancelWarningDesc}>
-                    • Chỉ áp dụng hủy vé trước giờ khởi hành tối thiểu 2 tiếng.{"\n"}
+                    • Chỉ áp dụng hủy vé trước giờ khởi hành tối thiểu {cancelCutoffText}.{"\n"}
                     • Số tiền đã thanh toán/đặt cọc (nếu có) sẽ được xử lý hoàn trả theo chính sách.{"\n"}
                     • Vé sau khi hủy sẽ giải phóng ghế và không thể hoàn tác.
                   </Text>
@@ -1279,8 +1296,6 @@ const s = StyleSheet.create({
   modPendingHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   modPendingHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   modPendingTitle: { fontSize: 13, fontWeight: '800', color: '#B45309' },
-  modPendingBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: '#FDE68A' },
-  modPendingBadgeText: { fontSize: 10, fontWeight: '800', color: '#B45309' },
   modPendingDesc: { fontSize: 12, color: '#92400E', lineHeight: 18, marginBottom: 12 },
   modPendingDiff: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#FDE68A', marginBottom: 10 },
   modDiffRow: { flexDirection: 'row', alignItems: 'flex-start' },

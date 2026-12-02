@@ -23,6 +23,8 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * ADM-FEAT-03: Quản trị & đọc tham số timeout vận hành (SLA).
@@ -49,6 +51,19 @@ public class SystemTimeoutConfigService {
     @Transactional
     public void initializeAndSync() {
         try {
+            Set<String> validKeys = Arrays.stream(TimeoutConfigKey.values())
+                    .map(Enum::name)
+                    .collect(Collectors.toSet());
+            List<SystemTimeoutConfig> obsoleteConfigs = repository.findAll().stream()
+                    .filter(cfg -> !validKeys.contains(cfg.getConfigKey()))
+                    .toList();
+            if (!obsoleteConfigs.isEmpty()) {
+                repository.deleteAll(obsoleteConfigs);
+                log.info("[TimeoutConfig] Deleted {} obsolete timeout configs: {}",
+                        obsoleteConfigs.size(),
+                        obsoleteConfigs.stream().map(SystemTimeoutConfig::getConfigKey).toList());
+            }
+
             for (TimeoutConfigKey key : TimeoutConfigKey.values()) {
                 if (!repository.existsById(key.name())) {
                     repository.save(SystemTimeoutConfig.builder()
@@ -83,6 +98,15 @@ public class SystemTimeoutConfigService {
             log.warn("[TimeoutConfig] Cannot read {} from DB, fallback default: {}", key, e.getMessage());
             return key.getDefaultMinutes();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Integer> getMinutesMap() {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (TimeoutConfigKey key : TimeoutConfigKey.values()) {
+            result.put(key.name(), getMinutes(key));
+        }
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -155,6 +179,19 @@ public class SystemTimeoutConfigService {
             values.put(key.name(), minutes);
         }
         redisTemplate.opsForHash().putAll(REDIS_KEY_SYSTEM_TIMEOUTS, values);
+        try {
+            Set<Object> existingRedisKeys = redisTemplate.opsForHash().keys(REDIS_KEY_SYSTEM_TIMEOUTS);
+            if (existingRedisKeys != null) {
+                Object[] obsoleteRedisKeys = existingRedisKeys.stream()
+                        .filter(k -> !values.containsKey(String.valueOf(k)))
+                        .toArray();
+                if (obsoleteRedisKeys.length > 0) {
+                    redisTemplate.opsForHash().delete(REDIS_KEY_SYSTEM_TIMEOUTS, obsoleteRedisKeys);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[TimeoutConfig] Cannot clean obsolete keys from Redis: {}", e.getMessage());
+        }
     }
 
     private TimeoutConfigKey parseKey(String configKey) {

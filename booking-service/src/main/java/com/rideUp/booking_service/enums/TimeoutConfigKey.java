@@ -19,6 +19,11 @@ public enum TimeoutConfigKey {
             15, "booking-service",
             "Yêu cầu chỉnh sửa hết hạn, giữ nguyên vé cũ."),
 
+    BOOKING_MODIFICATION_CUTOFF(
+            "Mốc chặn khách gửi yêu cầu đổi lộ trình trước giờ khởi hành",
+            120, "booking-service",
+            "Sau mốc này khách không thể gửi yêu cầu chỉnh sửa điểm đón/trả."),
+
     CUSTOMER_CANCEL_CUTOFF(
             "Mốc chặn khách tự hủy vé trước giờ khởi hành",
             120, "booking-service",
