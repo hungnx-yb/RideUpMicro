@@ -54,7 +54,7 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
         u.fullName,
         u.email,
         u.phoneNumber,
-        u.avatarUrl,
+        COALESCE(NULLIF(u.avatarUrl, ''), d.portraitImage),
         d.driverRating,
         v.id,
         v.vehicleImage,
@@ -62,7 +62,8 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
         v.vehicleModel,
         v.seatCapacity,
         v.isVerified,
-        v.isActive
+        v.isActive,
+        v.plateNumber
     )
     FROM User u
     JOIN DriverProfile d ON u.id = d.user.id

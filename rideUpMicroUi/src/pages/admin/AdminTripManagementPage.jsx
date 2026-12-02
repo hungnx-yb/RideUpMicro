@@ -206,27 +206,34 @@ function TripDetailModal({ trip, provinceName, onClose }) {
         ) : customers.length === 0 ? (
           <p className="mt-2 text-sm text-slate-400">Chưa có khách đặt chuyến này.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-slate-100">
-            {customers.map((customer, index) => (
-              <li key={customer.bookingId} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <span className="font-semibold text-slate-800">
-                    <span className="mr-2 text-slate-400">{index + 1}.</span>
-                    {customer.customerName || "Chưa có tên"}
-                  </span>
-                  {customer.customerEmail ? (
-                    <p className="pl-5 text-xs text-slate-500">{customer.customerEmail}</p>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                    {customer.seatCount ?? 1} ghế
-                  </span>
-                  <span className="text-slate-600">{customer.customerPhone || "—"}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="w-10 py-2 pr-3 text-center">STT</th>
+                  <th className="py-2 pr-3">Họ tên</th>
+                  <th className="py-2 pr-3">Email</th>
+                  <th className="py-2 pr-3">Số điện thoại</th>
+                  <th className="py-2 text-right">Số ghế</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {customers.map((customer, index) => (
+                  <tr key={customer.bookingId}>
+                    <td className="py-2 pr-3 text-center text-slate-400">{index + 1}</td>
+                    <td className="py-2 pr-3 font-semibold text-slate-800">{customer.customerName || "Chưa có tên"}</td>
+                    <td className="py-2 pr-3 text-slate-600">{customer.customerEmail || "—"}</td>
+                    <td className="py-2 pr-3 text-slate-600">{customer.customerPhone || "—"}</td>
+                    <td className="py-2 text-right">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                        {customer.seatCount ?? 1} ghế
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </ModalShell>
@@ -462,8 +469,8 @@ function AdminTripManagementPage() {
                     <th className="py-3 pr-3">Khởi hành</th>
                     <th className="py-3 pr-3">Tài xế</th>
                     <th className="py-3 pr-3 text-center">Ghế đã đặt</th>
-                    <th className="py-3 pr-3 text-right">Giá vé</th>
-                    <th className="py-3 pr-3">Trạng thái</th>
+                    <th className="py-3 pr-3 text-center">Giá vé</th>
+                    <th className="py-3 pr-3 text-center">Trạng thái</th>
                     <th className="py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
@@ -484,9 +491,6 @@ function AdminTripManagementPage() {
                                 {provinceRoute || addressRoute ? (
                                   <p className="font-bold text-slate-900">{provinceRoute || addressRoute}</p>
                                 ) : null}
-                                {provinceRoute && showAddress ? (
-                                  <p className="truncate text-xs text-slate-500" title={addressRoute}>{addressRoute}</p>
-                                ) : null}
                               </>
                             );
                           })()}
@@ -495,14 +499,14 @@ function AdminTripManagementPage() {
                         <td className="py-3 pr-3">
                           <p className="font-semibold text-slate-800">{trip.driverName || "—"}</p>
                           <p className="text-xs text-slate-500">
-                            {[trip.driverPhone, trip.plateNumber].filter(Boolean).join(" · ") || "—"}
+                            {[trip.driverEmail, trip.plateEmail].filter(Boolean).join(" · ") || "—"}
                           </p>
                         </td>
                         <td className="py-3 pr-3 text-center font-bold text-slate-800">
                           {bookedSeats(trip)}/{trip.seatTotal ?? 0}
                         </td>
                         <td className="py-3 pr-3 text-right font-bold text-slate-800">{formatVnd(trip.priceVnd)}</td>
-                        <td className="py-3 pr-3">
+                        <td className="py-3 pr-3 text-center font-semibold text-slate-800">
                           <StatusBadge tone={tripStatus.tone}>{tripStatus.label}</StatusBadge>
                         </td>
                         <td className="py-3 text-right">

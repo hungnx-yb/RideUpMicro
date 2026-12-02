@@ -140,8 +140,10 @@ public class DriverResponse {
             String vehicleModel,
             Integer seatCapacity,
             Boolean isVehicleVerified,
-            Boolean isVehicleActive
+            Boolean isVehicleActive,
+            String plateNumber
     ) {
+        this.plateNumber = plateNumber;
         this.userId = userId;
         this.fullName = fullName;
         this.email = email;

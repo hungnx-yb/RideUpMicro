@@ -19,6 +19,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { apiService } from '../services/apiService';
+import { resolveImageUrl } from '../utils/imageUrl';
+import PolicyModal from '../components/PolicyModal';
 
 const COLORS = { 
   background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
@@ -95,6 +97,7 @@ const CustomerProfileScreen = ({ navigation }) => {
     gender: '',
     avatarUrl: ''
   });
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   const [editForm, setEditForm] = useState({
     fullName: '',
@@ -196,20 +199,39 @@ const CustomerProfileScreen = ({ navigation }) => {
     );
   };
 
-  const handleUpdateAvatar = async () => {
+  const handleUpdateAvatar = () => {
+    Alert.alert('Cập nhật ảnh đại diện', 'Chọn nguồn ảnh', [
+      { text: 'Chụp ảnh', onPress: () => pickAvatar('camera') },
+      { text: 'Chọn từ thư viện', onPress: () => pickAvatar('library') },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
+  };
+
+  const pickAvatar = async (source) => {
     try {
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const isCamera = source === 'camera';
+      const permissionResult = isCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
-        Alert.alert("Quyền truy cập", "Bạn cần cấp quyền truy cập thư viện ảnh để đổi avatar!");
+        Alert.alert(
+          "Quyền truy cập",
+          isCamera
+            ? "Bạn cần cấp quyền camera để chụp avatar!"
+            : "Bạn cần cấp quyền truy cập thư viện ảnh để đổi avatar!"
+        );
         return;
       }
 
-      const pickerResult = await ImagePicker.launchImageLibraryAsync({
+      const options = {
         mediaTypes: 'images',
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
-      });
+      };
+      const pickerResult = isCamera
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
 
       if (!pickerResult.canceled) {
         const uri = pickerResult.assets[0].uri;
@@ -269,7 +291,7 @@ const CustomerProfileScreen = ({ navigation }) => {
           <TouchableOpacity onPress={handleUpdateAvatar} activeOpacity={0.8}>
             <View style={styles.avatarCircle}>
               {user.avatarUrl ? (
-                <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} />
+                <Image source={{ uri: resolveImageUrl(user.avatarUrl) }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarLetter}>{avatarChar}</Text>
               )}
@@ -316,7 +338,7 @@ const CustomerProfileScreen = ({ navigation }) => {
           <Text style={styles.sectionTitle}>Chung</Text>
           <MenuItem icon="help-circle-outline" title="Trung tâm trợ giúp" onPress={() => {}} />
           <MenuItem icon="settings-outline" title="Cài đặt ứng dụng" onPress={() => {}} />
-          <MenuItem icon="document-text-outline" title="Điều khoản & Chính sách" onPress={() => {}} />
+          <MenuItem icon="document-text-outline" title="Điều khoản & Chính sách" onPress={() => setShowPolicyModal(true)} />
         </View>
 
         <View style={styles.menuSection}>
@@ -493,6 +515,7 @@ const CustomerProfileScreen = ({ navigation }) => {
         </SafeAreaView>
       </Modal>
 
+      <PolicyModal visible={showPolicyModal} onClose={() => setShowPolicyModal(false)} />
     </SafeAreaView>
   );
 };
