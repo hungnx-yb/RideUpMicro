@@ -10,7 +10,10 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Alert
+  Alert,
+  Modal,
+  ScrollView,
+  Linking
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
@@ -24,42 +27,124 @@ const COLORS = {
 
 const SIZES = { small: 12, font: 14, medium: 16, large: 20, title: 28 };
 
-const NotificationItem = ({ item, onPress }) => {
-  const isRead = item.status === 'READ' || item.isRead === true;
-
-  // Pick icon based on some keywords or type if available
+const getNotificationVisual = (item) => {
   let iconName = 'notifications';
   let iconColor = COLORS.primary;
-  const titleLower = (item.title || '').toLowerCase();
+  let iconBgColor = 'rgba(14, 165, 233, 0.1)';
+  const titleLower = (item?.title || '').toLowerCase();
 
   if (titleLower.includes('đặt') || titleLower.includes('booking')) {
     iconName = 'car-sport';
     iconColor = COLORS.info;
+    iconBgColor = `${COLORS.info}15`;
   } else if (titleLower.includes('thành công') || titleLower.includes('hoàn thành')) {
     iconName = 'checkmark-circle';
     iconColor = COLORS.success;
+    iconBgColor = `${COLORS.success}15`;
   } else if (titleLower.includes('hủy')) {
     iconName = 'close-circle';
     iconColor = COLORS.error;
+    iconBgColor = `${COLORS.error}15`;
   } else if (titleLower.includes('thanh toán')) {
     iconName = 'card';
     iconColor = COLORS.primary;
+    iconBgColor = `${COLORS.primary}15`;
   }
 
-  const formatTime = (iso) => {
-    if (!iso) return 'Gần đây';
-    const date = new Date(iso);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.round(diffMs / 60000);
-    const diffHrs = Math.round(diffMs / 3600000);
-    const diffDays = Math.round(diffMs / 86400000);
+  return { iconName, iconColor, iconBgColor };
+};
 
-    if (diffMins < 60) return `${diffMins} phút trước`;
-    if (diffHrs < 24) return `${diffHrs} giờ trước`;
-    if (diffDays < 7) return `${diffDays} ngày trước`;
-    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-  };
+const formatNotificationTime = (iso) => {
+  if (!iso) return 'Gần đây';
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return String(iso).substring(0, 10);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMins = Math.round(diffMs / 60000);
+  const diffHrs = Math.round(diffMs / 3600000);
+  const diffDays = Math.round(diffMs / 86400000);
+
+  if (diffMins < 1) return 'Vừa xong';
+  if (diffMins < 60) return `${diffMins} phút trước`;
+  if (diffHrs < 24) return `${diffHrs} giờ trước`;
+  if (diffDays < 7) return `${diffDays} ngày trước`;
+  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
+const resolveNotificationDeeplink = (item) => {
+  if (!item) return null;
+
+  let metadata = {};
+  try {
+    metadata = typeof item.metadata === 'string' ? JSON.parse(item.metadata) : (item.metadata || {});
+  } catch (e) {
+    console.log('Error parsing notification metadata', e);
+  }
+
+  const notiType = metadata.type || item.type;
+  const titleLower = (item.title || '').toLowerCase();
+  const bookingId = metadata.bookingId || metadata.id;
+
+  // A. Chuyến đi hoàn thành -> Màn đánh giá (Rating) hoặc MyTrips
+  if (notiType === 'BOOKING_COMPLETED' || titleLower.includes('hoàn thành') || titleLower.includes('đánh giá')) {
+    if (bookingId) {
+      return {
+        screen: 'Rating',
+        params: {
+          bookingId,
+          tripId: metadata.tripId,
+          driverName: metadata.driverName || 'Tài xế',
+        },
+        label: 'Đánh giá chuyến đi',
+      };
+    }
+    return { screen: 'MyTrips', label: 'Xem chuyến đi' };
+  }
+
+  // B. Đặt chỗ xác nhận, hủy, thanh toán, đổi lộ trình -> Màn chi tiết chuyến đi (BookingDetail)
+  if (
+    notiType === 'BOOKING_CONFIRMED' ||
+    notiType === 'BOOKING_CANCELLED' ||
+    notiType === 'BOOKING_MODIFICATION_RESOLVED' ||
+    notiType === 'PAYMENT_SUCCESS' ||
+    notiType === 'PAYMENT_FAILED' ||
+    titleLower.includes('đặt chỗ') ||
+    titleLower.includes('thay đổi') ||
+    titleLower.includes('đổi điểm đón') ||
+    titleLower.includes('hủy') ||
+    bookingId
+  ) {
+    if (bookingId) {
+      return {
+        screen: 'BookingDetail',
+        params: { booking: { id: bookingId } },
+        label: 'Xem chi tiết chuyến đi',
+      };
+    }
+    return { screen: 'MyTrips', label: 'Xem chuyến đi' };
+  }
+
+  // C. Có lời mời chuyến đi mới -> Màn Yêu cầu của tôi (MyTrips tab REQUESTS)
+  if (notiType === 'TRIP_REQUEST_INVITED' || titleLower.includes('lời mời')) {
+    return {
+      screen: 'MyTrips',
+      params: { initialTab: 'REQUESTS' },
+      label: 'Xem lời mời',
+    };
+  }
+
+  // D. Deeplink URL nếu có
+  const externalUrl = item.deeplink || metadata.deeplink;
+  if (externalUrl) {
+    return { url: externalUrl, label: 'Mở liên kết' };
+  }
+
+  return null;
+};
+
+const NotificationItem = ({ item, onPress }) => {
+  const isRead = item.status === 'READ' || item.isRead === true;
+  const { iconName, iconColor, iconBgColor } = getNotificationVisual(item);
 
   return (
     <TouchableOpacity
@@ -67,7 +152,7 @@ const NotificationItem = ({ item, onPress }) => {
       onPress={() => onPress(item)}
       activeOpacity={0.85}
     >
-      <View style={[styles.iconBox, { backgroundColor: 'rgba(14, 165, 233, 0.1)' }]}>
+      <View style={[styles.iconBox, { backgroundColor: iconBgColor }]}>
         <Ionicons name={iconName} size={22} color={iconColor} />
       </View>
       <View style={styles.contentBox}>
@@ -75,7 +160,7 @@ const NotificationItem = ({ item, onPress }) => {
           <Text style={[styles.title, !isRead && styles.titleUnread]} numberOfLines={1}>
             {item.title || 'Thông báo hệ thống'}
           </Text>
-          <Text style={[styles.time, !isRead && styles.timeUnread]}>{formatTime(item.createdAt)}</Text>
+          <Text style={[styles.time, !isRead && styles.timeUnread]}>{formatNotificationTime(item.createdAt)}</Text>
         </View>
         <Text style={[styles.message, !isRead && styles.messageUnread]} numberOfLines={2}>
           {item.content || item.message || ''}
@@ -91,6 +176,7 @@ const NotificationsScreen = ({ navigation }) => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState(null);
 
   const fetchNotifications = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -140,61 +226,28 @@ const NotificationsScreen = ({ navigation }) => {
       });
     }
 
-    // 2. Phân tích metadata và điều hướng tới màn tương ứng
-    let metadata = {};
-    try {
-      metadata = typeof item.metadata === 'string' ? JSON.parse(item.metadata) : (item.metadata || {});
-    } catch (e) {
-      console.log('Error parsing notification metadata', e);
-    }
+    // 2. Mở popup chi tiết thông báo thay vì redirect ngay
+    setSelectedNotification(item);
+  };
 
-    const notiType = metadata.type || item.type;
-    const titleLower = (item.title || '').toLowerCase();
-    const bookingId = metadata.bookingId || metadata.id;
+  const handleNavigateDeeplink = async (deeplink) => {
+    if (!deeplink) return;
+    setSelectedNotification(null);
 
-    // A. Chuyến đi hoàn thành -> Màn đánh giá (Rating) hoặc MyTrips
-    if (notiType === 'BOOKING_COMPLETED' || titleLower.includes('hoàn thành') || titleLower.includes('đánh giá')) {
-      if (bookingId) {
-        navigation.navigate('Rating', {
-          bookingId: bookingId,
-          tripId: metadata.tripId,
-          driverName: metadata.driverName || 'Tài xế'
-        });
-      } else {
-        navigation.navigate('MyTrips');
+    if (deeplink.screen) {
+      navigation.navigate(deeplink.screen, deeplink.params);
+    } else if (deeplink.url) {
+      try {
+        const supported = await Linking.canOpenURL(deeplink.url);
+        if (supported) {
+          await Linking.openURL(deeplink.url);
+        } else {
+          Alert.alert('Lỗi', 'Không thể mở liên kết này.');
+        }
+      } catch (e) {
+        console.log('Open deeplink error', e);
       }
-      return;
     }
-
-    // B. Đặt chỗ xác nhận, hủy, thanh toán, đổi lộ trình -> Màn chi tiết chuyến đi (BookingDetail)
-    if (
-      notiType === 'BOOKING_CONFIRMED' ||
-      notiType === 'BOOKING_CANCELLED' ||
-      notiType === 'BOOKING_MODIFICATION_RESOLVED' ||
-      notiType === 'PAYMENT_SUCCESS' ||
-      notiType === 'PAYMENT_FAILED' ||
-      titleLower.includes('đặt chỗ') ||
-      titleLower.includes('thay đổi') ||
-      titleLower.includes('đổi điểm đón') ||
-      titleLower.includes('hủy') ||
-      bookingId
-    ) {
-      if (bookingId) {
-        navigation.navigate('BookingDetail', { booking: { id: bookingId } });
-      } else {
-        navigation.navigate('MyTrips');
-      }
-      return;
-    }
-
-    // C. Có lời mời chuyến đi mới -> Màn Yêu cầu của tôi (MyTrips tab REQUESTS)
-    if (notiType === 'TRIP_REQUEST_INVITED' || titleLower.includes('lời mời')) {
-      navigation.navigate('MyTrips', { initialTab: 'REQUESTS' });
-      return;
-    }
-
-    // Fallback: Dashboard
-    navigation.navigate('Dashboard');
   };
 
   const handleMarkAllRead = async () => {
@@ -259,6 +312,85 @@ const NotificationsScreen = ({ navigation }) => {
           }
         />
       )}
+      {/* POPUP CHI TIẾT THÔNG BÁO */}
+      {(() => {
+        const visual = selectedNotification ? getNotificationVisual(selectedNotification) : null;
+        const deeplink = selectedNotification ? resolveNotificationDeeplink(selectedNotification) : null;
+        return (
+          <Modal
+            visible={!!selectedNotification}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setSelectedNotification(null)}
+          >
+            <TouchableOpacity
+              style={styles.modalBackdrop}
+              activeOpacity={1}
+              onPress={() => setSelectedNotification(null)}
+            >
+              <TouchableOpacity
+                activeOpacity={1}
+                onPress={() => {}}
+                style={styles.modalCard}
+              >
+                {selectedNotification && (
+                  <>
+                    <View style={styles.modalHeader}>
+                      <View style={styles.modalHeaderLeft}>
+                        <View style={[styles.modalIconBox, { backgroundColor: visual.iconBgColor }]}>
+                          <Ionicons name={visual.iconName} size={22} color={visual.iconColor} />
+                        </View>
+                        <View>
+                          <Text style={styles.modalHeaderLabel}>CHI TIẾT THÔNG BÁO</Text>
+                          <Text style={styles.modalTime}>{formatNotificationTime(selectedNotification.createdAt)}</Text>
+                        </View>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.modalCloseIconBtn}
+                        onPress={() => setSelectedNotification(null)}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <Ionicons name="close" size={20} color={COLORS.textMuted} />
+                      </TouchableOpacity>
+                    </View>
+
+                    <Text style={styles.modalTitle}>
+                      {selectedNotification.title || 'Thông báo hệ thống'}
+                    </Text>
+
+                    <ScrollView style={styles.modalMessageScroll} showsVerticalScrollIndicator>
+                      <Text style={styles.modalMessage}>
+                        {selectedNotification.content || selectedNotification.message || 'Không có nội dung chi tiết.'}
+                      </Text>
+                    </ScrollView>
+
+                    <View style={styles.modalFooter}>
+                      <TouchableOpacity
+                        style={[styles.modalCloseBtn, !deeplink && styles.modalCloseBtnFull]}
+                        onPress={() => setSelectedNotification(null)}
+                      >
+                        <Text style={styles.modalCloseBtnText}>Đóng</Text>
+                      </TouchableOpacity>
+
+                      {deeplink && (
+                        <TouchableOpacity
+                          style={styles.modalActionBtn}
+                          onPress={() => handleNavigateDeeplink(deeplink)}
+                        >
+                          <Text style={styles.modalActionBtnText} numberOfLines={1}>
+                            {deeplink.label}
+                          </Text>
+                          <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </>
+                )}
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Modal>
+        );
+      })()}
     </SafeAreaView>
   );
 };
@@ -293,6 +425,25 @@ const styles = StyleSheet.create({
   emptyBox: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 40 },
   emptyTitle: { color: COLORS.text, fontSize: SIZES.large, fontWeight: 'bold', marginTop: 16, marginBottom: 8 },
   emptySubtitle: { color: COLORS.textMuted, fontSize: SIZES.font, textAlign: 'center', lineHeight: 22 },
+
+  // Detail Modal
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalCard: { width: '100%', maxHeight: '80%', backgroundColor: COLORS.surface, borderRadius: 24, padding: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.2, shadowRadius: 20, elevation: 10 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  modalHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  modalIconBox: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
+  modalHeaderLabel: { fontSize: 11, fontWeight: '800', color: COLORS.primary, letterSpacing: 0.8 },
+  modalTime: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  modalCloseIconBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text, lineHeight: 24, marginBottom: 12 },
+  modalMessageScroll: { maxHeight: 320, marginBottom: 20 },
+  modalMessage: { fontSize: 14, color: '#334155', lineHeight: 22 },
+  modalFooter: { flexDirection: 'row', gap: 10 },
+  modalCloseBtn: { flex: 1, paddingVertical: 13, borderRadius: 14, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+  modalCloseBtnFull: { flex: 1 },
+  modalCloseBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.textMuted },
+  modalActionBtn: { flex: 1.6, flexDirection: 'row', gap: 6, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  modalActionBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 });
 
 export default NotificationsScreen;
