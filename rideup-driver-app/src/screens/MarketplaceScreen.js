@@ -263,39 +263,63 @@ export default function MarketplaceScreen({ navigation, route }) {
     return [];
   };
 
-  // 3. Lấy các chuyến xe đang mở/chạy của tài xế để mời khách
+  // 3. Lấy toàn bộ các chuyến xe đang mở/chạy của tài xế để mời khách (lọc theo status + phân trang đủ, tránh miss khi size=50)
+  const fetchTripsByStatus = async (status) => {
+    const pageSize = 50;
+    let page = 0;
+    let collected = [];
+
+    while (true) {
+      const res = await apiService.getDriverTrips({ status, page, size: pageSize });
+      if (res?.data?.code !== 1000) break;
+
+      const rawTrips = res.data.result;
+      const chunk = Array.isArray(rawTrips) ? rawTrips : rawTrips?.content || [];
+      collected = collected.concat(chunk);
+
+      const total = Number(res.data.count ?? collected.length);
+      if (chunk.length < pageSize || collected.length >= total) break;
+      page += 1;
+    }
+    return collected;
+  };
+
   const fetchMyStartedTrips = async () => {
     try {
-      const res = await apiService.getDriverTrips({ page: 0, size: 50 });
-      if (res.data.code === 1000) {
-        const rawTrips = res.data.result;
-        const trips = Array.isArray(rawTrips) ? rawTrips : rawTrips?.content || [];
-        // Lấy các chuyến xe đang mở hoặc đang chạy của tài xế
-        const availableTrips = trips.filter((t) => t.status === 'STARTED' || t.status === 'OPEN' || t.status === 'FULL');
-        const mapped = availableTrips.map((t) => {
-          const sName = t.startAddressText || getProvinceName(t.startProvinceId) || 'Điểm đi';
-          const eName = t.endAddressText || getProvinceName(t.endProvinceId) || 'Điểm đến';
-          const depTime = t.departureTime
-            ? new Date(t.departureTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
-            : '';
-          return {
-            id: t.id,
-            name: `${sName} ➔ ${eName} (${Number(t.priceVnd || 0).toLocaleString('vi-VN')} đ/vé - Còn ${t.seatAvailable || 0} chỗ${depTime ? ` - ${depTime}` : ''})`,
-            priceVnd: t.priceVnd,
-            departureTime: t.departureTime,
-            seatAvailable: t.seatAvailable,
-            startProvinceId: String(t.startProvinceId || ''),
-            endProvinceId: String(t.endProvinceId || ''),
-            startAddressText: t.startAddressText || '',
-            endAddressText: t.endAddressText || '',
-            vehicleBrand: t.vehicleBrand || '',
-            vehicleModel: t.vehicleModel || '',
-            stops: t.stops || [],
-          };
-        });
-        setMyTrips(mapped);
-        return mapped;
-      }
+      const [openTrips, startedTrips] = await Promise.all([
+        fetchTripsByStatus('OPEN'),
+        fetchTripsByStatus('STARTED'),
+      ]);
+
+      const tripMap = new Map();
+      [...openTrips, ...startedTrips].forEach((t) => {
+        if (t?.id) tripMap.set(t.id, t);
+      });
+      const availableTrips = Array.from(tripMap.values());
+
+      const mapped = availableTrips.map((t) => {
+        const sName = t.startAddressText || getProvinceName(t.startProvinceId) || 'Điểm đi';
+        const eName = t.endAddressText || getProvinceName(t.endProvinceId) || 'Điểm đến';
+        const depTime = t.departureTime
+          ? new Date(t.departureTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
+          : '';
+        return {
+          id: t.id,
+          name: `${sName} ➔ ${eName} (${Number(t.priceVnd || 0).toLocaleString('vi-VN')} đ/vé - Còn ${t.seatAvailable || 0} chỗ${depTime ? ` - ${depTime}` : ''})`,
+          priceVnd: t.priceVnd,
+          departureTime: t.departureTime,
+          seatAvailable: t.seatAvailable,
+          startProvinceId: String(t.startProvinceId || ''),
+          endProvinceId: String(t.endProvinceId || ''),
+          startAddressText: t.startAddressText || '',
+          endAddressText: t.endAddressText || '',
+          vehicleBrand: t.vehicleBrand || '',
+          vehicleModel: t.vehicleModel || '',
+          stops: t.stops || [],
+        };
+      });
+      setMyTrips(mapped);
+      return mapped;
     } catch (e) {
       console.warn('Cannot fetch driver trips', e);
     }
