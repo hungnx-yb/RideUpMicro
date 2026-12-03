@@ -628,7 +628,7 @@ export default function DriverTripsScreen({ navigation }) {
     setActionLoading('trip-status');
     try {
       await apiService.changeTripStatus(selectedTrip.id, 'CANCELED', cancelReason);
-      Alert.alert('Đã huỷ chuyến', 'Chuyến đi đã được huỷ thành công. Hệ thống đang tự động hoàn tiền/cọc và gửi thông báo đến hành khách.');
+      Alert.alert('Đã huỷ chuyến', 'Chuyến đi đã được huỷ thành công.');
       try {
         const res = await apiService.getTripDetail(selectedTrip.id);
         setSelectedTrip(res?.data?.result || { ...selectedTrip, status: 'CANCELED' });

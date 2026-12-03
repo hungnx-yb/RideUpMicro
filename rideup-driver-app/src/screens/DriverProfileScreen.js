@@ -590,7 +590,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                 contentContainerStyle={styles.editModalScroll}
               >
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Cập Nhật Thông Tin</Text>
+                  <Text style={styles.modalTitle}>Thông Tin Cá Nhân</Text>
                   <TouchableOpacity onPress={() => setIsEditModalVisible(false)}>
                     <Ionicons name="close-circle" size={28} color={COLORS.textMuted} />
                   </TouchableOpacity>
@@ -599,7 +599,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                 <View style={styles.formGroup}>
                   <Text style={styles.label}>Họ và tên</Text>
                   <TextInput 
-                    style={styles.input} value={editForm.fullName}
+                    style={styles.input} value={editForm.fullName} editable={false}
                     onChangeText={(t) => setEditForm(p => ({...p, fullName: t}))}
                     placeholder="Nhập họ và tên" placeholderTextColor={COLORS.textMuted}
                   />
@@ -608,7 +608,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                 <View style={styles.formGroup}>
                   <Text style={styles.label}>Số điện thoại</Text>
                   <TextInput 
-                    style={styles.input} value={editForm.phoneNumber} keyboardType="phone-pad"
+                    style={styles.input} value={editForm.phoneNumber} keyboardType="phone-pad" editable={false}
                     onChangeText={(t) => setEditForm(p => ({...p, phoneNumber: t}))}
                     placeholder="Nhập số điện thoại" placeholderTextColor={COLORS.textMuted}
                   />
@@ -617,19 +617,16 @@ export default function DriverProfileScreen({ navigation, route }) {
                 <View style={styles.formGroup}>
                   <View style={styles.labelRow}>
                     <Text style={styles.label}>Ngày sinh (DD/MM/YYYY)</Text>
-                    <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.chooseDateBtn}>
-                      <Ionicons name="calendar" size={14} color={COLORS.primary} />
-                      <Text style={styles.chooseDateText}>Chọn ngày</Text>
-                    </TouchableOpacity>
                   </View>
                   <TouchableOpacity 
                     style={styles.datePickerInputWrapper} 
-                    onPress={() => setShowDatePicker(true)}
+                    disabled
                     activeOpacity={0.9}
                   >
                     <TextInput 
                       style={[styles.input, { flex: 1, borderWidth: 0, height: '100%', paddingHorizontal: 0 }]} 
                       value={editForm.dateOfBirth} 
+                      editable={false}
                       onChangeText={(t) => {
                         setEditForm(p => ({...p, dateOfBirth: t}));
                         const parsed = parseDateForPicker(t);
@@ -642,9 +639,6 @@ export default function DriverProfileScreen({ navigation, route }) {
                       keyboardType="numbers-and-punctuation"
                       maxLength={10}
                     />
-                    <TouchableOpacity onPress={() => setShowDatePicker(true)}>
-                      <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
-                    </TouchableOpacity>
                   </TouchableOpacity>
                 </View>
 
@@ -704,7 +698,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                       <TouchableOpacity 
                         key={g} 
                         style={[styles.genderBtn, editForm.gender === g && styles.genderBtnActive]}
-                        onPress={() => setEditForm(p => ({...p, gender: g}))}
+                        disabled
                       >
                         <Text style={[styles.genderText, editForm.gender === g && styles.genderTextActive]}>
                           {g === 'MALE' ? 'Nam' : g === 'FEMALE' ? 'Nữ' : 'Khác'}
@@ -714,9 +708,9 @@ export default function DriverProfileScreen({ navigation, route }) {
                   </View>
                 </View>
 
-                <TouchableOpacity style={styles.saveBtn} onPress={handleUpdate} disabled={saving}>
-                  {saving ? <ActivityIndicator color={COLORS.background} /> : <Text style={styles.saveBtnText}>Lưu Thay Đổi</Text>}
-                </TouchableOpacity>
+                <Text style={{ color: COLORS.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8 }}>
+                  Thông tin đã được xác minh. Vui lòng liên hệ tổng đài 1900 1900 nếu cần thay đổi.
+                </Text>
               </ScrollView>
             </TouchableOpacity>
           </TouchableOpacity>
@@ -872,12 +866,6 @@ export default function DriverProfileScreen({ navigation, route }) {
               </View>
             )}
 
-            <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-              <TouchableOpacity style={styles.editButton} onPress={openEditVehicleModal}>
-                <Ionicons name="create-outline" size={20} color={COLORS.background} style={{ marginRight: 8 }} />
-                <Text style={styles.editButtonText}>Cập nhật thông tin xe</Text>
-              </TouchableOpacity>
-            </View>
         </View>
       </Modal>
 

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
+import { notificationSocket } from '../services/notificationSocket';
 
 const COLORS = {
   background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',

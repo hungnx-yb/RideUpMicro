@@ -1332,7 +1332,7 @@ const MyTripsScreen = ({ navigation, route }) => {
                       <View style={{ paddingVertical: 8, alignItems: 'center' }}>
                         <Text style={{ color: COLORS.textMuted, fontStyle: 'italic', fontSize: 12 }}>
                           {item.status === 'OPEN' 
-                            ? 'Đang phát sóng tìm tài xế gần bạn nhất...' 
+                            ? '' 
                             : 'Không có lời mời nào.'}
                         </Text>
                       </View>

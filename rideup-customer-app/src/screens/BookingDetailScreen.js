@@ -27,7 +27,7 @@ const COLORS = {
 const STATUS_MAP = {
   PENDING_PAYMENT: { label: 'Chờ thanh toán', color: COLORS.orange, bg: COLORS.orangeBg, icon: 'time-outline' },
   WAITING_DRIVER_APPROVAL: { label: 'Đang chờ tài xế duyệt', color: COLORS.yellow, bg: COLORS.yellowBg, icon: 'hourglass-outline' },
-  CONFIRMED: { label: 'Đã xác nhận', color: COLORS.green, bg: COLORS.greenBg, icon: 'shield-checkmark-outline' },
+  CONFIRMED: { label: 'Đã xác nhận', color: COLORS.green, bg: COLORS.greenBg, icon: null },
   COMPLETED: { label: 'Hoàn thành', color: COLORS.green, bg: COLORS.greenBg, icon: 'checkmark-done-outline' },
   REJECTED_BY_DRIVER: { label: 'Bị từ chối', color: COLORS.red, bg: COLORS.redBg, icon: 'close-circle-outline' },
   EXPIRED: { label: 'Hết hạn', color: COLORS.red, bg: COLORS.redBg, icon: 'time-outline' },
@@ -297,6 +297,8 @@ const BookingDetailScreen = ({ route, navigation }) => {
     || booking.trip?.vehicleType
     || (booking.trip?.vehiclePlate ? `Xe ${booking.trip.vehiclePlate}` : '')
     || '';
+  const resolvedVehicleName = [trip?.vehicleBrand, trip?.vehicleModel].filter(Boolean).join(' ') || booking.trip?.vehicleType || '';
+  const resolvedPlate = trip?.plateNumber || booking.trip?.vehiclePlate || '';
   const hasDriverInfo = !!(trip?.driverName || booking.trip?.driverName || booking.driverName || trip?.driverId || booking.driverId);
 
   const handleOpenCancelModal = () => {
@@ -437,7 +439,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
 
         {/* ═══ STATUS BANNER ═══ */}
         <View style={[s.statusBanner, { backgroundColor: status.bg, borderColor: status.color }]}>
-          <Ionicons name={status.icon} size={28} color={status.color} />
+          {status.icon && <Ionicons name={status.icon} size={28} color={status.color} />}
           <View style={{ marginLeft: 12, flex: 1 }}>
             <Text style={[s.statusLabel, { color: status.color }]}>{status.label}</Text>
             <Text style={s.statusCode}>Mã: {shortCode}</Text>
@@ -499,36 +501,30 @@ const BookingDetailScreen = ({ route, navigation }) => {
         <View style={s.card}>
           <Text style={s.sectionTitle}>Lộ trình đón trả</Text>
 
-          <View style={s.routeWrap}>
-            {/* Vertical line */}
-            <View style={s.routeTimeline}>
-              <View style={[s.dot, { backgroundColor: COLORS.primary }]} />
-              <View style={s.dashLine} />
-              <View style={[s.dot, { backgroundColor: COLORS.orange }]} />
-            </View>
-
-            <View style={s.routeTexts}>
-              {/* Pickup */}
-              <View style={s.routeBlock}>
-                <Text style={s.routeTag}>ĐIỂM ĐÓN</Text>
+          <View>
+            {/* Pickup */}
+            <View style={s.routeWrap}>
+              <View style={s.routeTimeline}>
+                <View style={[s.dot, { backgroundColor: COLORS.primary }]} />
+                <View style={s.dashLine} />
+              </View>
+              <View style={[s.routeTexts, { paddingBottom: 20 }]}>
+                <Text style={[s.routeTag, { color: COLORS.primary }]}>ĐIỂM ĐÓN</Text>
                 {pickupDisplayProvince ? (
                   <View style={s.addrBreakdown}>
                     <View style={s.addrItemRow}>
-                      <Ionicons name="map-outline" size={13} color={COLORS.primary} style={{ marginRight: 4, marginTop: 2 }} />
                       <Text style={s.addrAreaText}>
-                        <Text style={{ fontWeight: '700', color: COLORS.primary }}>Tỉnh/Thành: </Text>{pickupDisplayProvince}
+                        <Text style={{ fontWeight: '700', color: COLORS.text }}>Tỉnh thành: </Text>{pickupDisplayProvince}
                       </Text>
                     </View>
                     {!!pickupDisplayWard && (
                       <View style={s.addrItemRow}>
-                        <Ionicons name="business-outline" size={13} color={COLORS.primary} style={{ marginRight: 4, marginTop: 2 }} />
                         <Text style={s.addrAreaText}>
                           <Text style={{ fontWeight: '700', color: COLORS.text }}>Phường/Xã: </Text>{pickupDisplayWard}
                         </Text>
                       </View>
                     )}
                     <View style={s.addrItemRow}>
-                      <Ionicons name="navigate-outline" size={13} color={COLORS.primary} style={{ marginRight: 4, marginTop: 2 }} />
                       <Text style={s.addrDetailText}>
                         <Text style={{ fontWeight: '700', color: COLORS.text }}>Địa chỉ chi tiết: </Text>{pickupDisplayDetail || 'Số nhà / điểm hẹn'}
                       </Text>
@@ -538,28 +534,30 @@ const BookingDetailScreen = ({ route, navigation }) => {
                   <Text style={s.routeAddr} numberOfLines={3}>{booking.pickupAddressText || booking.pickupLocation || 'Không rõ'}</Text>
                 )}
               </View>
+            </View>
 
-              {/* Dropoff */}
-              <View style={[s.routeBlock, { marginTop: 20 }]}>
+            {/* Dropoff */}
+            <View style={s.routeWrap}>
+              <View style={s.routeTimeline}>
+                <View style={[s.dot, { backgroundColor: COLORS.orange }]} />
+              </View>
+              <View style={s.routeTexts}>
                 <Text style={[s.routeTag, { color: COLORS.orange }]}>ĐIỂM ĐẾN</Text>
                 {dropoffDisplayProvince ? (
                   <View style={s.addrBreakdown}>
                     <View style={s.addrItemRow}>
-                      <Ionicons name="map-outline" size={13} color={COLORS.orange} style={{ marginRight: 4, marginTop: 2 }} />
                       <Text style={s.addrAreaText}>
-                        <Text style={{ fontWeight: '700', color: COLORS.orange }}>Tỉnh/Thành: </Text>{dropoffDisplayProvince}
+                        <Text style={{ fontWeight: '700', color: COLORS.text }}>Tỉnh thành: </Text>{dropoffDisplayProvince}
                       </Text>
                     </View>
                     {!!dropoffDisplayWard && (
                       <View style={s.addrItemRow}>
-                        <Ionicons name="business-outline" size={13} color={COLORS.orange} style={{ marginRight: 4, marginTop: 2 }} />
                         <Text style={s.addrAreaText}>
                           <Text style={{ fontWeight: '700', color: COLORS.text }}>Phường/Xã: </Text>{dropoffDisplayWard}
                         </Text>
                       </View>
                     )}
                     <View style={s.addrItemRow}>
-                      <Ionicons name="navigate-outline" size={13} color={COLORS.orange} style={{ marginRight: 4, marginTop: 2 }} />
                       <Text style={s.addrDetailText}>
                         <Text style={{ fontWeight: '700', color: COLORS.text }}>Địa chỉ chi tiết: </Text>{dropoffDisplayDetail || 'Số nhà / điểm đến'}
                       </Text>
@@ -573,27 +571,65 @@ const BookingDetailScreen = ({ route, navigation }) => {
           </View>
         </View>
 
-        {/* ═══ NOTE CARD ═══ */}
-        <View style={s.card}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
-            <Text style={s.sectionTitle}>Ghi chú chuyến đi</Text>
-          </View>
-          <View style={s.noteDisplayBox}>
-            <Text style={booking.note ? s.noteDisplayText : s.noteDisplayEmptyText}>
-              {booking.note ? booking.note : 'Không có ghi chú nào cho chuyến đi này.'}
-            </Text>
-          </View>
-          {!!pendingMod?.newNote && pendingMod.newNote !== booking.note && (
-            <View style={s.notePendingDiffBox}>
-              <Ionicons name="time-outline" size={14} color="#D97706" style={{ marginRight: 6, marginTop: 1 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.notePendingDiffLabel}>Ghi chú mới đang chờ duyệt:</Text>
-                <Text style={s.notePendingDiffText}>{pendingMod.newNote}</Text>
+        {/* ═══ DRIVER INFO ═══ */}
+        {hasDriverInfo && (
+          <View style={s.card}>
+            <Text style={s.sectionTitle}>Tài xế</Text>
+            <View style={s.driverRow}>
+              <View style={[s.avatarCircle, resolvedDriverAvatar && { overflow: 'hidden' }]}>
+                {resolvedDriverAvatar ? (
+                  <Image source={{ uri: resolvedDriverAvatar }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                ) : (
+                  <Ionicons name="person" size={26} color={COLORS.primary} />
+                )}
               </View>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <Text style={s.driverName}>{resolvedDriverName}</Text>
+                {resolvedDriverRating > 0 && (
+                  <View style={s.ratingRow}>
+                    <Text style={[s.ratingText, { marginRight: 4 }]}>{resolvedDriverRating}</Text>
+                    {(() => {
+                      const r = Math.floor(Number(resolvedDriverRating) * 2) / 2;
+                      return [1, 2, 3, 4, 5].map((i) => {
+                        const name = r >= i ? 'star' : r >= i - 0.5 ? 'star-half' : 'star-outline';
+                        return <Ionicons key={i} name={name} size={14} color="#f59e0b" style={{ marginRight: 1 }} />;
+                      });
+                    })()}
+                  </View>
+                )}
+                {(!!resolvedVehicleName || !!resolvedPlate) && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 6, gap: 6 }}>
+                    {!!resolvedVehicleName && (
+                      <Text style={{ fontSize: 13, color: COLORS.textMuted, fontWeight: '600' }}>{resolvedVehicleName}</Text>
+                    )}
+                    {!!resolvedPlate && (
+                      <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#F9FAFB' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.text, letterSpacing: 0.5 }}>{resolvedPlate}</Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+              {showChat && (
+                <TouchableOpacity
+                  style={s.driverChatBtn}
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate('BookingChat', {
+                    bookingId: booking.id,
+                    tripId: booking.tripId || trip?.id,
+                    driverId: trip?.driverId || booking.driverId,
+                    driverName: resolvedDriverName,
+                    driverPhone: resolvedDriverPhone,
+                    driverAvatar: resolvedDriverAvatar,
+                    vehicleInfo: resolvedVehicleInfo,
+                  })}
+                >
+                  <Ionicons name="chatbubble-ellipses" size={18} color={COLORS.primary} />
+                </TouchableOpacity>
+              )}
             </View>
-          )}
-        </View>
+          </View>
+        )}
 
         {/* ═══ TRIP INFO ═══ */}
         <View style={s.card}>
@@ -612,7 +648,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
 
         {/* ═══ PRICING ═══ */}
         <View style={s.card}>
-          <Text style={s.sectionTitle}>Chi phí</Text>
+          <Text style={s.sectionTitle}>THANH TOÁN</Text>
 
           <View style={s.priceRow}>
             <Text style={s.priceLabel}>Giá vé</Text>
@@ -677,10 +713,10 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 statusBg = '#ECFDF5'; statusColor = '#059669';
                 guidanceText = 'Bạn đã thanh toán tiền mặt cho tài xế.';
               } else {
-                statusLabel = 'Thu tiền mặt khi đi';
-                statusIcon = 'wallet-outline';
+                statusLabel = null;
+                statusIcon = null;
                 statusBg = '#FEF3C7'; statusColor = '#D97706';
-                guidanceText = 'Vui lòng chuẩn bị tiền mặt để trả trực tiếp cho tài xế khi lên xe.';
+                guidanceText = 'Vui lòng thanh toán cho tài xế trước khi lên xe.';
               }
             }
 
@@ -689,18 +725,20 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 <View style={s.priceRow}>
                   <Text style={s.priceLabel}>Phương thức</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Ionicons name={methodIcon} size={16} color={methodColor} style={{ marginRight: 5 }} />
+                    {isStripe && <Ionicons name={methodIcon} size={16} color={methodColor} style={{ marginRight: 5 }} />}
                     <Text style={[s.priceVal, { color: methodColor, fontSize: 14 }]}>{methodLabel}</Text>
                   </View>
                 </View>
 
-                <View style={s.priceRow}>
-                  <Text style={s.priceLabel}>Thanh toán</Text>
-                  <View style={[s.payStatusBadge, { backgroundColor: statusBg }]}>
-                    <Ionicons name={statusIcon} size={14} color={statusColor} style={{ marginRight: 4 }} />
-                    <Text style={[s.payStatusText, { color: statusColor }]}>{statusLabel}</Text>
+                {statusLabel && (
+                  <View style={s.priceRow}>
+                    <Text style={s.priceLabel}>Thanh toán</Text>
+                    <View style={[s.payStatusBadge, { backgroundColor: statusBg }]}>
+                      <Ionicons name={statusIcon} size={14} color={statusColor} style={{ marginRight: 4 }} />
+                      <Text style={[s.payStatusText, { color: statusColor }]}>{statusLabel}</Text>
+                    </View>
                   </View>
-                </View>
+                )}
 
                 {/* Guidance box */}
                 <View style={[s.payGuidanceBox, { backgroundColor: statusBg, borderColor: statusColor + '30' }]}>
@@ -742,52 +780,26 @@ const BookingDetailScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* ═══ DRIVER INFO ═══ */}
-        {hasDriverInfo && (
-          <View style={s.card}>
-            <Text style={s.sectionTitle}>Tài xế</Text>
-            <View style={s.driverRow}>
-              <View style={[s.avatarCircle, resolvedDriverAvatar && { overflow: 'hidden' }]}>
-                {resolvedDriverAvatar ? (
-                  <Image source={{ uri: resolvedDriverAvatar }} style={{ width: 44, height: 44, borderRadius: 22 }} />
-                ) : (
-                  <Ionicons name="person" size={26} color={COLORS.primary} />
-                )}
-              </View>
-              <View style={{ flex: 1, marginLeft: 14 }}>
-                <Text style={s.driverName}>{resolvedDriverName}</Text>
-                {!!resolvedVehicleInfo && (
-                  <Text style={s.driverSub}>
-                    {resolvedVehicleInfo}
-                  </Text>
-                )}
-                {resolvedDriverRating > 0 && (
-                  <View style={s.ratingRow}>
-                    <Ionicons name="star" size={14} color="#f59e0b" />
-                    <Text style={s.ratingText}>{resolvedDriverRating}/5 sao</Text>
-                  </View>
-                )}
-              </View>
-              {showChat && (
-                <TouchableOpacity
-                  style={s.driverChatBtn}
-                  activeOpacity={0.7}
-                  onPress={() => navigation.navigate('BookingChat', {
-                    bookingId: booking.id,
-                    tripId: booking.tripId || trip?.id,
-                    driverId: trip?.driverId || booking.driverId,
-                    driverName: resolvedDriverName,
-                    driverPhone: resolvedDriverPhone,
-                    driverAvatar: resolvedDriverAvatar,
-                    vehicleInfo: resolvedVehicleInfo,
-                  })}
-                >
-                  <Ionicons name="chatbubble-ellipses" size={18} color={COLORS.primary} />
-                </TouchableOpacity>
-              )}
-            </View>
+        {/* ═══ NOTE CARD ═══ */}
+        <View style={s.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+            <Text style={s.sectionTitle}>Ghi chú chuyến đi</Text>
           </View>
-        )}
+          <View style={s.noteDisplayBox}>
+            <Text style={booking.note ? s.noteDisplayText : s.noteDisplayEmptyText}>
+              {booking.note ? booking.note : 'Không có ghi chú nào cho chuyến đi này.'}
+            </Text>
+          </View>
+          {!!pendingMod?.newNote && pendingMod.newNote !== booking.note && (
+            <View style={s.notePendingDiffBox}>
+              <Ionicons name="time-outline" size={14} color="#D97706" style={{ marginRight: 6, marginTop: 1 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.notePendingDiffLabel}>Ghi chú mới đang chờ duyệt:</Text>
+                <Text style={s.notePendingDiffText}>{pendingMod.newNote}</Text>
+              </View>
+            </View>
+          )}
+        </View>
 
         {/* ═══ ACTION BUTTONS ═══ */}
         <View style={s.actions}>
@@ -1245,7 +1257,7 @@ const s = StyleSheet.create({
 
   // Route
   routeWrap: { flexDirection: 'row' },
-  routeTimeline: { width: 24, alignItems: 'center', paddingTop: 4 },
+  routeTimeline: { width: 24, alignItems: 'center', paddingTop: 1 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   dashLine: { width: 2, flex: 1, backgroundColor: COLORS.border, marginVertical: 3 },
   routeTexts: { flex: 1, marginLeft: 10 },
@@ -1275,7 +1287,7 @@ const s = StyleSheet.create({
   driverName: { fontSize: 16, fontWeight: '800', color: COLORS.text },
   driverSub: { fontSize: 13, color: COLORS.textSec, marginTop: 2, fontWeight: '500' },
   ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 },
-  ratingText: { fontSize: 13, fontWeight: '700', color: '#f59e0b' },
+  ratingText: { fontSize: 13, fontWeight: '700', color: '#6B7280' },
   driverChatBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(14,165,233,0.1)', alignItems: 'center', justifyContent: 'center' },
 
   // Actions

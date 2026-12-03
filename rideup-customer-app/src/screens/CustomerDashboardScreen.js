@@ -15,6 +15,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
+import { resolveImageUrl } from '../utils/imageUrl';
+import RadarScanner from '../components/RadarScanner';
+import PolicyModal from '../components/PolicyModal';
 import { apiService } from '../services/apiService';
 import { NotificationContext } from '../context/NotificationContext';
 import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
@@ -88,6 +91,11 @@ const CustomerDashboardScreen = ({ navigation }) => {
   const [activeRequest, setActiveRequest] = useState(null);
   const [availableTrips, setAvailableTrips] = useState([]);
   const [provinces, setProvinces] = useState([]);
+  const getProvinceName = (id) => {
+    if (!id) return '';
+    const match = provinces.find(p => String(p.id) === String(id));
+    return match ? match.name : '';
+  };
   const [showPolicyModal, setShowPolicyModal] = useState(false);
   const [timeoutConfigs, setTimeoutConfigs] = useState(DEFAULT_TIMEOUT_CONFIGS);
 
@@ -122,7 +130,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
       // 1. Thông tin người dùng
       if (userRes?.data?.result) {
         setUserName(userRes.data.result.fullName || 'Khách hàng');
-        setAvatar(userRes.data.result.avatarUrl);
+        setAvatar(resolveImageUrl(userRes.data.result.avatarUrl));
       }
 
       // 2. Danh sách tỉnh thành
@@ -240,7 +248,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
         <View style={styles.header}>
           <View style={styles.headerTextWrap}>
             <Text style={styles.greetingText}>{greeting}</Text>
-            <Text style={styles.nameText} numberOfLines={1}>{userName} 👋</Text>
+            <Text style={styles.nameText} numberOfLines={1}>{userName}</Text>
           </View>
           <View style={styles.headerActions}>
             <TouchableOpacity
@@ -264,7 +272,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
               {avatar ? (
                 <Image source={{ uri: avatar }} style={styles.avatar} />
               ) : (
-                <Text style={styles.avatarLetter}>{(userName || 'K').charAt(0).toUpperCase()}</Text>
+                <Ionicons name="person" size={20} color={COLORS.primary} />
               )}
             </TouchableOpacity>
           </View>
@@ -282,11 +290,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
             </View>
             <View style={styles.searchHeroContent}>
               <Text style={styles.searchHeroTitle}>Bạn muốn đi đâu?</Text>
-              <Text style={styles.searchHeroSub}>Tìm chuyến xe ghép đón tận nơi, tiết kiệm tới 60%</Text>
-            </View>
-            <View style={styles.searchHeroActionPill}>
-              <Text style={styles.searchHeroActionText}>Tìm xe</Text>
-              <Ionicons name="arrow-forward" size={14} color="#FFF" />
+              <Text style={styles.searchHeroSub}>Tìm chuyến xe ghép đón tận nơi, nhanh chóng, tiện lợi</Text>
             </View>
           </TouchableOpacity>
 
@@ -325,8 +329,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
             <View style={[styles.coreActionIconCircle, { backgroundColor: '#E0F2FE' }]}>
               <Ionicons name="car-sport" size={26} color="#0284C7" />
             </View>
-            <Text style={styles.coreActionLabel}>Tìm xe ghép</Text>
-            <Text style={styles.coreActionSub}>Tuyến có sẵn</Text>
+            <Text style={styles.coreActionLabel}>Xe ghép</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -341,7 +344,6 @@ const CustomerDashboardScreen = ({ navigation }) => {
               <Ionicons name="radio" size={26} color="#D97706" />
             </View>
             <Text style={styles.coreActionLabel}>Đăng tìm xe</Text>
-            <Text style={styles.coreActionSub}>Phát tín hiệu</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -352,8 +354,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
             <View style={[styles.coreActionIconCircle, { backgroundColor: '#F3E8FF' }]}>
               <Ionicons name="ticket" size={26} color="#7C3AED" />
             </View>
-            <Text style={styles.coreActionLabel}>Vé của tôi</Text>
-            <Text style={styles.coreActionSub}>Lịch sử chuyến</Text>
+            <Text style={styles.coreActionLabel}>Lịch sử chuyến đi</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -364,8 +365,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
             <View style={[styles.coreActionIconCircle, { backgroundColor: '#DCFCE7' }]}>
               <Ionicons name="shield-checkmark" size={26} color="#16A34A" />
             </View>
-            <Text style={styles.coreActionLabel}>An toàn & Cọc</Text>
-            <Text style={styles.coreActionSub}>Hoàn 100%</Text>
+            <Text style={styles.coreActionLabel}>Chính sách</Text>
           </TouchableOpacity>
         </View>
 
@@ -373,7 +373,6 @@ const CustomerDashboardScreen = ({ navigation }) => {
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
-              <Ionicons name="calendar-outline" size={18} color={COLORS.primary} />
               <Text style={styles.sectionTitle}>Chuyến đi sắp tới</Text>
             </View>
             <TouchableOpacity onPress={() => navigation.navigate('MyTrips', { initialTab: 'BOOKINGS' })}>
@@ -471,9 +470,6 @@ const CustomerDashboardScreen = ({ navigation }) => {
                 <Ionicons name="car-outline" size={32} color={COLORS.primary} />
               </View>
               <Text style={styles.emptyTitle}>Bạn chưa có chuyến xe nào</Text>
-              <Text style={styles.emptySub}>
-                Tìm chuyến xe ghép liên tỉnh đón tận nơi hoặc phát tín hiệu tìm xe để tài xế phục vụ bạn!
-              </Text>
               <TouchableOpacity
                 style={styles.emptyCtaBtn}
                 onPress={() => navigation.navigate('SearchRide')}
@@ -494,19 +490,17 @@ const CustomerDashboardScreen = ({ navigation }) => {
               onPress={() => navigation.navigate('MyTrips', { initialTab: 'REQUESTS' })}
             >
               <View style={styles.radarIconWrap}>
-                <Ionicons name="radio" size={24} color="#D97706" />
+                <RadarScanner size={44} color="#D97706" background="#FEF3C7" />
               </View>
               <View style={styles.radarContent}>
                 <View style={styles.radarHeaderRow}>
-                  <Text style={styles.radarBadgeText}>ĐANG PHÁT TÍN HIỆU</Text>
+                  <Text style={styles.radarBadgeText}>ĐANG TÌM TÀI XẾ</Text>
                   <Text style={styles.radarTimeText}>{formatTime(activeRequest.createdAt)}</Text>
                 </View>
                 <Text style={styles.radarRoute} numberOfLines={1}>
-                  {activeRequest.startProvinceName} ⇄ {activeRequest.endProvinceName}
+                  {getProvinceName(activeRequest.startProvinceId) || activeRequest.startAddressText || '—'} ➔ {getProvinceName(activeRequest.endProvinceId) || activeRequest.endAddressText || '—'}
                 </Text>
-                <Text style={styles.radarDesc}>
-                  Đang quét tài xế gần bạn • Nhấn để xem danh sách lời mời
-                </Text>
+
               </View>
               <Ionicons name="chevron-forward" size={18} color="#D97706" />
             </TouchableOpacity>
@@ -517,7 +511,6 @@ const CustomerDashboardScreen = ({ navigation }) => {
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
-              <Ionicons name="flash-outline" size={18} color={COLORS.primary} />
               <Text style={styles.sectionTitle}>Chuyến xe đang mở bán</Text>
             </View>
             <TouchableOpacity onPress={() => navigation.navigate('SearchRide')}>
@@ -544,22 +537,12 @@ const CustomerDashboardScreen = ({ navigation }) => {
 
                   <View style={styles.tripRouteWrap}>
                     <Text style={styles.tripRouteText} numberOfLines={1}>
-                      <Text style={{ color: COLORS.primaryDark, fontWeight: 'bold' }}>{trip.startAddressText || 'Điểm đi'}</Text>
+                      <Text style={{ color: COLORS.text, fontWeight: 'bold' }}>{trip.startAddressText || 'Điểm đi'}</Text>
                       {' ➔ '}
-                      <Text style={{ color: COLORS.error, fontWeight: 'bold' }}>{trip.endAddressText || 'Điểm đến'}</Text>
+                      <Text style={{ color: COLORS.text, fontWeight: 'bold' }}>{trip.endAddressText || 'Điểm đến'}</Text>
                     </Text>
                   </View>
 
-                  <View style={styles.tripDriverRow}>
-                    <Ionicons name="person-circle-outline" size={16} color={COLORS.textMuted} />
-                    <Text style={styles.tripDriverName} numberOfLines={1}>{trip.driverName || 'Tài xế RideUp'}</Text>
-                    {trip.driverRating ? (
-                      <View style={styles.tripRatingWrap}>
-                        <Ionicons name="star" size={11} color="#F59E0B" />
-                        <Text style={styles.tripRatingText}>{Number(trip.driverRating).toFixed(1)}</Text>
-                      </View>
-                    ) : null}
-                  </View>
 
                   <View style={styles.tripCardBottom}>
                     <View>
@@ -572,11 +555,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
             </View>
           ) : (
             <View style={styles.emptyTripsBox}>
-              <Ionicons name="compass-outline" size={28} color={COLORS.textMuted} />
               <Text style={styles.emptyTripsTitle}>Chưa có chuyến xe nào mở bán mới</Text>
-              <Text style={styles.emptyTripsSub}>
-                Bạn có thể tự đăng yêu cầu di chuyển trên Chợ tìm xe để các tài xế liên hệ nhận chuyến.
-              </Text>
               <TouchableOpacity
                 style={styles.emptyTripsBtn}
                 onPress={() => navigation.navigate('SearchRide', { openPostRequest: true })}
@@ -588,92 +567,9 @@ const CustomerDashboardScreen = ({ navigation }) => {
           )}
         </View>
 
-        {/* ── CAM KẾT AN TOÀN & MINH BẠCH ── */}
-        <View style={[styles.sectionWrap, { marginBottom: 30 }]}>
-          <TouchableOpacity
-            style={styles.trustBanner}
-            activeOpacity={0.9}
-            onPress={() => setShowPolicyModal(true)}
-          >
-            <View style={styles.trustIconCircle}>
-              <Ionicons name="shield-checkmark" size={28} color="#16A34A" />
-            </View>
-            <View style={styles.trustContent}>
-              <Text style={styles.trustTitle}>Cam kết bảo vệ hành khách 100%</Text>
-              <Text style={styles.trustDesc}>
-                Hủy miễn phí trước {formatDurationVi(timeoutConfigs.CUSTOMER_CANCEL_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.CUSTOMER_CANCEL_CUTOFF)} • Tài xế xác thực sinh trắc học • Hoàn tiền tự động
-              </Text>
-            </View>
-            <Ionicons name="information-circle-outline" size={20} color="#16A34A" />
-          </TouchableOpacity>
-        </View>
       </ScrollView>
 
-      {/* ── MODAL CHÍNH SÁCH BẢO VỆ & HỦY VÉ ── */}
-      <Modal visible={showPolicyModal} transparent animationType="fade" onRequestClose={() => setShowPolicyModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.policyModalCard}>
-            <View style={styles.policyModalHeader}>
-              <View style={styles.policyModalIconCircle}>
-                <Ionicons name="shield-checkmark" size={24} color="#16A34A" />
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.policyModalTitle}>Chính sách & An toàn</Text>
-                <Text style={styles.policyModalSub}>RideUp cam kết bảo vệ quyền lợi tối đa</Text>
-              </View>
-              <TouchableOpacity onPress={() => setShowPolicyModal(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="close" size={22} color={COLORS.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={{ maxHeight: 340 }} showsVerticalScrollIndicator={false}>
-              <View style={styles.policyItem}>
-                <View style={styles.policyItemDot} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.policyItemTitle}>Hủy vé & Hoàn tiền linh hoạt</Text>
-                  <Text style={styles.policyItemDesc}>
-                    Hành khách được hoàn lại 100% tiền cọc khi hủy trước giờ khởi hành trên {formatDurationVi(timeoutConfigs.CUSTOMER_CANCEL_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.CUSTOMER_CANCEL_CUTOFF)}. Nếu hủy cận giờ, tiền cọc sẽ được chuyển hỗ trợ chi phí cho tài xế.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.policyItem}>
-                <View style={styles.policyItemDot} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.policyItemTitle}>Tài xế xác minh danh tính 100%</Text>
-                  <Text style={styles.policyItemDesc}>
-                    Toàn bộ tài xế bắt buộc xác thực CCCD gắn chip, Bằng lái xe hợp lệ và eKYC sinh trắc học khuôn mặt trước khi nhận khách.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.policyItem}>
-                <View style={styles.policyItemDot} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.policyItemTitle}>Đổi điểm đón/trả tiện lợi</Text>
-                  <Text style={styles.policyItemDesc}>
-                    Hỗ trợ gửi yêu cầu đổi điểm đón/trả tối đa 2 lần trước giờ chạy {formatDurationVi(timeoutConfigs.BOOKING_MODIFICATION_CUTOFF ?? DEFAULT_TIMEOUT_CONFIGS.BOOKING_MODIFICATION_CUTOFF)}. Tài xế sẽ phản hồi duyệt trong vòng {formatDurationVi(timeoutConfigs.BOOKING_MODIFICATION_RESPONSE_TIMEOUT ?? DEFAULT_TIMEOUT_CONFIGS.BOOKING_MODIFICATION_RESPONSE_TIMEOUT)}.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.policyItem}>
-                <View style={styles.policyItemDot} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.policyItemTitle}>Không phụ thu phát sinh</Text>
-                  <Text style={styles.policyItemDesc}>
-                    Giá vé hiển thị là giá trọn gói cuối cùng theo lộ trình đã đăng ký, cam kết không ép giá hay tính thêm phí ẩn trên xe.
-                  </Text>
-                </View>
-              </View>
-            </ScrollView>
-
-            <TouchableOpacity style={styles.policyCloseBtn} onPress={() => setShowPolicyModal(false)}>
-              <Text style={styles.policyCloseBtnText}>Đã hiểu & Đồng ý</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PolicyModal visible={showPolicyModal} onClose={() => setShowPolicyModal(false)} />
     </SafeAreaView>
   );
 };
@@ -969,7 +865,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FEF3C7',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -1037,8 +932,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  tripSeatText: { color: COLORS.success, fontSize: 10.5, fontWeight: '700' },
-  tripPrice: { color: COLORS.primaryDark, fontSize: 13.5, fontWeight: '900' },
+  tripSeatText: { color: COLORS.text, fontSize: 10.5, fontWeight: '700' },
+  tripPrice: { color: COLORS.text, fontSize: 13.5, fontWeight: '900' },
 
   // Empty Real Trips Box
   emptyTripsBox: {

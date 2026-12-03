@@ -222,6 +222,7 @@ public class TripService {
                     response.setVehicleImage(driver.getVehicleImage());
                     response.setVehicleModel(driver.getVehicleModel());
                     response.setVehicleBrand(driver.getVehicleBrand());
+                    response.setPlateNumber(driver.getPlateNumber());
                 }
             } catch (Exception e) {
                 log.warn("Failed to enrich driver detail for trip {}: {}", id, e.getMessage());
@@ -335,6 +336,7 @@ public class TripService {
                         response.setVehicleImage(driver.getVehicleImage());
                         response.setVehicleModel(driver.getVehicleModel());
                         response.setVehicleBrand(driver.getVehicleBrand());
+                        response.setPlateNumber(driver.getPlateNumber());
                     }
 
                     return response;
