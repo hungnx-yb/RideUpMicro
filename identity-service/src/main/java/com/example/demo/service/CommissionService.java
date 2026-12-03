@@ -256,6 +256,10 @@ public class CommissionService {
                 .effectiveRate(effectiveRate)
                 .discount(discount)
                 .baseRate(config.getBaseRate())
+                .minRate(config.getMinRate())
+                .maxRate(config.getMaxRate())
+                .ratingBenchmark(config.getRatingBenchmark())
+                .reputationBenchmark(config.getReputationBenchmark())
                 .build();
     }
 

@@ -104,6 +104,10 @@ export const apiService = {
   getMyEligibility: async () => {
     return await apiClient.get('/api/identity/drivers/me/eligibility');
   },
+  // ADM-FEAT-03: các mốc timeout vận hành (SLA) do Admin cấu hình động
+  getSystemTimeouts: async () => {
+    return await apiClient.get('/api/booking/system-timeouts');
+  },
   // ADM-FEAT-05: khoảng giá vé hợp lệ theo tuyến
   estimateFare: async (startProvinceId, endProvinceId) => {
     return await apiClient.get('/api/trip/fare-boundaries/estimate', { params: { startProvinceId, endProvinceId } });

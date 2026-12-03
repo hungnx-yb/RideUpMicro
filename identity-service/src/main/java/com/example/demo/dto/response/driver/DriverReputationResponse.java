@@ -19,4 +19,8 @@ public class DriverReputationResponse {
     BigDecimal effectiveRate;
     BigDecimal discount;
     BigDecimal baseRate;
+    BigDecimal minRate;
+    BigDecimal maxRate;
+    Double ratingBenchmark;
+    Integer reputationBenchmark;
 }

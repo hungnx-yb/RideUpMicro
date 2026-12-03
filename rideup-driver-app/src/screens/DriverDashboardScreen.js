@@ -146,7 +146,15 @@ export default function DriverDashboardScreen() {
     driverRating: 5.0,
     effectiveRate: 0.18,
     baseRate: 0.18,
+    minRate: 0.12,
+    maxRate: 0.25,
+    ratingBenchmark: 4.5,
+    reputationBenchmark: 80,
     discount: 0,
+    tripUnstartedAutoCancelMinutes: 60,
+    tripAutoCompleteMinutes: 30,
+    bookingDriverApprovalMinutes: 120,
+    bookingModificationResponseMinutes: 15,
   });
 
   const PENDING_PAGE_SIZE = 3;
@@ -365,7 +373,7 @@ export default function DriverDashboardScreen() {
       const eDateStr = formatYMD(targetDateRange.endDate);
 
       // 1. Gọi song song thông tin người dùng, hồ sơ sinh trắc học, chuyến đi, dữ liệu tài chính và thống kê khoảng ngày
-      const [userRes, driverRes, res, walletRes, stripeRes, statsRes, repRes, eligibilityRes, profitRes] = await Promise.all([
+      const [userRes, driverRes, res, walletRes, stripeRes, statsRes, repRes, eligibilityRes, profitRes, timeoutsRes] = await Promise.all([
         apiService.getMyUserInfo().catch(() => null),
         apiService.getMyDriverProfile().catch(() => null),
         apiService.getDriverTrips({ size: 100, page: 0 }).catch(() => null),
@@ -374,7 +382,8 @@ export default function DriverDashboardScreen() {
         apiService.getDriverTrips({ startDate: sDateStr, endDate: eDateStr, size: 500, page: 0 }).catch(() => null),
         apiService.getDriverReputation().catch(() => null),
         apiService.getMyEligibility().catch(() => null),
-        apiService.getMyProfitSummary(sDateStr, eDateStr).catch(() => null)
+        apiService.getMyProfitSummary(sDateStr, eDateStr).catch(() => null),
+        apiService.getSystemTimeouts().catch(() => null)
       ]);
       if (walletRes?.data?.result !== undefined) {
         setWalletDebt(Number(walletRes.data.result) || 0);
@@ -384,15 +393,25 @@ export default function DriverDashboardScreen() {
       }
       const repData = repRes?.data?.result;
       const eligData = eligibilityRes?.data?.result;
-      if (repData || eligData) {
-        setPolicyInfo({
-          reputationScore: eligData?.reputationScore ?? repData?.reputationScore ?? 80,
-          minAcceptScore: eligData?.minAcceptScore ?? 50,
-          driverRating: repData?.driverRating ?? 5.0,
-          effectiveRate: repData?.effectiveRate ?? 0.18,
-          baseRate: repData?.baseRate ?? 0.18,
-          discount: repData?.discount ?? 0,
-        });
+      const timeoutData = timeoutsRes?.data?.result;
+      if (repData || eligData || timeoutData) {
+        setPolicyInfo((prev) => ({
+          ...prev,
+          reputationScore: eligData?.reputationScore ?? repData?.reputationScore ?? prev.reputationScore,
+          minAcceptScore: eligData?.minAcceptScore ?? prev.minAcceptScore,
+          driverRating: repData?.driverRating ?? prev.driverRating,
+          effectiveRate: repData?.effectiveRate ?? prev.effectiveRate,
+          baseRate: repData?.baseRate ?? prev.baseRate,
+          minRate: repData?.minRate ?? prev.minRate,
+          maxRate: repData?.maxRate ?? prev.maxRate,
+          ratingBenchmark: repData?.ratingBenchmark ?? prev.ratingBenchmark,
+          reputationBenchmark: repData?.reputationBenchmark ?? prev.reputationBenchmark,
+          discount: repData?.discount ?? prev.discount,
+          tripUnstartedAutoCancelMinutes: timeoutData?.TRIP_UNSTARTED_AUTO_CANCEL_TIMEOUT ?? prev.tripUnstartedAutoCancelMinutes,
+          tripAutoCompleteMinutes: timeoutData?.TRIP_AUTO_COMPLETE_TIMEOUT ?? prev.tripAutoCompleteMinutes,
+          bookingDriverApprovalMinutes: timeoutData?.BOOKING_DRIVER_APPROVAL_TIMEOUT ?? prev.bookingDriverApprovalMinutes,
+          bookingModificationResponseMinutes: timeoutData?.BOOKING_MODIFICATION_RESPONSE_TIMEOUT ?? prev.bookingModificationResponseMinutes,
+        }));
       }
       if (stripeRes?.data?.result) {
         setStripeStatus(stripeRes.data.result);
@@ -1534,13 +1553,13 @@ export default function DriverDashboardScreen() {
               <View style={styles.policyCard}>
                 <Text style={styles.policyCardTitle}>1. Quy tắc tính hoa hồng</Text>
                 <Text style={styles.policyBullet}>
-                  • Mức cơ bản của sàn: {(Number(policyInfo.baseRate || 0.18) * 100).toFixed(0)}% (dao động từ 12% đến 25% tùy cấu hình Admin).
+                  • Mức cơ bản của sàn: {(Number(policyInfo.baseRate ?? 0.18) * 100).toFixed(0)}% (dao động từ {(Number(policyInfo.minRate ?? 0.12) * 100).toFixed(0)}% đến {(Number(policyInfo.maxRate ?? 0.25) * 100).toFixed(0)}% tùy cấu hình Admin).
                 </Text>
                 <Text style={styles.policyBullet}>
                   • Hoa hồng cá nhân hóa = Cơ bản − Ưu đãi Rating − Ưu đãi Uy tín. Tài xế mới chưa có đánh giá được tính mặc định 5.0★ và 80 điểm uy tín.
                 </Text>
                 <Text style={styles.policyBullet}>
-                  • Giữ đánh giá trên 4.5★ và uy tín trên 80 điểm sẽ được giảm trực tiếp % chiết khấu trên mỗi chuyến hoàn thành.
+                  • Giữ đánh giá trên {Number(policyInfo.ratingBenchmark ?? 4.5).toFixed(1)}★ và uy tín trên {policyInfo.reputationBenchmark ?? 80} điểm sẽ được giảm trực tiếp % chiết khấu trên mỗi chuyến hoàn thành.
                 </Text>
               </View>
 
@@ -1554,10 +1573,10 @@ export default function DriverDashboardScreen() {
                   • +1 điểm: Nhận đánh giá trung bình đạt 5.0 sao.
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
-                  • −5 điểm: Chuyến đã có khách đặt nhưng quá 60 phút sau giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
+                  • −5 điểm: Chuyến đã có khách đặt nhưng quá {policyInfo.tripUnstartedAutoCancelMinutes} phút sau giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
-                  • −2 điểm: Quá 30 phút sau giờ đến dự kiến nhưng chưa bấm "Hoàn thành" (hệ thống tự đóng chuyến).
+                  • −2 điểm: Quá {policyInfo.tripAutoCompleteMinutes} phút sau giờ đến dự kiến nhưng chưa bấm "Hoàn thành" (hệ thống tự đóng chuyến).
                 </Text>
               </View>
 
@@ -1565,13 +1584,13 @@ export default function DriverDashboardScreen() {
               <View style={styles.policyCard}>
                 <Text style={styles.policyCardTitle}>3. Tự động chuyển trạng thái (SLA) & Tạm khóa</Text>
                 <Text style={styles.policyBullet}>
-                  • Tự hủy chuyến chưa chạy: Sau 60 phút kể từ giờ khởi hành nếu chưa bấm "Bắt đầu" (tự hoàn tiền/cọc cho khách).
+                  • Tự hủy chuyến chưa chạy: Sau {policyInfo.tripUnstartedAutoCancelMinutes} phút kể từ giờ khởi hành nếu chưa bấm "Bắt đầu" (tự hoàn tiền/cọc cho khách).
                 </Text>
                 <Text style={styles.policyBullet}>
-                  • Tự hoàn thành chuyến: Sau 30 phút kể từ giờ đến dự kiến nếu chưa bấm "Hoàn thành" (tự quyết toán hoa hồng).
+                  • Tự hoàn thành chuyến: Sau {policyInfo.tripAutoCompleteMinutes} phút kể từ giờ đến dự kiến nếu chưa bấm "Hoàn thành" (tự quyết toán hoa hồng).
                 </Text>
                 <Text style={styles.policyBullet}>
-                  • Vé chờ duyệt & sửa vé: Vé chờ duyệt tự hủy trước giờ khởi hành 120 phút; yêu cầu sửa vé hết hạn sau 15 phút nếu chưa phản hồi.
+                  • Vé chờ duyệt & sửa vé: Vé chờ duyệt tự hủy trước giờ khởi hành {policyInfo.bookingDriverApprovalMinutes} phút; yêu cầu sửa vé hết hạn sau {policyInfo.bookingModificationResponseMinutes} phút nếu chưa phản hồi.
                 </Text>
                 <Text style={styles.policyBullet}>
                   • Tạm khóa nhận chuyến nếu điểm uy tín dưới {policyInfo.minAcceptScore} điểm hoặc dư nợ công tác đạt từ {formatMoney(creditLimit)} trở lên.
