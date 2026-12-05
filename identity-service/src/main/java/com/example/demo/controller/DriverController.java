@@ -100,6 +100,15 @@ public class DriverController {
                 .build();
     }
 
+    @PutMapping("/me/contact")
+    public ApiResponse<DriverResponse> updateMyContactInfo(
+            @Valid @RequestBody com.example.demo.dto.request.driver.DriverContactUpdateRequest request) {
+        return ApiResponse.<DriverResponse>builder()
+                .result(driverService.updateMyContactInfo(request))
+                .message("Cập nhật hồ sơ thành công")
+                .build();
+    }
+
     @GetMapping("/me/status")
     public ApiResponse<DriverStatusResponse> getMyDriverStatus() {
         return ApiResponse.<DriverStatusResponse>builder()
@@ -166,6 +175,16 @@ public class DriverController {
     public ApiResponse<com.example.demo.dto.response.driver.DriverEligibilityResponse> getMyEligibility() {
         return ApiResponse.<com.example.demo.dto.response.driver.DriverEligibilityResponse>builder()
                 .result(commissionService.getMyEligibility())
+                .build();
+    }
+
+    /**
+     * Tham số chính sách hoa hồng hiện hành (chỉ đọc) để tài xế mô phỏng hoa hồng trong hồ sơ.
+     */
+    @GetMapping("/me/commission-policy")
+    public ApiResponse<com.example.demo.dto.response.driver.CommissionConfigResponse> getCommissionPolicy() {
+        return ApiResponse.<com.example.demo.dto.response.driver.CommissionConfigResponse>builder()
+                .result(commissionService.getCommissionConfig())
                 .build();
     }
 

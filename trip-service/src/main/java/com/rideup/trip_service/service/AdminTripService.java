@@ -60,9 +60,9 @@ public class AdminTripService {
      */
     public AdminTripPageResponse searchTrips(String keyword, String status, String startProvinceId,
                                              String startWardId, String endProvinceId, String endWardId,
-                                             String driverId, LocalDate fromDate, LocalDate toDate, int page, int size) {
+                                             String driverId, String tripIds, LocalDate fromDate, LocalDate toDate, int page, int size) {
         Specification<Trip> baseSpec = buildSpec(keyword, startProvinceId, startWardId, endProvinceId, endWardId,
-                driverId, fromDate, toDate);
+                driverId, tripIds, fromDate, toDate);
         TripStatus tripStatus = parseStatus(status);
         Specification<Trip> spec = tripStatus == null ? baseSpec : baseSpec.and(hasStatus(tripStatus));
 
@@ -94,7 +94,7 @@ public class AdminTripService {
     }
 
     static Specification<Trip> buildSpec(String keyword, String startProvinceId, String startWardId,
-                                         String endProvinceId, String endWardId, String driverId,
+                                         String endProvinceId, String endWardId, String driverId, String tripIds,
                                          LocalDate fromDate, LocalDate toDate) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -109,7 +109,16 @@ public class AdminTripService {
                 ));
             }
             if (driverId != null && !driverId.isBlank()) {
-                predicates.add(cb.equal(root.get("driverId"), driverId.trim()));
+                // Hỗ trợ nhiều tài xế, ngăn cách bằng dấu phẩy
+                List<String> ids = java.util.Arrays.stream(driverId.split(","))
+                        .map(String::trim).filter(s -> !s.isEmpty()).toList();
+                predicates.add(root.get("driverId").in(ids));
+            }
+            if (tripIds != null && !tripIds.isBlank()) {
+                // Hỗ trợ lọc theo danh sách mã chuyến (VD: chuyến có khách hàng khớp tên/SĐT)
+                List<String> ids = java.util.Arrays.stream(tripIds.split(","))
+                        .map(String::trim).filter(s -> !s.isEmpty()).toList();
+                predicates.add(root.get("id").in(ids));
             }
             if (startProvinceId != null && !startProvinceId.isBlank()) {
                 predicates.add(cb.equal(root.get("startProvinceId"), startProvinceId));

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import AuthVerifyAccountPage from "../pages/AuthVerifyAccountPage";
 import AdminRevenueAnalyticsPage from "../pages/admin/AdminRevenueAnalyticsPage";
+import AdminDriverDebtPage from "../pages/admin/AdminDriverDebtPage";
 import AdminCommissionConfigPage from "../pages/admin/AdminCommissionConfigPage";
 import AdminTimeoutConfigPage from "../pages/admin/AdminTimeoutConfigPage";
 import AdminBroadcastPage from "../pages/admin/AdminBroadcastPage";
@@ -38,6 +39,7 @@ function AppRouter() {
         <Route path="/admin-dashboard/drivers-approval" element={<Navigate to="/admin/drivers?status=PENDING" replace />} />
         <Route path="/admin-dashboard/vehicles-approval" element={<Navigate to="/admin/drivers?vehicleStatus=PENDING" replace />} />
         <Route path="/admin/revenue-analytics" element={<AdminRevenueAnalyticsPage />} />
+        <Route path="/admin/driver-debts" element={<AdminDriverDebtPage />} />
         <Route path="/admin/commission-config" element={<AdminCommissionConfigPage />} />
         <Route path="/admin/timeout-config" element={<AdminTimeoutConfigPage />} />
         <Route path="/admin/broadcast-push" element={<AdminBroadcastPage />} />

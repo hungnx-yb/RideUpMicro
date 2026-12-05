@@ -17,4 +17,5 @@ import lombok.experimental.FieldDefaults;
 public class TripResponse {
     String id;
     String driverId;
+    String driverName;
 }

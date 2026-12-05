@@ -83,11 +83,6 @@ public class DriverService {
             throw new AppException(ErrorCode.GPLX_EXPIRED);
         }
 
-        String phoneNumber = currentUser.getPhoneNumber();
-        if (phoneNumber != null && !phoneNumber.isBlank()
-                && driverProfileRepository.existsActiveDriverWithPhone(phoneNumber.trim(), currentUser.getId())) {
-            throw new AppException(ErrorCode.DRIVER_PHONE_ALREADY_USED);
-        }
         String cccdImageFrontUrl = fileService.upload(request.getCccdImageFront(), "drivers/documents");
         String cccdImageBackUrl = fileService.upload(request.getCccdImageBack(), "drivers/documents");
         String portraitImageUrl = request.getPortraitImage() != null 
@@ -175,7 +170,45 @@ public class DriverService {
         
         DriverProfile driverProfile = driverProfileRepository.findByUser(currentUser)
                 .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
-        return modelMapper.map(driverProfile, DriverResponse.class);
+        // Dùng mapper chung: tách gplxClasses ("B1, B2") thành danh sách, kèm thông tin xe
+        return mapToDriverResponse(driverProfile);
+    }
+
+    /** Cập nhật SĐT / email của tài xế; không đổi trạng thái duyệt. */
+    @Transactional
+    public DriverResponse updateMyContactInfo(com.example.demo.dto.request.driver.DriverContactUpdateRequest request) {
+        User currentUser = userService.getCurrentUser();
+        DriverProfile driverProfile = driverProfileRepository.findByUser(currentUser)
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+
+        boolean changed = false;
+        String phone = request.getPhoneNumber().trim();
+        if (!phone.equals(currentUser.getPhoneNumber())) {
+            if (driverProfileRepository.existsActiveDriverWithPhone(phone, currentUser.getId())) {
+                throw new AppException(ErrorCode.DRIVER_PHONE_ALREADY_USED);
+            }
+            currentUser.setPhoneNumber(phone);
+            changed = true;
+        }
+
+        // Một email được dùng cho tối đa 1 tài khoản tài xế (và 1 tài khoản khách riêng)
+        String email = request.getEmail().trim().toLowerCase();
+        if (!email.equalsIgnoreCase(currentUser.getEmail())) {
+            if (userRepository.existsByEmailAndRole(email, com.example.demo.enums.Role.DRIVER)) {
+                throw new AppException(ErrorCode.EMAIL_EXISTED);
+            }
+            currentUser.setEmail(email);
+            changed = true;
+        }
+
+        if (!changed) {
+            return mapToDriverResponse(driverProfile);
+        }
+
+        // SĐT / email chỉ là thông tin liên hệ: giữ nguyên trạng thái duyệt để tài xế vẫn hoạt động bình thường
+        log.info("Tài xế {} cập nhật thông tin liên hệ", currentUser.getId());
+        userRepository.save(currentUser);
+        return mapToDriverResponse(driverProfile);
     }
 
     @Transactional
@@ -357,6 +390,7 @@ public class DriverService {
             response.setInsuranceImage(vehicle.getInsuranceImage());
             response.setIsVehicleVerified(vehicle.getIsVerified());
             response.setIsVehicleActive(vehicle.getIsActive());
+            response.setVehicleApprovedAt(vehicle.getApprovedAt());
             response.setVehicleRejectedAt(vehicle.getRejectedAt());
             response.setVehicleRejectionReason(vehicle.getRejectionReason());
         }

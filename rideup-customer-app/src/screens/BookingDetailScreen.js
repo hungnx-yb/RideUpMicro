@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
 import LocationMapPicker from '../components/LocationMapPicker';
 import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -50,7 +51,7 @@ const money = (v) => `${Number(v || 0).toLocaleString('vi-VN')}đ`;
 const fDate = (iso) => {
   if (!iso) return '--';
   const d = new Date(iso);
-  return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
 const fTime = (iso) => {
   if (!iso) return '--';
@@ -291,7 +292,8 @@ const BookingDetailScreen = ({ route, navigation }) => {
   // ── Driver Details Resolution ──
   const resolvedDriverName = trip?.driverName || booking.trip?.driverName || booking.driverName || 'Tài xế';
   const resolvedDriverPhone = trip?.driverPhone || booking.trip?.driverPhone || booking.driverPhone || '';
-  const resolvedDriverAvatar = trip?.avatarUrl || booking.trip?.driverAvatar || null;
+  // Backend trả đường dẫn tương đối (vd: drivers/documents/x.jpg) → ghép thành URL Supabase công khai
+  const resolvedDriverAvatar = resolveImageUrl(trip?.avatarUrl || booking.trip?.driverAvatar || null);
   const resolvedDriverRating = trip?.driverRating || booking.trip?.driverRating || 0;
   const resolvedVehicleInfo = [trip?.vehicleBrand, trip?.vehicleModel].filter(Boolean).join(' ')
     || booking.trip?.vehicleType
@@ -327,7 +329,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
       setIsCancelModalOpen(false);
       Alert.alert(
         'Đã hủy vé thành công',
-        'Vé của bạn đã được hủy. Tiền cọc/thanh toán (nếu có) sẽ được xử lý hoàn lại theo chính sách của RideUp.',
+        'Vé của bạn đã được hủy. Tiền thanh toán (nếu có) sẽ được xử lý hoàn lại theo chính sách của RideUp.',
         [{ text: 'Đồng ý', onPress: () => fetchBooking() }]
       );
     } catch (err) {
@@ -635,10 +637,9 @@ const BookingDetailScreen = ({ route, navigation }) => {
         <View style={s.card}>
           <Text style={s.sectionTitle}>Thông tin chuyến</Text>
 
-          <InfoRow icon="calendar-outline" label="Ngày đặt" value={fDate(booking.createdAt)} />
-          <InfoRow icon="time-outline" label="Giờ đặt" value={fTime(booking.createdAt)} />
+          <InfoRow icon="calendar-outline" label="Thời gian đặt" value={`${fTime(booking.createdAt)}, ${fDate(booking.createdAt)}`} />
           {(trip?.departureTime || booking.trip?.departureDate) && (
-            <InfoRow icon="airplane-outline" label="Khởi hành" value={`${fTime(trip?.departureTime || booking.trip?.departureDate)} • ${fDate(trip?.departureTime || booking.trip?.departureDate)}`} />
+            <InfoRow icon="airplane-outline" label="Khởi hành" value={`${fTime(trip?.departureTime || booking.trip?.departureDate)}, ${fDate(trip?.departureTime || booking.trip?.departureDate)}`} />
           )}
           <InfoRow icon="people-outline" label="Số ghế" value={`${booking.seatsBooked || booking.seatCount || 1} ghế`} />
           {(trip?.vehicleBrand || trip?.vehicleModel || booking.trip?.vehicleType) && (
@@ -705,19 +706,6 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 statusBg = '#FEF3C7'; statusColor = '#D97706';
                 guidanceText = 'Đang xử lý thanh toán qua thẻ...';
               }
-            } else {
-              // Cash
-              if (booking.paymentStatus === 'PAID') {
-                statusLabel = 'Đã thanh toán';
-                statusIcon = 'checkmark-circle';
-                statusBg = '#ECFDF5'; statusColor = '#059669';
-                guidanceText = 'Bạn đã thanh toán tiền mặt cho tài xế.';
-              } else {
-                statusLabel = null;
-                statusIcon = null;
-                statusBg = '#FEF3C7'; statusColor = '#D97706';
-                guidanceText = 'Vui lòng thanh toán cho tài xế trước khi lên xe.';
-              }
             }
 
             return (
@@ -741,10 +729,12 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 )}
 
                 {/* Guidance box */}
-                <View style={[s.payGuidanceBox, { backgroundColor: statusBg, borderColor: statusColor + '30' }]}>
-                  <Ionicons name="information-circle-outline" size={16} color={statusColor} style={{ marginRight: 8, marginTop: 1 }} />
-                  <Text style={[s.payGuidanceText, { color: statusColor }]}>{guidanceText}</Text>
-                </View>
+                {guidanceText ? (
+                  <View style={[s.payGuidanceBox, { backgroundColor: statusBg, borderColor: statusColor + '30' }]}>
+                    <Ionicons name="information-circle-outline" size={16} color={statusColor} style={{ marginRight: 8, marginTop: 1 }} />
+                    <Text style={[s.payGuidanceText, { color: statusColor }]}>{guidanceText}</Text>
+                  </View>
+                ) : null}
               </>
             );
           })()}

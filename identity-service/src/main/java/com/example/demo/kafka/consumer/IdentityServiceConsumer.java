@@ -31,6 +31,7 @@ public class IdentityServiceConsumer {
     UserRepository userRepository;
     com.example.demo.service.CommissionService commissionService;
     com.example.demo.service.DebtLedgerService debtLedgerService;
+    com.example.demo.kafka.producer.DebtReminderEventPublisher debtReminderEventPublisher;
 
     @RetryableTopic(
             exclude = {JsonProcessingException.class, IllegalArgumentException.class}
@@ -120,6 +121,16 @@ public class IdentityServiceConsumer {
                     driverProfile.setTotalDriverRides(currentRides + 1);
 
                     driverProfileRepository.save(driverProfile);
+
+                    // 4. Tự động nhắc nợ khi công nợ vừa chạm 80% / 100% hạn mức
+                    if (isCash) {
+                        java.math.BigDecimal creditLimit = commissionService.getCommissionConfig().getCreditLimit();
+                        if (creditLimit == null) creditLimit = com.example.demo.service.CommissionService.DEFAULT_CREDIT_LIMIT;
+                        String driverUserId = driverProfile.getUser() != null ? driverProfile.getUser().getId() : null;
+                        debtReminderEventPublisher.publishIfThresholdCrossed(
+                                driverUserId, debtBefore, driverProfile.getSystemDebt(), creditLimit);
+                    }
+
                     log.info("[Kafka][Commission] Applied dynamic rate {} (commission: {}) to driver {}. Total debt: {}, total rides: {}, reputation: {}",
                             dynamicRate, commission, event.getDriverId(), driverProfile.getSystemDebt(),
                             driverProfile.getTotalDriverRides(), driverProfile.getReputationScore());
