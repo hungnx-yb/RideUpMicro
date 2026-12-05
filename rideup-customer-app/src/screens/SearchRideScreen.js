@@ -1235,6 +1235,25 @@ export default function SearchRideScreen({ navigation, route }) {
           <View style={{ marginHorizontal: -16 }}>
             {/* Search Filter Card */}
             <View style={styles.filterCard}>
+              <TouchableOpacity
+                style={[styles.filterCardHeader, !isFilterExpanded && { marginBottom: 4 }]}
+                onPress={() => setIsFilterExpanded((prev) => !prev)}
+                activeOpacity={0.75}
+              >
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.cardTitle}>Bộ lọc tìm kiếm</Text>
+                </View>
+                <View style={styles.toggleBtn}>
+                  <Text style={styles.toggleBtnText}>
+                    {isFilterExpanded ? 'Thu gọn' : 'Mở bộ lọc'}
+                  </Text>
+                  <Ionicons
+                    name={isFilterExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={14}
+                    color={COLORS.primary}
+                  />
+                </View>
+              </TouchableOpacity>
               {isFilterExpanded && (
                 <View style={styles.filterBody}>
                   {/* Row 1: Điểm đi */}
@@ -1264,7 +1283,7 @@ export default function SearchRideScreen({ navigation, route }) {
                       }
                     </View>
                   </View>
-      
+
                   {/* Row 2: Điểm đến */}
                   <View style={styles.filterRow}>
                     <View style={styles.filterCol}>
@@ -1292,7 +1311,7 @@ export default function SearchRideScreen({ navigation, route }) {
                       }
                     </View>
                   </View>
-      
+
                   {/* Row 3: Khoảng ngày đi + Nút tìm */}
                   <View style={styles.filterRow}>
                     <View style={[styles.filterCol, { flex: 1.6 }]}>
@@ -1345,7 +1364,7 @@ export default function SearchRideScreen({ navigation, route }) {
             <Text style={{ textAlign: 'center', color: COLORS.textMuted, fontSize: 13, marginTop: 8, marginBottom: 24, lineHeight: 20 }}>
               Bạn có muốn phát tín hiệu đến các tài xế quanh đây để họ chủ động liên hệ không?
             </Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={{ backgroundColor: COLORS.primary, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 30, flexDirection: 'row', alignItems: 'center', shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 }}
               onPress={handleOpenRequestModal}
             >
@@ -1386,7 +1405,7 @@ export default function SearchRideScreen({ navigation, route }) {
                 <Text style={{ color: COLORS.textMuted, fontSize: 13, marginBottom: 10 }}>
                   Không tìm thấy chuyến xe phù hợp với lịch trình?
                 </Text>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(14, 165, 233, 0.1)', paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20 }}
                   onPress={handleOpenRequestModal}
                 >
@@ -1406,383 +1425,383 @@ export default function SearchRideScreen({ navigation, route }) {
         <View style={{ flex: 1, backgroundColor: COLORS.background }}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <SafeAreaView style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeaderRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>Xác nhận đặt chỗ</Text>
-                  {selectedTrip?.id && (
-                    <View style={styles.modalTripCodeBadge}>
-                      <Text style={styles.modalTripCodeText}>
-                        Mã chuyến: #{selectedTrip.id.length > 12 ? selectedTrip.id.slice(0, 8).toUpperCase() : selectedTrip.id}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <TouchableOpacity onPress={closeBookingModal} style={styles.modalCloseIcon}>
-                  <Ionicons name="close" size={24} color={COLORS.text} />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-                {/* 1. KHỞI HÀNH NỔI BẬT */}
-                <View style={styles.modalTimeHeroCard}>
-                  <View style={styles.modalTimeIconWrap}>
-                    <Ionicons name="time" size={22} color="#FFFFFF" />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.modalTimeHeroSub}>THỜI GIAN KHỞI HÀNH</Text>
-                    <Text style={styles.modalTimeHeroMain}>
-                      {formatTime(selectedTrip?.departureTime)} {formatDate(selectedTrip?.departureTime) || 'Trong ngày'}
-                    </Text>
-                    {selectedTrip?.estimatedArrivalTime && (
-                      <Text style={styles.modalTimeHeroEta}>
-                        ↳ Dự kiến đến: {formatTime(selectedTrip?.estimatedArrivalTime)} {formatDate(selectedTrip?.estimatedArrivalTime)}
-                      </Text>
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeaderRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.modalTitle}>Xác nhận đặt chỗ</Text>
+                    {selectedTrip?.id && (
+                      <View style={styles.modalTripCodeBadge}>
+                        <Text style={styles.modalTripCodeText}>
+                          Mã chuyến: #{selectedTrip.id.length > 12 ? selectedTrip.id.slice(0, 8).toUpperCase() : selectedTrip.id}
+                        </Text>
+                      </View>
                     )}
                   </View>
-                  <View style={styles.modalSeatBadge}>
-                    <Ionicons name="people" size={12} color={COLORS.green} />
-                    <Text style={styles.modalSeatBadgeText}>
-                      Còn {selectedTrip?.seatAvailable ?? selectedTrip?.seatTotal ?? 0} chỗ
-                    </Text>
-                  </View>
+                  <TouchableOpacity onPress={closeBookingModal} style={styles.modalCloseIcon}>
+                    <Ionicons name="close" size={24} color={COLORS.text} />
+                  </TouchableOpacity>
                 </View>
 
-                {/* 2. TÀI XẾ & PHƯƠNG TIỆN */}
-                <View style={styles.modalDriverCard}>
-                  <View style={[styles.modalDriverAvatar, selectedTrip?.avatarUrl && { overflow: 'hidden' }]}>
-                    {selectedTrip?.avatarUrl ? (
-                      <Image source={{ uri: resolveImageUrl(selectedTrip.avatarUrl) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                    ) : (
-                      <Text style={styles.modalDriverAvatarText}>
-                        {(selectedTrip?.driverName || 'D').charAt(0).toUpperCase()}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Text style={styles.modalDriverName} numberOfLines={1}>
-                        {selectedTrip?.driverName }
-                      </Text>
-                      {selectedTrip?.driverPhone && (
-                        <View style={styles.modalPhoneBadge}>
-                          <Ionicons name="call" size={11} color="#0284c7" />
-                          <Text style={styles.modalPhoneText}>{selectedTrip.driverPhone}</Text>
-                        </View>
-                      )}
+                <ScrollView contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+                  {/* 1. KHỞI HÀNH NỔI BẬT */}
+                  <View style={styles.modalTimeHeroCard}>
+                    <View style={styles.modalTimeIconWrap}>
+                      <Ionicons name="time" size={22} color="#FFFFFF" />
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                      {renderStars(selectedTrip?.driverRating, 14)}
-                      {(selectedTrip?.vehicleBrand || selectedTrip?.vehicleModel) && (
-                        <Text style={styles.modalVehicleText} numberOfLines={1}>
-                          🚗 {selectedTrip.vehicleBrand} {selectedTrip.vehicleModel}
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={styles.modalTimeHeroSub}>THỜI GIAN KHỞI HÀNH</Text>
+                      <Text style={styles.modalTimeHeroMain}>
+                        {formatTime(selectedTrip?.departureTime)} {formatDate(selectedTrip?.departureTime) || 'Trong ngày'}
+                      </Text>
+                      {selectedTrip?.estimatedArrivalTime && (
+                        <Text style={styles.modalTimeHeroEta}>
+                          ↳ Dự kiến đến: {formatTime(selectedTrip?.estimatedArrivalTime)} {formatDate(selectedTrip?.estimatedArrivalTime)}
                         </Text>
                       )}
-                      {selectedTrip?.plateNumber && (
-                        <View style={styles.modalPlateBadge}>
-                          <Text style={styles.modalPlateText}>{selectedTrip.plateNumber}</Text>
-                        </View>
+                    </View>
+                    <View style={styles.modalSeatBadge}>
+                      <Ionicons name="people" size={12} color={COLORS.green} />
+                      <Text style={styles.modalSeatBadgeText}>
+                        Còn {selectedTrip?.seatAvailable ?? selectedTrip?.seatTotal ?? 0} chỗ
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* 2. TÀI XẾ & PHƯƠNG TIỆN */}
+                  <View style={styles.modalDriverCard}>
+                    <View style={[styles.modalDriverAvatar, selectedTrip?.avatarUrl && { overflow: 'hidden' }]}>
+                      {selectedTrip?.avatarUrl ? (
+                        <Image source={{ uri: resolveImageUrl(selectedTrip.avatarUrl) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                      ) : (
+                        <Text style={styles.modalDriverAvatarText}>
+                          {(selectedTrip?.driverName || 'D').charAt(0).toUpperCase()}
+                        </Text>
                       )}
                     </View>
-                  </View>
-                </View>
-
-                {/* 3. LỘ TRÌNH TỔNG THỂ */}
-                <View style={styles.modalRouteCard}>
-                  <View style={styles.modalRoutePoint}>
-                    <View style={[styles.modalRouteDot, { backgroundColor: COLORS.primary }]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.modalRouteLabel}>Tuyến đi từ</Text>
-                      <Text style={styles.modalRouteAddress}>{selectedTrip?.startAddressText || 'Điểm xuất phát'}</Text>
-                    </View>
-                  </View>
-                  <View style={styles.modalRouteLine} />
-                  <View style={styles.modalRoutePoint}>
-                    <View style={[styles.modalRouteDot, { backgroundColor: COLORS.error }]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.modalRouteLabel}>Đến</Text>
-                      <Text style={styles.modalRouteAddress}>{selectedTrip?.endAddressText || 'Điểm kết thúc'}</Text>
-                    </View>
-                  </View>
-                  <View style={styles.modalPricePerSeatRow}>
-                    <Text style={styles.modalPricePerSeatLabel}>Giá cước chuyến</Text>
-                    <Text style={styles.modalPricePerSeatVal}>
-                      {formatMoney(selectedTrip?.priceVnd)} <Text style={{ fontSize: 11, fontWeight: 'normal', color: COLORS.textMuted }}>/ ghế</Text>
-                    </Text>
-                  </View>
-                </View>
-
-              <LocationMapPicker
-                title="Điểm Đón"
-                wardOptions={selectedTrip?.stops?.filter(s => s.stopType === 'PICKUP').map(s => ({ id: s.wardId, name: s.addressText })) || []}
-                wardId={pickupWardId}
-                onWardChange={(id) => {
-                  setPickupWardId(id);
-                  setPickupLocation({ lat: NaN, lng: NaN, addressText: '' });
-                }}
-                value={pickupLocation}
-                onChange={setPickupLocation}
-                accentColor="#0ea5e9"
-              />
-
-              <LocationMapPicker
-                title="Điểm Trả"
-                wardOptions={selectedTrip?.stops?.filter(s => s.stopType === 'DROPOFF').map(s => ({ id: s.wardId, name: s.addressText })) || []}
-                wardId={dropoffWardId}
-                onWardChange={(id) => {
-                  setDropoffWardId(id);
-                  setDropoffLocation({ lat: NaN, lng: NaN, addressText: '' });
-                }}
-                value={dropoffLocation}
-                onChange={setDropoffLocation}
-                accentColor="#0ea5e9"
-              />
-
-              <View style={styles.selectionRow}>
-                <Text style={styles.selectionLabel}>Số lượng ghế:</Text>
-                <View style={styles.counterBox}>
-                  <TouchableOpacity onPress={() => setSeatCount(Math.max(1, seatCount - 1))} style={styles.counterBtn}>
-                    <Text style={styles.counterText}>-</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.counterValue}>{seatCount}</Text>
-                  <TouchableOpacity onPress={() => setSeatCount(Math.min(selectedTrip?.seatAvailable || 1, seatCount + 1))} style={styles.counterBtn}>
-                    <Text style={styles.counterText}>+</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* PHƯƠNG THỨC THANH TOÁN (Clean Radio Cards) */}
-              <View style={{ marginTop: 6, marginBottom: 16 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <Text style={styles.selectionLabel}>Phương thức thanh toán:</Text>
-                  {checkingPaymentOptions && (
-                    <ActivityIndicator size="small" color={COLORS.primary} />
-                  )}
-                </View>
-
-                {/* Card 1: Tiền mặt */}
-                <TouchableOpacity
-                  style={[
-                    styles.paymentRadioCard,
-                    paymentMethod === 'CASH' && styles.paymentRadioCardActive,
-                  ]}
-                  onPress={() => setPaymentMethod('CASH')}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.paymentRadioIconCircle, { backgroundColor: '#ECFDF5' }]}>
-                    <Ionicons name="cash-outline" size={22} color="#10B981" />
-                  </View>
-                  <View style={styles.paymentRadioContent}>
-                    <Text style={styles.paymentRadioTitle}>Tiền mặt trực tiếp</Text>
-                    <Text style={styles.paymentRadioSub}>Thanh toán cho tài xế sau khi chuyến đi hoàn tất</Text>
-                  </View>
-                  <View style={[styles.paymentRadioCircle, paymentMethod === 'CASH' && styles.paymentRadioCircleActive]}>
-                    {paymentMethod === 'CASH' && <View style={styles.paymentRadioDot} />}
-                  </View>
-                </TouchableOpacity>
-
-                {/* Card 2: Stripe Connect Thẻ */}
-                <TouchableOpacity
-                  style={[
-                    styles.paymentRadioCard,
-                    paymentMethod === 'STRIPE' && styles.paymentRadioCardActive,
-                    !isStripeAllowed && styles.paymentRadioCardDisabled,
-                  ]}
-                  onPress={() => {
-                    if (isStripeAllowed) {
-                      setPaymentMethod('STRIPE');
-                    } else {
-                      Alert.alert(
-                        'Cổng thẻ tạm khoá',
-                        stripeDisabledReason || 'Tài xế chuyến xe này chưa liên kết tài khoản Stripe Connect để nhận tiền tự động. Vui lòng chọn Tiền mặt.'
-                      );
-                    }
-                  }}
-                  activeOpacity={isStripeAllowed ? 0.8 : 1}
-                >
-                  <View style={[styles.paymentRadioIconCircle, { backgroundColor: isStripeAllowed ? '#E0F2FE' : '#F1F5F9' }]}>
-                    <Ionicons 
-                      name={isStripeAllowed ? "card-outline" : "lock-closed-outline"} 
-                      size={22} 
-                      color={isStripeAllowed ? COLORS.primary : COLORS.textMuted} 
-                    />
-                  </View>
-                  <View style={styles.paymentRadioContent}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      <Text style={[styles.paymentRadioTitle, !isStripeAllowed && { color: COLORS.textMuted }]}>
-                        Thẻ ATM / Visa / Mastercard
-                      </Text>
-                      <View style={styles.escrowBadge}>
-                        <Text style={styles.escrowBadgeText}>🛡️ Stripe Escrow</Text>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={styles.modalDriverName} numberOfLines={1}>
+                          {selectedTrip?.driverName}
+                        </Text>
+                        {selectedTrip?.driverPhone && (
+                          <View style={styles.modalPhoneBadge}>
+                            <Ionicons name="call" size={11} color="#0284c7" />
+                            <Text style={styles.modalPhoneText}>{selectedTrip.driverPhone}</Text>
+                          </View>
+                        )}
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                        {renderStars(selectedTrip?.driverRating, 14)}
+                        {(selectedTrip?.vehicleBrand || selectedTrip?.vehicleModel) && (
+                          <Text style={styles.modalVehicleText} numberOfLines={1}>
+                            🚗 {selectedTrip.vehicleBrand} {selectedTrip.vehicleModel}
+                          </Text>
+                        )}
+                        {selectedTrip?.plateNumber && (
+                          <View style={styles.modalPlateBadge}>
+                            <Text style={styles.modalPlateText}>{selectedTrip.plateNumber}</Text>
+                          </View>
+                        )}
                       </View>
                     </View>
-                    <Text style={styles.paymentRadioSub}>
-                      {isStripeAllowed 
-                        ? 'Hệ thống giữ tiền an toàn, hoàn tiền 100% nếu tài xế hủy'
-                        : (stripeDisabledReason || 'Tài xế chưa kích hoạt Stripe. Vui lòng thanh toán tiền mặt.')}
-                    </Text>
-                    <View style={styles.paymentBadgesRow}>
-                      <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>VISA</Text></View>
-                      <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>MC</Text></View>
-                      <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>NAPAS</Text></View>
+                  </View>
+
+                  {/* 3. LỘ TRÌNH TỔNG THỂ */}
+                  <View style={styles.modalRouteCard}>
+                    <View style={styles.modalRoutePoint}>
+                      <View style={[styles.modalRouteDot, { backgroundColor: COLORS.primary }]} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.modalRouteLabel}>Tuyến đi từ</Text>
+                        <Text style={styles.modalRouteAddress}>{selectedTrip?.startAddressText || 'Điểm xuất phát'}</Text>
+                      </View>
+                    </View>
+                    <View style={styles.modalRouteLine} />
+                    <View style={styles.modalRoutePoint}>
+                      <View style={[styles.modalRouteDot, { backgroundColor: COLORS.error }]} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.modalRouteLabel}>Đến</Text>
+                        <Text style={styles.modalRouteAddress}>{selectedTrip?.endAddressText || 'Điểm kết thúc'}</Text>
+                      </View>
+                    </View>
+                    <View style={styles.modalPricePerSeatRow}>
+                      <Text style={styles.modalPricePerSeatLabel}>Giá cước chuyến</Text>
+                      <Text style={styles.modalPricePerSeatVal}>
+                        {formatMoney(selectedTrip?.priceVnd)} <Text style={{ fontSize: 11, fontWeight: 'normal', color: COLORS.textMuted }}>/ ghế</Text>
+                      </Text>
                     </View>
                   </View>
-                  <View style={[
-                    styles.paymentRadioCircle, 
-                    paymentMethod === 'STRIPE' && styles.paymentRadioCircleActive,
-                    !isStripeAllowed && { borderColor: '#CBD5E1' }
-                  ]}>
-                    {paymentMethod === 'STRIPE' && <View style={styles.paymentRadioDot} />}
+
+                  <LocationMapPicker
+                    title="Điểm Đón"
+                    wardOptions={selectedTrip?.stops?.filter(s => s.stopType === 'PICKUP').map(s => ({ id: s.wardId, name: s.addressText })) || []}
+                    wardId={pickupWardId}
+                    onWardChange={(id) => {
+                      setPickupWardId(id);
+                      setPickupLocation({ lat: NaN, lng: NaN, addressText: '' });
+                    }}
+                    value={pickupLocation}
+                    onChange={setPickupLocation}
+                    accentColor="#0ea5e9"
+                  />
+
+                  <LocationMapPicker
+                    title="Điểm Trả"
+                    wardOptions={selectedTrip?.stops?.filter(s => s.stopType === 'DROPOFF').map(s => ({ id: s.wardId, name: s.addressText })) || []}
+                    wardId={dropoffWardId}
+                    onWardChange={(id) => {
+                      setDropoffWardId(id);
+                      setDropoffLocation({ lat: NaN, lng: NaN, addressText: '' });
+                    }}
+                    value={dropoffLocation}
+                    onChange={setDropoffLocation}
+                    accentColor="#0ea5e9"
+                  />
+
+                  <View style={styles.selectionRow}>
+                    <Text style={styles.selectionLabel}>Số lượng ghế:</Text>
+                    <View style={styles.counterBox}>
+                      <TouchableOpacity onPress={() => setSeatCount(Math.max(1, seatCount - 1))} style={styles.counterBtn}>
+                        <Text style={styles.counterText}>-</Text>
+                      </TouchableOpacity>
+                      <Text style={styles.counterValue}>{seatCount}</Text>
+                      <TouchableOpacity onPress={() => setSeatCount(Math.min(selectedTrip?.seatAvailable || 1, seatCount + 1))} style={styles.counterBtn}>
+                        <Text style={styles.counterText}>+</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
+
+                  {/* PHƯƠNG THỨC THANH TOÁN (Clean Radio Cards) */}
+                  <View style={{ marginTop: 6, marginBottom: 16 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                      <Text style={styles.selectionLabel}>Phương thức thanh toán:</Text>
+                      {checkingPaymentOptions && (
+                        <ActivityIndicator size="small" color={COLORS.primary} />
+                      )}
+                    </View>
+
+                    {/* Card 1: Tiền mặt */}
+                    <TouchableOpacity
+                      style={[
+                        styles.paymentRadioCard,
+                        paymentMethod === 'CASH' && styles.paymentRadioCardActive,
+                      ]}
+                      onPress={() => setPaymentMethod('CASH')}
+                      activeOpacity={0.8}
+                    >
+                      <View style={[styles.paymentRadioIconCircle, { backgroundColor: '#ECFDF5' }]}>
+                        <Ionicons name="cash-outline" size={22} color="#10B981" />
+                      </View>
+                      <View style={styles.paymentRadioContent}>
+                        <Text style={styles.paymentRadioTitle}>Tiền mặt trực tiếp</Text>
+                        <Text style={styles.paymentRadioSub}>Thanh toán cho tài xế sau khi chuyến đi hoàn tất</Text>
+                      </View>
+                      <View style={[styles.paymentRadioCircle, paymentMethod === 'CASH' && styles.paymentRadioCircleActive]}>
+                        {paymentMethod === 'CASH' && <View style={styles.paymentRadioDot} />}
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Card 2: Stripe Connect Thẻ */}
+                    <TouchableOpacity
+                      style={[
+                        styles.paymentRadioCard,
+                        paymentMethod === 'STRIPE' && styles.paymentRadioCardActive,
+                        !isStripeAllowed && styles.paymentRadioCardDisabled,
+                      ]}
+                      onPress={() => {
+                        if (isStripeAllowed) {
+                          setPaymentMethod('STRIPE');
+                        } else {
+                          Alert.alert(
+                            'Cổng thẻ tạm khoá',
+                            stripeDisabledReason || 'Tài xế chuyến xe này chưa liên kết tài khoản Stripe Connect để nhận tiền tự động. Vui lòng chọn Tiền mặt.'
+                          );
+                        }
+                      }}
+                      activeOpacity={isStripeAllowed ? 0.8 : 1}
+                    >
+                      <View style={[styles.paymentRadioIconCircle, { backgroundColor: isStripeAllowed ? '#E0F2FE' : '#F1F5F9' }]}>
+                        <Ionicons
+                          name={isStripeAllowed ? "card-outline" : "lock-closed-outline"}
+                          size={22}
+                          color={isStripeAllowed ? COLORS.primary : COLORS.textMuted}
+                        />
+                      </View>
+                      <View style={styles.paymentRadioContent}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                          <Text style={[styles.paymentRadioTitle, !isStripeAllowed && { color: COLORS.textMuted }]}>
+                            Thẻ ATM / Visa / Mastercard
+                          </Text>
+                          <View style={styles.escrowBadge}>
+                            <Text style={styles.escrowBadgeText}>🛡️ Stripe Escrow</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.paymentRadioSub}>
+                          {isStripeAllowed
+                            ? 'Hệ thống giữ tiền an toàn, hoàn tiền 100% nếu tài xế hủy'
+                            : (stripeDisabledReason || 'Tài xế chưa kích hoạt Stripe. Vui lòng thanh toán tiền mặt.')}
+                        </Text>
+                        <View style={styles.paymentBadgesRow}>
+                          <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>VISA</Text></View>
+                          <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>MC</Text></View>
+                          <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>NAPAS</Text></View>
+                        </View>
+                      </View>
+                      <View style={[
+                        styles.paymentRadioCircle,
+                        paymentMethod === 'STRIPE' && styles.paymentRadioCircleActive,
+                        !isStripeAllowed && { borderColor: '#CBD5E1' }
+                      ]}>
+                        {paymentMethod === 'STRIPE' && <View style={styles.paymentRadioDot} />}
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.modalPriceBox}>
+                    <Text style={styles.modalPriceLabel}>Tổng thanh toán</Text>
+                    <Text style={styles.modalPrice}>{formatMoney((selectedTrip?.priceVnd || 0) * seatCount)}</Text>
+                  </View>
+
+                  {/* Thông tin người đi */}
+                  <View style={styles.passengerBox}>
+                    <Text style={styles.noteLabel}>Thông tin người đi</Text>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <View style={{ flex: 1 }}>
+                        <TextInput
+                          style={styles.passengerInput}
+                          placeholder="Tên người đi"
+                          placeholderTextColor={COLORS.textMuted}
+                          value={bookingPassengerName}
+                          onChangeText={setBookingPassengerName}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <TextInput
+                          style={styles.passengerInput}
+                          placeholder="Số điện thoại"
+                          placeholderTextColor={COLORS.textMuted}
+                          value={bookingPassengerPhone}
+                          onChangeText={setBookingPassengerPhone}
+                          keyboardType="phone-pad"
+                        />
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.noteBox}>
+                    <Text style={styles.noteLabel}>Ghi chú cho tài xế</Text>
+                    <TextInput
+                      style={styles.noteInput}
+                      placeholder="VD: Đi được từ 7h, gọi trước 10 phút..."
+                      placeholderTextColor={COLORS.textMuted}
+                      value={bookingNote}
+                      onChangeText={setBookingNote}
+                      multiline
+                      numberOfLines={3}
+                      maxLength={200}
+                      textAlignVertical="top"
+                    />
+                    <Text style={styles.noteCount}>{bookingNote.length}/200</Text>
+                  </View>
+
+                </ScrollView>
+                <View style={styles.modalActions}>
+                  <TouchableOpacity style={styles.cancelBtn} onPress={closeBookingModal} disabled={isBooking}>
+                    <Text style={styles.cancelText}>ĐÓNG</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.confirmBtn} onPress={confirmBooking} disabled={isBooking}>
+                    {isBooking ? <ActivityIndicator color={COLORS.background} /> : <Text style={styles.confirmText}>XÁC NHẬN</Text>}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </SafeAreaView>
+          </KeyboardAvoidingView>
+
+          {/* Stripe Direct Payment Overlay Popup - FULL SCREEN */}
+          {!!stripeCheckoutData && (
+            <View style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              width: '100%',
+              height: '100%',
+              backgroundColor: 'rgba(15,23,42,0.85)',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: 20,
+              zIndex: 999999,
+              elevation: 999999,
+            }}>
+              <View style={{ width: '100%', maxWidth: 380, backgroundColor: '#fff', borderRadius: 24, padding: 24, alignItems: 'center', shadowColor: '#0ea5e9', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.35, shadowRadius: 30, elevation: 25, position: 'relative' }}>
+                {/* Close button top right */}
+                <TouchableOpacity
+                  style={{ position: 'absolute', top: 16, right: 16, padding: 6, zIndex: 10 }}
+                  onPress={() => setStripeCheckoutData(null)}
+                  disabled={isStripePaying}
+                >
+                  <Ionicons name="close-circle" size={24} color="#94A3B8" />
                 </TouchableOpacity>
-              </View>
 
-              <View style={styles.modalPriceBox}>
-                <Text style={styles.modalPriceLabel}>Tổng thanh toán</Text>
-                <Text style={styles.modalPrice}>{formatMoney((selectedTrip?.priceVnd || 0) * seatCount)}</Text>
-              </View>
+                {/* Header Icon */}
+                <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(14, 165, 233, 0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 14, borderWidth: 2, borderColor: 'rgba(14, 165, 233, 0.3)' }}>
+                  <Ionicons name="card" size={36} color="#0ea5e9" />
+                </View>
 
-              {/* Thông tin người đi */}
-              <View style={styles.passengerBox}>
-                <Text style={styles.noteLabel}>Thông tin người đi</Text>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <TextInput
-                      style={styles.passengerInput}
-                      placeholder="Tên người đi"
-                      placeholderTextColor={COLORS.textMuted}
-                      value={bookingPassengerName}
-                      onChangeText={setBookingPassengerName}
-                    />
+                <Text style={{ fontSize: 22, fontWeight: '900', color: '#0F172A', marginBottom: 6, textAlign: 'center' }}>Thanh Toán Stripe</Text>
+
+                <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginBottom: 18, lineHeight: 19 }}>
+                  Tiền cọc sẽ được giữ an toàn qua Stripe và chỉ thanh toán sau khi hoàn tất chuyến đi.
+                </Text>
+
+                {/* Thông tin chuyến đi & giá */}
+                <View style={{ width: '100%', backgroundColor: '#F8FAFC', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 18 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Text style={{ color: '#64748B', fontSize: 13 }}>Tài xế:</Text>
+                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: 'bold' }}>{stripeCheckoutData?.trip?.driverName || 'Tài xế RideUp'}</Text>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <TextInput
-                      style={styles.passengerInput}
-                      placeholder="Số điện thoại"
-                      placeholderTextColor={COLORS.textMuted}
-                      value={bookingPassengerPhone}
-                      onChangeText={setBookingPassengerPhone}
-                      keyboardType="phone-pad"
-                    />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Text style={{ color: '#64748B', fontSize: 13 }}>Số lượng vé:</Text>
+                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: 'bold' }}>{stripeCheckoutData?.seatCount} ghế</Text>
+                  </View>
+                  <View style={{ height: 1, backgroundColor: '#E2E8F0', marginVertical: 6 }} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '700' }}>Tổng thanh toán:</Text>
+                    <Text style={{ color: '#0ea5e9', fontSize: 19, fontWeight: '900' }}>{formatMoney(stripeCheckoutData?.totalAmount)}</Text>
                   </View>
                 </View>
-              </View>
 
-              <View style={styles.noteBox}>
-                <Text style={styles.noteLabel}>Ghi chú cho tài xế</Text>
-                <TextInput
-                  style={styles.noteInput}
-                  placeholder="VD: Đi được từ 7h, gọi trước 10 phút..."
-                  placeholderTextColor={COLORS.textMuted}
-                  value={bookingNote}
-                  onChangeText={setBookingNote}
-                  multiline
-                  numberOfLines={3}
-                  maxLength={200}
-                  textAlignVertical="top"
-                />
-                <Text style={styles.noteCount}>{bookingNote.length}/200</Text>
-              </View>
+                {/* Nút thanh toán trực tiếp */}
+                <TouchableOpacity
+                  style={{ backgroundColor: '#0F172A', width: '100%', paddingVertical: 15, borderRadius: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 10, elevation: 8, marginBottom: 10 }}
+                  onPress={handleStripeDirectPay}
+                  disabled={isStripePaying}
+                  activeOpacity={0.8}
+                >
+                  {isStripePaying ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <Ionicons name="card" size={20} color="#fff" style={{ marginRight: 8 }} />
+                      <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>THANH TOÁN BẰNG THẺ</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
 
-            </ScrollView>
-            <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={closeBookingModal} disabled={isBooking}>
-                <Text style={styles.cancelText}>ĐÓNG</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.confirmBtn} onPress={confirmBooking} disabled={isBooking}>
-                {isBooking ? <ActivityIndicator color={COLORS.background} /> : <Text style={styles.confirmText}>XÁC NHẬN</Text>}
-              </TouchableOpacity>
+                {/* Nút thay đổi phương thức thanh toán */}
+                <TouchableOpacity
+                  style={{ width: '100%', paddingVertical: 13, borderRadius: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' }}
+                  onPress={handleChangePaymentMethod}
+                  disabled={isStripePaying}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="swap-horizontal" size={18} color="#475569" style={{ marginRight: 6 }} />
+                  <Text style={{ color: '#475569', fontSize: 14, fontWeight: '700' }}>Thay đổi phương thức thanh toán</Text>
+                </TouchableOpacity>
+
+              </View>
             </View>
-          </View>
-          </SafeAreaView>
-        </KeyboardAvoidingView>
-
-        {/* Stripe Direct Payment Overlay Popup - FULL SCREEN */}
-        {!!stripeCheckoutData && (
-          <View style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: '100%',
-            height: '100%',
-            backgroundColor: 'rgba(15,23,42,0.85)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 20,
-            zIndex: 999999,
-            elevation: 999999,
-          }}>
-            <View style={{ width: '100%', maxWidth: 380, backgroundColor: '#fff', borderRadius: 24, padding: 24, alignItems: 'center', shadowColor: '#0ea5e9', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.35, shadowRadius: 30, elevation: 25, position: 'relative' }}>
-              {/* Close button top right */}
-              <TouchableOpacity 
-                style={{ position: 'absolute', top: 16, right: 16, padding: 6, zIndex: 10 }}
-                onPress={() => setStripeCheckoutData(null)}
-                disabled={isStripePaying}
-              >
-                <Ionicons name="close-circle" size={24} color="#94A3B8" />
-              </TouchableOpacity>
-
-              {/* Header Icon */}
-              <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(14, 165, 233, 0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 14, borderWidth: 2, borderColor: 'rgba(14, 165, 233, 0.3)' }}>
-                <Ionicons name="card" size={36} color="#0ea5e9" />
-              </View>
-              
-              <Text style={{ fontSize: 22, fontWeight: '900', color: '#0F172A', marginBottom: 6, textAlign: 'center' }}>Thanh Toán Stripe</Text>
-              
-              <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginBottom: 18, lineHeight: 19 }}>
-                Tiền cọc sẽ được giữ an toàn qua Stripe và chỉ thanh toán sau khi hoàn tất chuyến đi.
-              </Text>
-
-              {/* Thông tin chuyến đi & giá */}
-              <View style={{ width: '100%', backgroundColor: '#F8FAFC', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 18 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <Text style={{ color: '#64748B', fontSize: 13 }}>Tài xế:</Text>
-                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: 'bold' }}>{stripeCheckoutData?.trip?.driverName || 'Tài xế RideUp'}</Text>
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <Text style={{ color: '#64748B', fontSize: 13 }}>Số lượng vé:</Text>
-                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: 'bold' }}>{stripeCheckoutData?.seatCount} ghế</Text>
-                </View>
-                <View style={{ height: 1, backgroundColor: '#E2E8F0', marginVertical: 6 }} />
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '700' }}>Tổng thanh toán:</Text>
-                  <Text style={{ color: '#0ea5e9', fontSize: 19, fontWeight: '900' }}>{formatMoney(stripeCheckoutData?.totalAmount)}</Text>
-                </View>
-              </View>
-
-              {/* Nút thanh toán trực tiếp */}
-              <TouchableOpacity 
-                style={{ backgroundColor: '#0F172A', width: '100%', paddingVertical: 15, borderRadius: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 10, elevation: 8, marginBottom: 10 }} 
-                onPress={handleStripeDirectPay} 
-                disabled={isStripePaying}
-                activeOpacity={0.8}
-              >
-                {isStripePaying ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <>
-                    <Ionicons name="card" size={20} color="#fff" style={{ marginRight: 8 }} />
-                    <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>THANH TOÁN BẰNG THẺ</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-
-              {/* Nút thay đổi phương thức thanh toán */}
-              <TouchableOpacity
-                style={{ width: '100%', paddingVertical: 13, borderRadius: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' }}
-                onPress={handleChangePaymentMethod}
-                disabled={isStripePaying}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="swap-horizontal" size={18} color="#475569" style={{ marginRight: 6 }} />
-                <Text style={{ color: '#475569', fontSize: 14, fontWeight: '700' }}>Thay đổi phương thức thanh toán</Text>
-              </TouchableOpacity>
-
-            </View>
-          </View>
-        )}
+          )}
         </View>
       </Modal>
 
@@ -1794,9 +1813,9 @@ export default function SearchRideScreen({ navigation, route }) {
             <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(14, 165, 233, 0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 20, borderWidth: 2, borderColor: 'rgba(14, 165, 233, 0.3)' }}>
               <Ionicons name="receipt" size={40} color="#0ea5e9" />
             </View>
-            
+
             <Text style={{ fontSize: 22, fontWeight: '900', color: '#0F172A', marginBottom: 8, textAlign: 'center' }}>Phiếu Đặt Chỗ</Text>
-            
+
             <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 16, paddingVertical: 6, borderRadius: 8, marginBottom: 20 }}>
               <Text style={{ fontSize: 13, color: '#475569', fontWeight: 'bold' }}>Mã: {successBooking?.bookingCode || successBooking?.id}</Text>
             </View>
@@ -1831,12 +1850,12 @@ export default function SearchRideScreen({ navigation, route }) {
             <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(16, 185, 129, 0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 20, borderWidth: 2, borderColor: 'rgba(16, 185, 129, 0.3)' }}>
               <Ionicons name="checkmark-done" size={48} color="#10b981" />
             </View>
-            
+
             <Text style={{ fontSize: 24, fontWeight: '900', color: '#0F172A', marginBottom: 8, textAlign: 'center' }}>Thanh toán thành công!</Text>
             <Text style={{ fontSize: 14, color: '#64748B', textAlign: 'center', marginBottom: 24, lineHeight: 22 }}>
               Hệ thống đã giữ tiền an toàn qua thẻ tín dụng. Đang chờ tài xế xác nhận yêu cầu của bạn.
             </Text>
-            
+
             {/* Receipt Box */}
             <View style={{ width: '100%', backgroundColor: '#F8FAFC', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 24 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1889,7 +1908,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     <Ionicons name="navigate-circle" size={16} color={COLORS.primary} />
                     <Text style={styles.reqRouteHeaderText}>TUYẾN ĐƯỜNG</Text>
                   </View>
-                  
+
                   {/* Điểm đón */}
                   <View style={styles.reqInputRow}>
                     <View style={styles.reqBadgeRow}>
@@ -1978,7 +1997,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
                   <View style={styles.reqDateTimeRow}>
                     {/* Nút Chọn Ngày */}
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.reqDateTimeCard}
                       onPress={() => {
                         setShowRequestDatePicker(true);
@@ -1999,7 +2018,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     </TouchableOpacity>
 
                     {/* Nút Chọn Giờ */}
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.reqDateTimeCard}
                       onPress={() => {
                         setShowRequestTimePicker(true);
@@ -2162,10 +2181,10 @@ export default function SearchRideScreen({ navigation, route }) {
                   animationType="fade"
                   onRequestClose={() => setShowRequestTimePicker(false)}
                 >
-                  <TouchableOpacity 
-                    style={styles.calOverlay} 
-                    activeOpacity={1} 
-                    onPress={() => setShowRequestTimePicker(false)} 
+                  <TouchableOpacity
+                    style={styles.calOverlay}
+                    activeOpacity={1}
+                    onPress={() => setShowRequestTimePicker(false)}
                   />
                   <View style={styles.timeSheet}>
                     <View style={styles.timeSheetHeader}>
@@ -2204,7 +2223,7 @@ export default function SearchRideScreen({ navigation, route }) {
                         }}
                       />
                     </View>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.timeSheetDoneBtn}
                       onPress={() => setShowRequestTimePicker(false)}
                     >
@@ -2218,9 +2237,9 @@ export default function SearchRideScreen({ navigation, route }) {
         </KeyboardAvoidingView>
       </Modal>
 
-      <RadarSuccessModal 
-        visible={isRadarVisible} 
-        onClose={() => setIsRadarVisible(false)} 
+      <RadarSuccessModal
+        visible={isRadarVisible}
+        onClose={() => setIsRadarVisible(false)}
         onNavigateRequests={() => {
           setIsRadarVisible(false);
           navigation.navigate('MyTrips', { initialTab: 'REQUESTS' });
@@ -2695,7 +2714,7 @@ const styles = StyleSheet.create({
   payLaterBtnText: { color: COLORS.textMuted, fontWeight: '600', fontSize: 14 },
   doneBtn: { backgroundColor: COLORS.green, paddingVertical: 14, borderRadius: 16, width: '100%', alignItems: 'center', shadowColor: COLORS.green, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
   doneBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  
+
   stripeBox: { backgroundColor: 'rgba(14, 165, 233, 0.05)', padding: 20, borderRadius: 16, width: '100%', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.2)' },
   stripeDesc: { color: COLORS.text, fontSize: 13, textAlign: 'center', marginBottom: 16, lineHeight: 20, fontWeight: '500' },
   stripeBtn: { backgroundColor: COLORS.primary, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 14, width: '100%', alignItems: 'center', shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
@@ -2755,7 +2774,7 @@ const styles = StyleSheet.create({
   reqModalIconCircle: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(14, 165, 233, 0.1)', justifyContent: 'center', alignItems: 'center' },
   reqModalTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
   reqModalSub: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
-  
+
   reqRouteCard: { backgroundColor: '#F8FAFC', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 14 },
   reqRouteHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   reqRouteHeaderText: { fontSize: 11, fontWeight: 'bold', color: COLORS.primary, letterSpacing: 0.5 },
@@ -2765,7 +2784,7 @@ const styles = StyleSheet.create({
   reqPill: { backgroundColor: '#E0F2FE', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   reqPillText: { fontSize: 12, fontWeight: 'bold', color: '#0369A1' },
   reqTextInput: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, color: COLORS.text },
-  
+
   reqSectionBox: { backgroundColor: '#F8FAFC', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 14 },
   reqSectionTitle: { fontSize: 11, fontWeight: 'bold', color: COLORS.textMuted, letterSpacing: 0.5, marginBottom: 8 },
   reqSectionSub: { fontSize: 12, color: COLORS.textMuted, marginBottom: 8 },
