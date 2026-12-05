@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { apiService } from '../services/apiService';
+import { apiService, isDriverProfileMissing } from '../services/apiService';
 import { chatSocket } from '../services/chatSocket';
 
 const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' };
@@ -101,8 +101,13 @@ const LoginScreen = ({ navigation }) => {
             navigation.replace('DriverOnboarding');
           }
         } catch (profileErr) {
-          // Chưa có hồ sơ driver -> chuyển ngay vào màn hình Onboarding
-          navigation.replace('DriverOnboarding');
+          if (isDriverProfileMissing(profileErr)) {
+            // Chưa có hồ sơ driver -> chuyển ngay vào màn hình Onboarding
+            navigation.replace('DriverOnboarding');
+          } else {
+            // Lỗi mạng/server tạm thời: không đẩy nhầm sang màn đăng ký
+            setErrorMsg('Không tải được hồ sơ tài xế. Vui lòng thử lại.');
+          }
         }
       } else {
         setErrorMsg(response.data.message || 'Sai thông tin đăng nhập');

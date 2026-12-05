@@ -48,7 +48,7 @@ const RadarSuccessModal = ({ visible, onClose, onNavigateRequests }) => {
     transform: [{
       scale: anim.interpolate({
         inputRange: [0, 1],
-        outputRange: [0.5, 2.5]
+        outputRange: [0.75, 1.7]
       })
     }],
     opacity: anim.interpolate({
@@ -71,9 +71,9 @@ const RadarSuccessModal = ({ visible, onClose, onNavigateRequests }) => {
             </View>
           </View>
 
-          <Text style={styles.title}>Tín hiệu đã phủ sóng!</Text>
+          <Text style={styles.title}>Đã đăng yêu cầu tìm xe!</Text>
           <Text style={styles.message}>
-            Yêu cầu của bạn đã được gửi đến các tài xế quanh khu vực. Chúng tôi sẽ thông báo ngay khi có người nhận cuốc.
+            Các tài xế phù hợp với lộ trình của bạn đã nhận được yêu cầu. Chúng tôi sẽ thông báo ngay khi có tài xế chấp nhận.
           </Text>
 
           <View style={styles.actionContainer}>
@@ -105,6 +105,7 @@ const styles = StyleSheet.create({
     padding: 24,
     width: '100%',
     alignItems: 'center',
+    overflow: 'hidden',
     elevation: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -112,11 +113,12 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
   },
   radarContainer: {
-    width: 100,
-    height: 100,
+    width: 140,
+    height: 140,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 16,
+    overflow: 'hidden',
   },
   pulseCircle: {
     position: 'absolute',

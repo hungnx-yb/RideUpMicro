@@ -281,6 +281,7 @@ export async function searchAdminTripsApi({
   endProvinceId,
   endWardId,
   driverId,
+  tripIds,
   fromDate,
   toDate,
   page = 0,
@@ -295,6 +296,7 @@ export async function searchAdminTripsApi({
       endProvinceId: endProvinceId || undefined,
       endWardId: endWardId || undefined,
       driverId: driverId || undefined,
+      tripIds: tripIds || undefined,
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
       page,
@@ -307,5 +309,12 @@ export async function searchAdminTripsApi({
 // Khách đã đặt một chuyến (booking-service)
 export async function getTripCustomersApi(tripId) {
   const response = await axiosClient.get(`${bookingAdminBase}/admin/trips/${tripId}/customers`);
+  return unwrapApiResponse(response) || [];
+}
+
+export async function searchTripIdsByCustomerApi(keyword) {
+  const response = await axiosClient.get(`${bookingAdminBase}/admin/trips/search-by-customer`, {
+    params: { keyword },
+  });
   return unwrapApiResponse(response) || [];
 }

@@ -131,6 +131,14 @@ const resolveNotificationDeeplink = (item) => {
     titleLower.includes('đổi điểm đón') ||
     titleLower.includes('lộ trình')
   ) {
+    // Có tripId -> mở thẳng chi tiết chuyến (nơi duyệt/từ chối khách & duyệt đổi lộ trình)
+    if (metadata.tripId) {
+      return {
+        screen: 'DriverTrips',
+        params: { tripId: metadata.tripId, openAt: Date.now() },
+        label: 'Xem & duyệt yêu cầu',
+      };
+    }
     return { screen: 'Dashboard', label: 'Xem trên Trang chủ' };
   }
 
@@ -145,7 +153,7 @@ const resolveNotificationDeeplink = (item) => {
   ) {
     return {
       screen: 'DriverTrips',
-      params: { tripId: metadata.tripId },
+      params: { tripId: metadata.tripId, openAt: Date.now() },
       label: 'Xem chuyến đi',
     };
   }
@@ -179,7 +187,7 @@ const NotificationItem = ({ item, onPress }) => {
           </Text>
           <Text style={[styles.time, !isRead && styles.timeUnread]}>{formatNotificationTime(item.createdAt)}</Text>
         </View>
-        <Text style={[styles.message, !isRead && styles.messageUnread]} numberOfLines={2}>
+        <Text style={[styles.message, !isRead && styles.messageUnread]}>
           {item.content || item.message || ''}
         </Text>
       </View>
@@ -255,8 +263,9 @@ const NotificationsScreen = ({ navigation }) => {
       });
     }
 
-    // 2. Mở popup chi tiết thông báo thay vì redirect ngay
-    setSelectedNotification(item);
+    // 2. Không mở popup chi tiết: có màn liên quan thì chuyển thẳng tới đó, không thì chỉ đánh dấu đã đọc
+    const deeplink = resolveNotificationDeeplink(item);
+    if (deeplink) handleNavigateDeeplink(deeplink);
   };
 
   const handleNavigateDeeplink = async (deeplink) => {

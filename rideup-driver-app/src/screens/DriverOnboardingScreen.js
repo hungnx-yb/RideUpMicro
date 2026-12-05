@@ -19,8 +19,10 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { apiService } from '../services/apiService';
+import { notificationSocket } from '../services/notificationSocket';
 import FaceVerificationModal from '../components/FaceVerificationModal';
 import DocumentScannerModal from '../components/DocumentScannerModal';
+import DriverTermsModal from '../components/DriverTermsModal';
 
 const COLORS = {
   background: '#F8FAFC',
@@ -53,6 +55,10 @@ const VEHICLE_TYPE_OPTIONS = [
 export default function DriverOnboardingScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  // Xác nhận điều khoản trước khi nộp hồ sơ
+  const [agreements, setAgreements] = useState({ terms: false, privacy: false, data: false });
+  const [termsModal, setTermsModal] = useState({ visible: false, part: 'terms' });
+  const allAgreed = agreements.terms && agreements.privacy && agreements.data;
   const [profile, setProfile] = useState(null);
 
   // QUẢN LÝ BƯỚC (1: Định danh, 2: Thông tin cá nhân, 3: GPLX & Phương tiện)
@@ -504,6 +510,10 @@ export default function DriverOnboardingScreen({ navigation }) {
 
   // HOÀN TẤT BƯỚC 3 & GỬI TOÀN BỘ HỒ SƠ (Không được để trống bất kỳ trường nào)
   const handleSubmitAll = async () => {
+    if (!allAgreed) {
+      Alert.alert('Chưa xác nhận điều khoản', 'Vui lòng đọc và tích chọn đầy đủ các ô xác nhận điều khoản trước khi nộp hồ sơ.');
+      return;
+    }
     const newErrors = {};
     if (!gplxFront) {
       newErrors.gplxFront = true;
@@ -748,11 +758,8 @@ export default function DriverOnboardingScreen({ navigation }) {
       const createdProfile = res?.data?.result;
       setProfile(createdProfile);
 
-      Alert.alert(
-        'Đăng ký hồ sơ hoàn tất!',
-        'Hồ sơ của bạn đã được gửi thành công. Vui lòng chờ Ban Quản Trị duyệt để bắt đầu nhận chuyến đi.',
-        [{ text: 'Đã hiểu', onPress: () => fetchInitialData() }]
-      );
+      // Chuyển thẳng sang màn "Đã gửi hồ sơ" (đã có danh sách giấy tờ & địa chỉ văn phòng)
+      fetchInitialData();
     } catch (error) {
       console.log('[DEBUG SUBMIT ERROR]', error.response?.status, error.response?.data || error.message);
       const msg = error.response?.data?.message || error.message || 'Không thể gửi hồ sơ. Vui lòng kiểm tra lại.';
@@ -763,6 +770,7 @@ export default function DriverOnboardingScreen({ navigation }) {
   };
 
   const handleLogout = async () => {
+    notificationSocket.disconnect();
     await AsyncStorage.removeItem('accessToken');
     navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
   };
@@ -829,10 +837,45 @@ export default function DriverOnboardingScreen({ navigation }) {
         <View style={styles.pendingBadge}>
           <Ionicons name="time" size={60} color={COLORS.warning} />
         </View>
-        <Text style={styles.statusTitle}>Hồ Sơ Đang Chờ Duyệt</Text>
-        <Text style={styles.statusDesc}>
-          Hồ sơ của bạn đã được tiếp nhận thành công. Ban Quản Trị đang tiến hành kiểm tra và duyệt hồ sơ trong thời gian sớm nhất.
+        <Text style={styles.statusTitle}>Đã gửi hồ sơ</Text>
+        <Text style={[styles.statusDesc, { color: COLORS.text }]}>
+          Vui lòng chuẩn bị các giấy tờ sau và mang đến văn phòng để Ban Quản Trị duyệt hồ sơ:
         </Text>
+
+        <View style={{ alignSelf: 'stretch', backgroundColor: '#F8FAFC', borderRadius: 12, padding: 14, marginBottom: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+            <Ionicons name="document-text" size={16} color={COLORS.primary} style={{ marginRight: 6 }} />
+            <Text style={{ fontSize: 14, color: '#334155', lineHeight: 20, fontWeight: '700' }}>Giấy tờ cần chuẩn bị:</Text>
+          </View>
+          {[
+            'Lý lịch tư pháp',
+            'Căn cước công dân công chứng 2 mặt',
+            'Bằng lái xe công chứng 2 mặt',
+            'Đăng ký xe công chứng 2 mặt',
+            '2 ảnh thẻ 3x4 cm',
+            'Cùng các giấy tờ bản gốc liên quan',
+          ].map((doc) => (
+            <View key={doc} style={{ flexDirection: 'row', alignItems: 'flex-start', marginVertical: 4 }}>
+              <Text style={{ fontSize: 14, color: COLORS.primary, marginRight: 8, lineHeight: 20 }}>•</Text>
+              <Text style={{ flex: 1, fontSize: 14, color: '#334155', lineHeight: 20 }}>{doc}</Text>
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+            <Ionicons name="location" size={16} color={COLORS.primary} style={{ marginRight: 6, marginTop: 2 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, color: '#334155', lineHeight: 20, fontWeight: '700' }}>Địa chỉ văn phòng:</Text>
+              {[
+                '96A Đ. Trần Phú, Hà Đông, Hà Nội, Việt Nam',
+                'Số 97 Man Thiện, phường Tăng Nhơn Phú, thành phố Hồ Chí Minh',
+              ].map((addr) => (
+                <View key={addr} style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 4 }}>
+                  <Text style={{ fontSize: 14, color: COLORS.primary, marginRight: 8, lineHeight: 20 }}>•</Text>
+                  <Text style={{ flex: 1, fontSize: 14, color: '#334155', lineHeight: 20 }}>{addr}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
 
         <TouchableOpacity style={styles.refreshBtn} onPress={fetchInitialData}>
           <Ionicons name="reload" size={18} color="#FFF" style={{ marginRight: 8 }} />
@@ -1793,6 +1836,53 @@ export default function DriverOnboardingScreen({ navigation }) {
                   </View>
                 </View>
 
+                {/* Điều khoản & chính sách */}
+                <View style={styles.termsBox}>
+                  <Text style={styles.termsBoxTitle}>Điều khoản và chính sách</Text>
+                  <Text style={styles.termsBoxDesc}>
+                    Vui lòng đọc và xác nhận các nội dung dưới đây trước khi hoàn tất đăng ký tài khoản tài xế.
+                  </Text>
+                  {[
+                    { key: 'terms', part: 'terms', prefix: 'Tôi đã đọc và đồng ý với ', link: 'Điều khoản sử dụng dành cho tài xế', suffix: '.' },
+                    { key: 'privacy', part: 'privacy', prefix: 'Tôi đã đọc và đồng ý với ', link: 'Chính sách bảo mật và quyền riêng tư', suffix: '.' },
+                    { key: 'data', part: 'data', prefix: 'Tôi đồng ý cho phép thu thập và xử lý dữ liệu cá nhân theo ', link: 'chính sách đã công bố', suffix: '.' },
+                  ].map((item) => (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={styles.termsRow}
+                      activeOpacity={0.7}
+                      onPress={() => setAgreements((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
+                    >
+                      <Ionicons
+                        name={agreements[item.key] ? 'checkbox' : 'square-outline'}
+                        size={22}
+                        color={agreements[item.key] ? COLORS.primary : '#94A3B8'}
+                        style={{ marginRight: 10 }}
+                      />
+                      <Text style={styles.termsRowText}>
+                        {item.prefix}
+                        <Text
+                          style={styles.termsLink}
+                          onPress={() => setTermsModal({ visible: true, part: item.part })}
+                        >
+                          {item.link}
+                        </Text>
+                        {item.suffix}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <DriverTermsModal
+                  visible={termsModal.visible}
+                  initialPart={termsModal.part}
+                  onClose={() => setTermsModal((prev) => ({ ...prev, visible: false }))}
+                  onAgree={() => {
+                    setAgreements((prev) => ({ ...prev, [termsModal.part]: true }));
+                    setTermsModal((prev) => ({ ...prev, visible: false }));
+                  }}
+                />
+
                 {/* Nút gửi toàn bộ hồ sơ */}
                 <View style={styles.btnRow}>
                   <TouchableOpacity style={styles.prevBtn} onPress={() => setCurrentStep(2)}>
@@ -1801,16 +1891,15 @@ export default function DriverOnboardingScreen({ navigation }) {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.actionBtn, { flex: 2 }, submitting && { opacity: 0.7 }]}
+                    style={[styles.actionBtn, { flex: 2 }, (submitting || !allAgreed) && { opacity: 0.5 }]}
                     onPress={handleSubmitAll}
-                    disabled={submitting}
+                    disabled={submitting || !allAgreed}
                   >
                     {submitting ? (
                       <ActivityIndicator color="#FFF" />
                     ) : (
                       <>
-                        <Text style={styles.actionBtnText}>Hoàn tất & Nộp hồ sơ</Text>
-                        <Ionicons name="checkmark-done" size={18} color="#FFF" style={{ marginLeft: 6 }} />
+                        <Text style={styles.actionBtnText}>Nộp hồ sơ</Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -2339,17 +2428,23 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 24,
   },
+  termsBox: { backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, marginTop: 20 },
+  termsBoxTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text, marginBottom: 4 },
+  termsBoxDesc: { fontSize: 12.5, color: '#64748B', lineHeight: 18, marginBottom: 8 },
+  termsRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 7 },
+  termsRowText: { flex: 1, fontSize: 13, color: '#334155', lineHeight: 20 },
+  termsLink: { color: COLORS.primary, fontWeight: '700', textDecorationLine: 'underline' },
   refreshBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    width: '100%',
+    paddingVertical: 11,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+    alignSelf: 'center',
   },
-  refreshBtnText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
+  refreshBtnText: { color: '#FFF', fontSize: 14, fontWeight: '700' },
 
   // REJECTED STATUS
   rejectedBadge: {

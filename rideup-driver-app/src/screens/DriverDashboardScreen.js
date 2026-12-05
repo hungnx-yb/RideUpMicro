@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { apiService } from '../services/apiService';
+import { apiService, isDriverProfileMissing } from '../services/apiService';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { chatSocket } from '../services/chatSocket';
 import { notificationSocket } from '../services/notificationSocket';
@@ -523,7 +523,8 @@ export default function DriverDashboardScreen() {
       // 1. Gọi song song thông tin người dùng, hồ sơ sinh trắc học, chuyến đi, dữ liệu tài chính và thống kê khoảng ngày
       const [userRes, driverRes, res, walletRes, stripeRes, statsRes, repRes, eligibilityRes, profitRes, timeoutsRes] = await Promise.all([
         apiService.getMyUserInfo().catch(() => null),
-        apiService.getMyDriverProfile().catch(() => null),
+        // Giữ lại lỗi để phân biệt "chưa có hồ sơ" (404) với lỗi mạng/server tạm thời
+        apiService.getMyDriverProfile().catch((err) => ({ error: err })),
         apiService.getDriverTrips({ size: 100, page: 0 }).catch(() => null),
         apiService.getMyWallet().catch(() => null),
         apiService.getStripeAccountStatus().catch(() => null),
@@ -576,10 +577,13 @@ export default function DriverDashboardScreen() {
           navigation.reset({ index: 0, routes: [{ name: 'DriverOnboarding' }] });
           return;
         }
-      } else {
-        // Chưa có profile -> đá về Onboarding
+      } else if (isDriverProfileMissing(driverRes?.error)) {
+        // Server xác nhận chưa có hồ sơ -> đá về Onboarding
         navigation.reset({ index: 0, routes: [{ name: 'DriverOnboarding' }] });
         return;
+      } else {
+        // Lỗi mạng / timeout / server tạm thời: giữ nguyên màn hình, lần làm mới sau sẽ tải lại
+        console.log('[Dashboard] Không tải được hồ sơ tài xế, giữ nguyên màn hình:', driverRes?.error?.message);
       }
 
       // Xử lý thống kê khoảng ngày
