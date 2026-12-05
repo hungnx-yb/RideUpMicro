@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useContext } from 'react';
+import React, { useState, useCallback, useContext, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { NotificationContext } from '../context/NotificationContext';
 import { 
@@ -25,6 +25,7 @@ const COLORS = {
 };
 
 const SIZES = { small: 12, font: 14, medium: 16, large: 20, title: 28 };
+const PAGE_SIZE = 20;
 
 const getNotificationVisual = (item) => {
   let iconName = 'notifications';
@@ -198,25 +199,46 @@ const NotificationsScreen = ({ navigation }) => {
   } = useContext(NotificationContext) || {};
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [selectedNotification, setSelectedNotification] = useState(null);
+  const loadingMoreRef = useRef(false);
+  const hasNotificationsRef = useRef(false);
+  hasNotificationsRef.current = Boolean(notifications && notifications.length > 0);
 
-  const fetchNotifications = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else if (!notifications || notifications.length === 0) setLoading(true);
+  const fetchNotifications = useCallback(async (pageToLoad = 0, isRefresh = false) => {
+    if (pageToLoad === 0) {
+      if (isRefresh) setRefreshing(true);
+      else if (!hasNotificationsRef.current) setLoading(true);
+    } else {
+      if (loadingMoreRef.current) return;
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+    }
 
     try {
       if (loadNotificationsFromContext) {
-        await loadNotificationsFromContext();
+        const result = await loadNotificationsFromContext(pageToLoad, PAGE_SIZE);
+        setPage(pageToLoad);
+        setHasMore(Boolean(result?.hasNext));
       }
     } finally {
       setLoading(false);
       setRefreshing(false);
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
     }
-  }, [loadNotificationsFromContext, notifications?.length]);
+  }, [loadNotificationsFromContext]);
+
+  const handleLoadMore = useCallback(() => {
+    if (loading || refreshing || loadingMoreRef.current || !hasMore) return;
+    fetchNotifications(page + 1);
+  }, [loading, refreshing, hasMore, page, fetchNotifications]);
 
   useFocusEffect(
     useCallback(() => {
-      fetchNotifications();
+      fetchNotifications(0);
       if (fetchUnreadCount) fetchUnreadCount();
     }, [fetchNotifications, fetchUnreadCount])
   );
@@ -307,9 +329,23 @@ const NotificationsScreen = ({ navigation }) => {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => fetchNotifications(true)}
+              onRefresh={() => fetchNotifications(0, true)}
               tintColor={COLORS.primary}
             />
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.3}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.footerText}>Đang tải thêm thông báo...</Text>
+              </View>
+            ) : !hasMore && notifications?.length > 0 ? (
+              <View style={styles.footerEnd}>
+                <Text style={styles.footerEndText}>Đã hiển thị tất cả thông báo</Text>
+              </View>
+            ) : null
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
@@ -433,6 +469,12 @@ const styles = StyleSheet.create({
   emptyBox: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 40 },
   emptyTitle: { color: COLORS.text, fontSize: SIZES.large, fontWeight: 'bold', marginTop: 16, marginBottom: 8 },
   emptySubtitle: { color: COLORS.textMuted, fontSize: SIZES.font, textAlign: 'center', lineHeight: 22 },
+
+  // Footer
+  footerLoader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16, gap: 8 },
+  footerText: { color: COLORS.textMuted, fontSize: 13, fontWeight: '500' },
+  footerEnd: { alignItems: 'center', paddingVertical: 16 },
+  footerEndText: { color: '#94A3B8', fontSize: 12, fontWeight: '500' },
 
   // Detail Modal
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'center', alignItems: 'center', padding: 20 },

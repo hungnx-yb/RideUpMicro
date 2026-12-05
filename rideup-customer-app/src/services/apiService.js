@@ -155,8 +155,8 @@ export const apiService = {
   },
 
   // Notification Service
-  getMyNotifications: async () => {
-    return await apiClient.get('/api/notification/notifications/my');
+  getMyNotifications: async (params = {}) => {
+    return await apiClient.get('/api/notification/notifications/my', { params });
   },
   getUnreadNotificationCount: async () => {
     return await apiClient.get('/api/notification/notifications/unread-count');
@@ -167,7 +167,7 @@ export const apiService = {
   markAllNotificationsRead: async () => {
     return await apiClient.post('/api/notification/notifications/read-all');
   },
-  
+
   // Customer Chat Service
   createConversationByBookingId: async (bookingId) => {
     return await apiClient.post(`/api/chat/conversations/booking/${bookingId}`);

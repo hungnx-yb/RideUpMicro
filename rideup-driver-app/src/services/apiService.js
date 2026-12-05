@@ -258,8 +258,8 @@ export const apiService = {
   },
 
   // Notification Service
-  getMyNotifications: async () => {
-    return await apiClient.get('/api/notification/notifications/my');
+  getMyNotifications: async (params = {}) => {
+    return await apiClient.get('/api/notification/notifications/my', { params });
   },
   getUnreadNotificationCount: async () => {
     return await apiClient.get('/api/notification/notifications/unread-count');

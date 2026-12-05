@@ -28,14 +28,27 @@ export const NotificationProvider = ({ children }) => {
     }
   }, [ensureSocketConnected]);
 
-  const fetchNotifications = useCallback(async () => {
+  const fetchNotifications = useCallback(async (page = 0, size = 20) => {
     try {
       await ensureSocketConnected();
-      const res = await apiService.getMyNotifications();
+      const res = await apiService.getMyNotifications({ page, size });
       const data = res?.data?.result ?? res?.data ?? [];
-      setNotifications(Array.isArray(data) ? data : []);
+      const items = Array.isArray(data) ? data : [];
+      if (page === 0) {
+        setNotifications(items);
+      } else {
+        setNotifications((prev) => {
+          const seen = new Set(prev.map((n) => n.id));
+          return [...prev, ...items.filter((n) => !n.id || !seen.has(n.id))];
+        });
+      }
+      return {
+        items,
+        hasNext: typeof res?.data?.hasNext === 'boolean' ? res.data.hasNext : items.length >= size,
+      };
     } catch (error) {
       console.log('Error fetching notifications:', error);
+      return { items: [], hasNext: false };
     }
   }, [ensureSocketConnected]);
 

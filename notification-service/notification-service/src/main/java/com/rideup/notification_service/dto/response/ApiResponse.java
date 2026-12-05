@@ -14,6 +14,9 @@ public class ApiResponse<T> {
     @Builder.Default
     int code = 1000;
     Long count;
+    Boolean hasNext;
+    Integer page;
+    Integer size;
     String message;
     T result;
 }
