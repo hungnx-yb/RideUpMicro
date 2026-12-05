@@ -20,8 +20,8 @@ import {
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { useStripe } from '@stripe/stripe-react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 // [MAP_DISABLED] import MapView, { Marker } from 'react-native-maps';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -545,6 +545,15 @@ export default function SearchRideScreen({ navigation, route }) {
       return;
     }
 
+    if (!requestPassengerName.trim() || !requestPassengerPhone.trim()) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên và số điện thoại người đi.');
+      return;
+    }
+    if (!/^0\d{9}$/.test(requestPassengerPhone.replace(/\s/g, ''))) {
+      Alert.alert('Số điện thoại không hợp lệ', 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0.');
+      return;
+    }
+
     const minTime = new Date(Date.now() + 30 * 60 * 1000);
     if (requestDepartureDate < minTime) {
       Alert.alert(
@@ -568,8 +577,8 @@ export default function SearchRideScreen({ navigation, route }) {
         endAddressText: requestEndAddress.trim(),
         departureTime: localISOTime,
         seatTotal: requestSeatCount,
-        passengerName: requestPassengerName.trim() || undefined,
-        passengerPhone: requestPassengerPhone.trim() || undefined,
+        passengerName: requestPassengerName.trim(),
+        passengerPhone: requestPassengerPhone.replace(/\s/g, ''),
         note: requestNote.trim(),
       };
 
@@ -582,7 +591,7 @@ export default function SearchRideScreen({ navigation, route }) {
       }
     } catch (error) {
       console.log('createTripRequest error:', error?.response?.data || error);
-      Alert.alert('Lỗi', error?.response?.data?.message || 'Có lỗi xảy ra khi phát tín hiệu tìm xe.');
+      Alert.alert('Lỗi', error?.response?.data?.message || 'Có lỗi xảy ra khi đăng yêu cầu tìm xe.');
     } finally {
       setIsCreatingRequest(false);
     }
@@ -701,6 +710,7 @@ export default function SearchRideScreen({ navigation, route }) {
         const fallbackTrip = {
           id: prefillInvitation.tripId,
           driverName: prefillInvitation.driverName || 'Tài xế',
+          avatarUrl: prefillInvitation.driverAvatar,
           stops: [
             ...(tripRequest.startWardId ? [{ stopType: 'PICKUP', wardId: tripRequest.startWardId, addressText: tripRequest.startAddressText || 'Điểm đón' }] : []),
             ...(tripRequest.endWardId ? [{ stopType: 'DROPOFF', wardId: tripRequest.endWardId, addressText: tripRequest.endAddressText || 'Điểm trả' }] : []),
@@ -797,10 +807,6 @@ export default function SearchRideScreen({ navigation, route }) {
   const fetchTrips = async (targetPage = 0, autoCollapse = true, overrideFilters = null) => {
     const f = overrideFilters ?? { startProvinceId, startWardId, endProvinceId, endWardId, startDate, endDate };
     setLoading(true);
-    if (autoCollapse) {
-      // Chỉ thu gọn khi bấm nút Tìm kiếm
-      setIsFilterExpanded(false);
-    }
     try {
       const formatLocalDate = (d) => {
         if (!d) return undefined;
@@ -1005,7 +1011,9 @@ export default function SearchRideScreen({ navigation, route }) {
       }
     } catch (error) {
       const errData = error?.response?.data;
-      const errMsg = errData?.message || error?.message || 'Không thể tạo booking. Vui lòng thử lại.';
+      const errMsg = error?.code === 'ECONNABORTED'
+        ? 'Máy chủ phản hồi quá lâu. Vui lòng kiểm tra lại mục Chuyến của tôi trước khi đặt lại.'
+        : (errData?.message || error?.message || 'Không thể tạo booking. Vui lòng thử lại.');
       Alert.alert('Lỗi đặt chỗ', errMsg);
     } finally {
       setIsBooking(false);
@@ -1086,7 +1094,9 @@ export default function SearchRideScreen({ navigation, route }) {
       console.error('Stripe direct pay error:', error);
       console.error('Stripe error response data:', JSON.stringify(error?.response?.data));
       const errData = error?.response?.data;
-      const errMsg = errData?.message || error?.message || 'Không thể hoàn tất thanh toán. Vui lòng thử lại.';
+      const errMsg = error?.code === 'ECONNABORTED'
+        ? 'Máy chủ phản hồi quá lâu. Vui lòng kiểm tra lại mục Chuyến của tôi trước khi thanh toán lại.'
+        : (errData?.message || error?.message || 'Không thể hoàn tất thanh toán. Vui lòng thử lại.');
       Alert.alert('Lỗi thanh toán', errMsg);
     } finally {
       setIsStripePaying(false);
@@ -1139,6 +1149,13 @@ export default function SearchRideScreen({ navigation, route }) {
         {/* === HEADER: TÀI XẾ === */}
         <View style={styles.cardHeader}>
           <View style={styles.driverRow}>
+            <View style={[styles.modalDriverAvatar, { overflow: 'hidden', marginRight: 10 }]}>
+              {item.avatarUrl ? (
+                <Image source={{ uri: resolveImageUrl(item.avatarUrl) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              ) : (
+                <Text style={styles.modalDriverAvatarText}>{(item.driverName || 'T').charAt(0).toUpperCase()}</Text>
+              )}
+            </View>
             <View style={styles.driverInfo}>
               <Text style={styles.driverName} numberOfLines={1}>{item.driverName || 'Tài xế RideUp'}</Text>
               {renderStars(item.driverRating, 12)}
@@ -1205,7 +1222,7 @@ export default function SearchRideScreen({ navigation, route }) {
           <View style={[styles.seatPill, { backgroundColor: seatColor + '15' }]}>
             <Ionicons name="people" size={14} color={seatColor} />
             <Text style={[styles.seatPillText, { color: seatColor }]}>
-              {seats === 0 ? 'Hết chỗ' : `Còn ${seats} chỗ`}
+              {seats === 0 ? 'Hết chỗ' : `${seats}/${item.seatTotal ?? seats} chỗ trống`}
             </Text>
           </View>
         </View>
@@ -1235,27 +1252,28 @@ export default function SearchRideScreen({ navigation, route }) {
           <View style={{ marginHorizontal: -16 }}>
             {/* Search Filter Card */}
             <View style={styles.filterCard}>
+              
               {isFilterExpanded && (
                 <View style={styles.filterBody}>
                   {/* Row 1: Điểm đi */}
                   <View style={styles.filterRow}>
                     <View style={styles.filterCol}>
-                      <Text style={styles.filterLabel}>TỈNH/THÀNH ĐI</Text>
+                      <Text style={styles.filterLabel}>ĐIỂM ĐÓN</Text>
                       <DropdownSelect
                         label="Chọn Tỉnh/thành đi"
-                        placeholder="Chọn Tỉnh/thành đi"
+                        placeholder="Tỉnh/thành đi"
                         value={startProvinceId}
                         options={provinces}
                         onSelect={setStartProvinceId}
                       />
                     </View>
                     <View style={styles.filterCol}>
-                      <Text style={styles.filterLabel}>PHƯỜNG/XÃ ĐI</Text>
+                      <Text style={styles.filterLabel}></Text>
                       {loadingStartWards
                         ? <ActivityIndicator size="small" color={COLORS.primary} style={{ height: 44, alignSelf: 'center' }} />
                         : <DropdownSelect
                           label="Chọn Phường/Xã đi"
-                          placeholder="Chọn phường/xã đi"
+                          placeholder="Phường/Xã đi"
                           value={startWardId}
                           options={startWards}
                           onSelect={setStartWardId}
@@ -1268,22 +1286,22 @@ export default function SearchRideScreen({ navigation, route }) {
                   {/* Row 2: Điểm đến */}
                   <View style={styles.filterRow}>
                     <View style={styles.filterCol}>
-                      <Text style={styles.filterLabel}>TỈNH/THÀNH ĐẾN</Text>
+                      <Text style={styles.filterLabel}>ĐIỂM ĐẾN</Text>
                       <DropdownSelect
                         label="Chọn Tỉnh/Thành đến"
-                        placeholder="Chọn Tỉnh/Thành đến"
+                        placeholder="Tỉnh/Thành đến"
                         value={endProvinceId}
                         options={provinces}
                         onSelect={setEndProvinceId}
                       />
                     </View>
                     <View style={styles.filterCol}>
-                      <Text style={styles.filterLabel}>PHƯỜNG/XÃ ĐẾN</Text>
+                      <Text style={styles.filterLabel}></Text>
                       {loadingEndWards
                         ? <ActivityIndicator size="small" color={COLORS.primary} style={{ height: 44, alignSelf: 'center' }} />
                         : <DropdownSelect
                           label="Chọn Phường/Xã đến"
-                          placeholder="Chọn phường/xã đến"
+                          placeholder="Phường/Xã đến"
                           value={endWardId}
                           options={endWards}
                           onSelect={setEndWardId}
@@ -1296,7 +1314,7 @@ export default function SearchRideScreen({ navigation, route }) {
                   {/* Row 3: Khoảng ngày đi + Nút tìm */}
                   <View style={styles.filterRow}>
                     <View style={[styles.filterCol, { flex: 1.6 }]}>
-                      <Text style={styles.filterLabel}>KHOẢNG NGÀY ĐI</Text>
+                      <Text style={styles.filterLabel}>NGÀY ĐI</Text>
                       <TouchableOpacity style={styles.dateBox} onPress={() => setShowDatePicker(true)}>
                         <Text style={(startDate || endDate) ? styles.dateValue : styles.datePlaceholder} numberOfLines={1}>
                           {startDate && endDate
@@ -1325,11 +1343,23 @@ export default function SearchRideScreen({ navigation, route }) {
                       />
                     </View>
                     <View style={[styles.filterCol, { justifyContent: 'flex-end' }]}>
-                      <TouchableOpacity style={styles.searchBtn} onPress={() => fetchTrips(0, true)}>
+                      <TouchableOpacity style={styles.searchBtn} onPress={() => fetchTrips(0, false)}>
                         <Ionicons name="search" size={15} color="#FFFFFF" style={{ marginRight: 5 }} />
                         <Text style={styles.searchBtnText}>Tìm chuyến</Text>
                       </TouchableOpacity>
                     </View>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+                    <Text style={{ color: COLORS.textMuted, fontSize: 12, flex: 1, marginRight: 8 }}>
+                      Không thấy chuyến phù hợp?
+                    </Text>
+                    <TouchableOpacity
+                      style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(14, 165, 233, 0.1)', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20 }}
+                      onPress={handleOpenRequestModal}
+                    >
+                      <Ionicons name="radio-outline" size={15} color={COLORS.primary} style={{ marginRight: 6 }} />
+                      <Text style={{ color: COLORS.primary, fontWeight: 'bold', fontSize: 13 }}>Đăng yêu cầu</Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
               )}
@@ -1343,14 +1373,14 @@ export default function SearchRideScreen({ navigation, route }) {
             <Ionicons name="car-sport-outline" size={60} color={COLORS.border} style={{ marginBottom: 12 }} />
             <Text style={styles.emptyText}>Chưa có chuyến xe nào đang mở.</Text>
             <Text style={{ textAlign: 'center', color: COLORS.textMuted, fontSize: 13, marginTop: 8, marginBottom: 24, lineHeight: 20 }}>
-              Bạn có muốn phát tín hiệu đến các tài xế quanh đây để họ chủ động liên hệ không?
+              Đăng yêu cầu chuyến đi để các tài xế phù hợp chủ động liên hệ và báo giá cho bạn.
             </Text>
             <TouchableOpacity 
               style={{ backgroundColor: COLORS.primary, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 30, flexDirection: 'row', alignItems: 'center', shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 }}
               onPress={handleOpenRequestModal}
             >
               <Ionicons name="radio-outline" size={20} color={COLORS.surface} style={{ marginRight: 8 }} />
-              <Text style={{ color: COLORS.surface, fontWeight: 'bold', fontSize: 15 }}>Phát Tín Hiệu Tìm Xe</Text>
+              <Text style={{ color: COLORS.surface, fontWeight: 'bold', fontSize: 15 }}>Đăng Yêu Cầu Tìm Xe</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -1382,20 +1412,6 @@ export default function SearchRideScreen({ navigation, route }) {
                   </TouchableOpacity>
                 </View>
               )}
-              <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-                <Text style={{ color: COLORS.textMuted, fontSize: 13, marginBottom: 10 }}>
-                  Không tìm thấy chuyến xe phù hợp với lịch trình?
-                </Text>
-                <TouchableOpacity 
-                  style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(14, 165, 233, 0.1)', paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20 }}
-                  onPress={handleOpenRequestModal}
-                >
-                  <Ionicons name="radio-outline" size={16} color={COLORS.primary} style={{ marginRight: 6 }} />
-                  <Text style={{ color: COLORS.primary, fontWeight: 'bold', fontSize: 13 }}>
-                    Phát tín hiệu để tài xế báo giá
-                  </Text>
-                </TouchableOpacity>
-              </View>
             </View>
           ) : null
         }
@@ -1443,7 +1459,7 @@ export default function SearchRideScreen({ navigation, route }) {
                   <View style={styles.modalSeatBadge}>
                     <Ionicons name="people" size={12} color={COLORS.green} />
                     <Text style={styles.modalSeatBadgeText}>
-                      Còn {selectedTrip?.seatAvailable ?? selectedTrip?.seatTotal ?? 0} chỗ
+                      {selectedTrip?.seatAvailable ?? selectedTrip?.seatTotal ?? 0}/{selectedTrip?.seatTotal ?? selectedTrip?.seatAvailable ?? 0} chỗ trống
                     </Text>
                   </View>
                 </View>
@@ -1464,26 +1480,18 @@ export default function SearchRideScreen({ navigation, route }) {
                       <Text style={styles.modalDriverName} numberOfLines={1}>
                         {selectedTrip?.driverName }
                       </Text>
-                      {selectedTrip?.driverPhone && (
-                        <View style={styles.modalPhoneBadge}>
-                          <Ionicons name="call" size={11} color="#0284c7" />
-                          <Text style={styles.modalPhoneText}>{selectedTrip.driverPhone}</Text>
-                        </View>
-                      )}
+                  
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                      <Text style={{ fontSize: 12, color: COLORS.textMuted, marginRight: 4 }}>Đánh giá:</Text>
                       {renderStars(selectedTrip?.driverRating, 14)}
-                      {(selectedTrip?.vehicleBrand || selectedTrip?.vehicleModel) && (
-                        <Text style={styles.modalVehicleText} numberOfLines={1}>
-                          🚗 {selectedTrip.vehicleBrand} {selectedTrip.vehicleModel}
-                        </Text>
-                      )}
-                      {selectedTrip?.plateNumber && (
-                        <View style={styles.modalPlateBadge}>
-                          <Text style={styles.modalPlateText}>{selectedTrip.plateNumber}</Text>
-                        </View>
-                      )}
                     </View>
+                    {(selectedTrip?.vehicleBrand || selectedTrip?.vehicleModel) && (
+                      <Text style={[styles.modalVehicleText, { marginTop: 4 }]} numberOfLines={1}>
+                        <Text style={{ fontSize: 12, color: COLORS.textMuted }}>Loại xe: </Text>
+                        {selectedTrip.vehicleBrand} {selectedTrip.vehicleModel}
+                      </Text>
+                    )}
                   </View>
                 </View>
 
@@ -1542,11 +1550,11 @@ export default function SearchRideScreen({ navigation, route }) {
                 <Text style={styles.selectionLabel}>Số lượng ghế:</Text>
                 <View style={styles.counterBox}>
                   <TouchableOpacity onPress={() => setSeatCount(Math.max(1, seatCount - 1))} style={styles.counterBtn}>
-                    <Text style={styles.counterText}>-</Text>
+                    <Ionicons name="remove" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
                   <Text style={styles.counterValue}>{seatCount}</Text>
                   <TouchableOpacity onPress={() => setSeatCount(Math.min(selectedTrip?.seatAvailable || 1, seatCount + 1))} style={styles.counterBtn}>
-                    <Text style={styles.counterText}>+</Text>
+                    <Ionicons name="add" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1573,8 +1581,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     <Ionicons name="cash-outline" size={22} color="#10B981" />
                   </View>
                   <View style={styles.paymentRadioContent}>
-                    <Text style={styles.paymentRadioTitle}>Tiền mặt trực tiếp</Text>
-                    <Text style={styles.paymentRadioSub}>Thanh toán cho tài xế sau khi chuyến đi hoàn tất</Text>
+                    <Text style={[styles.paymentRadioTitle, { marginBottom: 0 }]}>Tiền mặt</Text>
                   </View>
                   <View style={[styles.paymentRadioCircle, paymentMethod === 'CASH' && styles.paymentRadioCircleActive]}>
                     {paymentMethod === 'CASH' && <View style={styles.paymentRadioDot} />}
@@ -1609,23 +1616,15 @@ export default function SearchRideScreen({ navigation, route }) {
                   </View>
                   <View style={styles.paymentRadioContent}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      <Text style={[styles.paymentRadioTitle, !isStripeAllowed && { color: COLORS.textMuted }]}>
-                        Thẻ ATM / Visa / Mastercard
+                      <Text style={[styles.paymentRadioTitle, isStripeAllowed && { marginBottom: 0 }, !isStripeAllowed && { color: COLORS.textMuted }]}>
+                        Thẻ
                       </Text>
-                      <View style={styles.escrowBadge}>
-                        <Text style={styles.escrowBadgeText}>🛡️ Stripe Escrow</Text>
-                      </View>
                     </View>
-                    <Text style={styles.paymentRadioSub}>
-                      {isStripeAllowed 
-                        ? 'Hệ thống giữ tiền an toàn, hoàn tiền 100% nếu tài xế hủy'
-                        : (stripeDisabledReason || 'Tài xế chưa kích hoạt Stripe. Vui lòng thanh toán tiền mặt.')}
-                    </Text>
-                    <View style={styles.paymentBadgesRow}>
-                      <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>VISA</Text></View>
-                      <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>MC</Text></View>
-                      <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>NAPAS</Text></View>
-                    </View>
+                    {!isStripeAllowed && (
+                      <Text style={styles.paymentRadioSub}>
+                        {stripeDisabledReason || 'Tài xế chưa kích hoạt Stripe. Vui lòng thanh toán tiền mặt.'}
+                      </Text>
+                    )}
                   </View>
                   <View style={[
                     styles.paymentRadioCircle, 
@@ -1672,7 +1671,7 @@ export default function SearchRideScreen({ navigation, route }) {
                 <Text style={styles.noteLabel}>Ghi chú cho tài xế</Text>
                 <TextInput
                   style={styles.noteInput}
-                  placeholder="VD: Đi được từ 7h, gọi trước 10 phút..."
+                  placeholder=""
                   placeholderTextColor={COLORS.textMuted}
                   value={bookingNote}
                   onChangeText={setBookingNote}
@@ -1803,7 +1802,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
             <View style={{ width: '100%', alignItems: 'center' }}>
               <Text style={{ fontSize: 14, color: '#64748B', textAlign: 'center', marginBottom: 24, lineHeight: 22 }}>
-                Yêu cầu đặt chỗ của bạn đã được gửi. Bạn sẽ thanh toán bằng tiền mặt trực tiếp cho tài xế.
+                Yêu cầu đặt chỗ của bạn đã được gửi. Vui lòng chờ tài xế xác nhận.
               </Text>
               <TouchableOpacity
                 style={{ backgroundColor: '#10b981', width: '100%', paddingVertical: 16, borderRadius: 16, alignItems: 'center', shadowColor: '#10b981', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 8 }}
@@ -1874,8 +1873,7 @@ export default function SearchRideScreen({ navigation, route }) {
                   <Ionicons name="radio" size={24} color={COLORS.primary} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={styles.reqModalTitle}>Phát Tín Hiệu Tìm Xe</Text>
-                  <Text style={styles.reqModalSub}>Dữ liệu lấy từ tìm kiếm, phát sóng đến các tài xế</Text>
+                  <Text style={styles.reqModalTitle}>Đăng Yêu Cầu Tìm Xe</Text>
                 </View>
                 <TouchableOpacity onPress={() => setIsRequestModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                   <Ionicons name="close" size={24} color={COLORS.textMuted} />
@@ -1885,16 +1883,13 @@ export default function SearchRideScreen({ navigation, route }) {
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
                 {/* Lộ trình tóm tắt lấy từ tìm kiếm */}
                 <View style={styles.reqRouteCard}>
-                  <View style={styles.reqRouteHeader}>
-                    <Ionicons name="navigate-circle" size={16} color={COLORS.primary} />
-                    <Text style={styles.reqRouteHeaderText}>TUYẾN ĐƯỜNG</Text>
-                  </View>
+
                   
                   {/* Điểm đón */}
                   <View style={styles.reqInputRow}>
                     <View style={styles.reqBadgeRow}>
                       <Ionicons name="location" size={16} color={COLORS.primary} />
-                      <Text style={styles.reqBadgeLabel}>Điểm đón:</Text>
+                      <Text style={styles.reqBadgeLabel}>Điểm đón</Text>
                     </View>
                     <View style={[styles.filterRow, { marginBottom: 8 }]}>
                       <View style={styles.filterCol}>
@@ -1923,7 +1918,7 @@ export default function SearchRideScreen({ navigation, route }) {
                       style={styles.reqTextInput}
                       value={requestStartAddress}
                       onChangeText={setRequestStartAddress}
-                      placeholder="Số nhà, tên ngõ/đường đón (bắt buộc)..."
+                      placeholder="Số nhà, tên ngõ/đường đón ..."
                       placeholderTextColor={COLORS.textMuted}
                     />
                   </View>
@@ -1932,7 +1927,7 @@ export default function SearchRideScreen({ navigation, route }) {
                   <View style={[styles.reqInputRow, { marginTop: 12 }]}>
                     <View style={styles.reqBadgeRow}>
                       <Ionicons name="flag" size={16} color="#F59E0B" />
-                      <Text style={styles.reqBadgeLabel}>Điểm đến:</Text>
+                      <Text style={styles.reqBadgeLabel}>Điểm đến</Text>
                     </View>
                     <View style={[styles.filterRow, { marginBottom: 8 }]}>
                       <View style={styles.filterCol}>
@@ -1961,7 +1956,7 @@ export default function SearchRideScreen({ navigation, route }) {
                       style={styles.reqTextInput}
                       value={requestEndAddress}
                       onChangeText={setRequestEndAddress}
-                      placeholder="Số nhà, tên ngõ/đường đến (bắt buộc)..."
+                      placeholder="Số nhà, tên ngõ/đường đến..."
                       placeholderTextColor={COLORS.textMuted}
                     />
                   </View>
@@ -1970,10 +1965,7 @@ export default function SearchRideScreen({ navigation, route }) {
                 {/* Thời gian khởi hành (Chọn riêng cả Ngày và Giờ) */}
                 <View style={styles.reqSectionBox}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <Text style={styles.reqSectionTitle}>THỜI GIAN KHỞI HÀNH</Text>
-                    <Text style={{ fontSize: 11, color: COLORS.primary, fontWeight: '700' }}>
-                      {requestDepartureDate.toLocaleDateString('vi-VN')} • {requestDepartureDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
+                    <Text style={styles.reqSectionTitle}>Thời gian khởi hành</Text>
                   </View>
 
                   <View style={styles.reqDateTimeRow}>
@@ -1990,7 +1982,7 @@ export default function SearchRideScreen({ navigation, route }) {
                         <Ionicons name="calendar" size={18} color={COLORS.primary} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.reqDateTimeLabel}>NGÀY ĐI</Text>
+                        <Text style={styles.reqDateTimeLabel}>Ngày đi</Text>
                         <Text style={styles.reqDateTimeValue}>
                           {requestDepartureDate.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                         </Text>
@@ -2011,7 +2003,7 @@ export default function SearchRideScreen({ navigation, route }) {
                         <Ionicons name="time" size={18} color="#D97706" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.reqDateTimeLabel}>GIỜ XUẤT PHÁT</Text>
+                        <Text style={styles.reqDateTimeLabel}>Giờ khởi hành</Text>
                         <Text style={styles.reqDateTimeValue}>
                           {requestDepartureDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                         </Text>
@@ -2020,57 +2012,28 @@ export default function SearchRideScreen({ navigation, route }) {
                     </TouchableOpacity>
                   </View>
 
-                  {/* Các mốc giờ gợi ý nhanh */}
-                  <View style={styles.reqTimePresetsRow}>
-                    <Text style={styles.reqPresetLabel}>Giờ phổ biến:</Text>
-                    {[
-                      { label: '07:00', h: 7, m: 0 },
-                      { label: '09:00', h: 9, m: 0 },
-                      { label: '11:30', h: 11, m: 30 },
-                      { label: '14:00', h: 14, m: 0 },
-                      { label: '17:30', h: 17, m: 30 },
-                      { label: '20:00', h: 20, m: 0 },
-                    ].map((slot, idx) => {
-                      const isMatch = requestDepartureDate.getHours() === slot.h && requestDepartureDate.getMinutes() === slot.m;
-                      return (
-                        <TouchableOpacity
-                          key={idx}
-                          style={[styles.reqPresetChip, isMatch && styles.reqPresetChipActive]}
-                          onPress={() => {
-                            const d = new Date(requestDepartureDate);
-                            d.setHours(slot.h, slot.m, 0, 0);
-                            setRequestDepartureDate(d);
-                          }}
-                        >
-                          <Text style={[styles.reqPresetChipText, isMatch && styles.reqPresetChipTextActive]}>
-                            {slot.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
+                  
                 </View>
 
                 {/* Số lượng ghế */}
                 <View style={[styles.reqSectionBox, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-                  <View>
-                    <Text style={styles.reqSectionTitle}>SỐ GHẾ CẦN TÌM</Text>
-                    <Text style={{ fontSize: 12, color: COLORS.textMuted }}>Số chỗ cần giữ trên xe</Text>
+                  <View style={{ justifyContent: 'center' }}>
+                    <Text style={[styles.reqSectionTitle, { marginBottom: 0 }]}>Số lượng ghế</Text>
                   </View>
                   <View style={styles.counterBox}>
                     <TouchableOpacity onPress={() => setRequestSeatCount(Math.max(1, requestSeatCount - 1))} style={styles.counterBtn}>
-                      <Text style={styles.counterText}>-</Text>
+                      <Ionicons name="remove" size={18} color={COLORS.primary} />
                     </TouchableOpacity>
                     <Text style={styles.counterValue}>{requestSeatCount}</Text>
                     <TouchableOpacity onPress={() => setRequestSeatCount(Math.min(10, requestSeatCount + 1))} style={styles.counterBtn}>
-                      <Text style={styles.counterText}>+</Text>
+                      <Ionicons name="add" size={18} color={COLORS.primary} />
                     </TouchableOpacity>
                   </View>
                 </View>
 
                 {/* Thông tin người đi */}
                 <View style={styles.reqSectionBox}>
-                  <Text style={styles.reqSectionTitle}>THÔNG TIN NGƯỜI ĐI</Text>
+                  <Text style={styles.reqSectionTitle}>Thông tin người đi <Text style={{ color: COLORS.error }}>*</Text></Text>
                   <View style={{ flexDirection: 'row', gap: 10 }}>
                     <TextInput
                       style={[styles.reqNoteInput, { flex: 1, minHeight: 44, paddingVertical: 8 }]}
@@ -2084,18 +2047,19 @@ export default function SearchRideScreen({ navigation, route }) {
                       placeholder="Số điện thoại"
                       placeholderTextColor={COLORS.textMuted}
                       value={requestPassengerPhone}
-                      onChangeText={setRequestPassengerPhone}
-                      keyboardType="phone-pad"
+                      onChangeText={(t) => setRequestPassengerPhone(t.replace(/\D/g, '').slice(0, 10))}
+                      keyboardType="number-pad"
+                      maxLength={10}
                     />
                   </View>
                 </View>
 
                 {/* Ghi chú cho tài xế */}
                 <View style={styles.reqSectionBox}>
-                  <Text style={styles.reqSectionTitle}>GHI CHÚ GỬI TÀI XẾ (TÙY CHỌN)</Text>
+                  <Text style={styles.reqSectionTitle}>GHI CHÚ GỬI TÀI XẾ</Text>
                   <TextInput
                     style={styles.reqNoteInput}
-                    placeholder="VD: Cần xe đón đúng giờ, có 1 vali lớn, xe không mùi..."
+                    placeholder=""
                     placeholderTextColor={COLORS.textMuted}
                     value={requestNote}
                     onChangeText={setRequestNote}
@@ -2111,13 +2075,16 @@ export default function SearchRideScreen({ navigation, route }) {
                 <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsRequestModalVisible(false)} disabled={isCreatingRequest}>
                   <Text style={styles.cancelText}>HỦY</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.confirmBtn} onPress={handleCreateTripRequest} disabled={isCreatingRequest}>
+                <TouchableOpacity
+                  style={[styles.confirmBtn, (!requestPassengerName.trim() || !requestPassengerPhone.trim()) && { opacity: 0.5 }]}
+                  onPress={handleCreateTripRequest}
+                  disabled={isCreatingRequest || !requestPassengerName.trim() || !requestPassengerPhone.trim()}
+                >
                   {isCreatingRequest ? (
                     <ActivityIndicator color={COLORS.surface} />
                   ) : (
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name="radio-outline" size={18} color={COLORS.surface} style={{ marginRight: 6 }} />
-                      <Text style={styles.confirmText}>PHÁT SÓNG TÌM XE</Text>
+                      <Text style={styles.confirmText}>ĐĂNG YÊU CẦU</Text>
                     </View>
                   )}
                 </TouchableOpacity>
@@ -2182,8 +2149,8 @@ export default function SearchRideScreen({ navigation, route }) {
                       <Text style={{ fontWeight: 'bold', color: COLORS.primary, fontSize: 16 }}>
                         {requestDepartureDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                       </Text>
-                      {' • '}
-                      {requestDepartureDate.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}
+                      {' ngày '}
+                      {requestDepartureDate.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </Text>
                     <View style={{ alignItems: 'center', marginVertical: 8 }}>
                       <DateTimePicker
@@ -2545,9 +2512,9 @@ const styles = StyleSheet.create({
   mapBtn: { width: 44, height: 44, borderRadius: 8, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
   selectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   selectionLabel: { color: COLORS.text, fontSize: SIZES.medium, fontWeight: '500' },
-  counterBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderRadius: 8 },
-  counterBtn: { paddingHorizontal: 16, paddingVertical: 8 },
-  counterText: { color: COLORS.primary, fontSize: SIZES.large, fontWeight: 'bold' },
+  counterBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderRadius: 20 },
+  counterBtn: { width: 32, height: 32, borderRadius: 16, margin: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(14, 165, 233, 0.1)' },
+  counterText: { color: COLORS.primary, fontSize: SIZES.large, fontWeight: '400' },
   counterValue: { color: COLORS.text, fontSize: SIZES.medium, fontWeight: 'bold', marginHorizontal: 8 },
   // Payment Radio Cards
   paymentRadioCard: {

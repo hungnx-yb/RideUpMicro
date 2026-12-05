@@ -32,6 +32,17 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     List<Booking> findByTripIdAndStatusIn(String tripId, List<BookingStatus> statuses);
 
+    @Query("""
+            SELECT DISTINCT b.tripId FROM Booking b
+            WHERE b.status IN :statuses
+              AND b.tripId IS NOT NULL
+              AND (LOWER(COALESCE(b.passengerName, '')) LIKE :like
+                   OR LOWER(COALESCE(b.passengerPhone, '')) LIKE :like)
+            """)
+    List<String> findTripIdsByCustomerKeyword(
+            @Param("statuses") List<BookingStatus> statuses,
+            @Param("like") String like);
+
     boolean existsByCustomerIdAndTripIdAndStatusIn(String customerId, String tripId, List<BookingStatus> activeStatuses);
 
     // ===== ADM-FEAT-02: Thống kê doanh thu =====
@@ -48,4 +59,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     long countByStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
             List<BookingStatus> statuses, LocalDateTime from, LocalDateTime to);
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.paymentStatus = com.rideUp.booking_service.enums.PaymentStatus.REFUNDED
+              AND COALESCE(b.cancelledAt, b.updatedAt) >= :from
+              AND COALESCE(b.cancelledAt, b.updatedAt) < :to
+            """)
+    List<Booking> findRefundedBetween(@Param("from") LocalDateTime from,
+                                      @Param("to") LocalDateTime to);
 }

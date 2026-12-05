@@ -4,7 +4,9 @@ import com.rideUp.booking_service.dto.response.TripCustomerResponse;
 import com.rideUp.booking_service.dto.response.UserResponse;
 import com.rideUp.booking_service.entity.Booking;
 import com.rideUp.booking_service.enums.BookingStatus;
+import com.rideUp.booking_service.dto.response.BookingReviewResponse;
 import com.rideUp.booking_service.feignClient.IdentityServiceClient;
+import com.rideUp.booking_service.feignClient.ReviewServiceClient;
 import com.rideUp.booking_service.repository.BookingRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class AdminTripCustomerService {
 
     BookingRepository bookingRepository;
     IdentityServiceClient identityServiceClient;
+    ReviewServiceClient reviewServiceClient;
 
     public List<TripCustomerResponse> getTripCustomers(String tripId) {
         List<Booking> bookings = bookingRepository.findByTripIdAndStatusIn(tripId, ACTIVE_STATUSES).stream()
@@ -48,14 +51,40 @@ public class AdminTripCustomerService {
         Map<String, UserResponse> users = loadUsers(bookings);
         return bookings.stream().map(booking -> {
             UserResponse user = users.get(booking.getCustomerId());
+            // Không lọc theo COMPLETED: khách có thể đánh giá khi vé chưa chuyển trạng thái
+            BookingReviewResponse review = loadReview(booking.getId());
             return TripCustomerResponse.builder()
                     .bookingId(booking.getId())
                     .customerName(firstNonBlank(booking.getPassengerName(), user != null ? user.getFullName() : null))
                     .customerPhone(firstNonBlank(booking.getPassengerPhone(), user != null ? user.getPhoneNumber() : null))
                     .customerEmail(user != null ? user.getEmail() : null)
                     .seatCount(booking.getSeatCount())
+                    .pickupAddressText(booking.getPickupAddressText())
+                    .dropoffAddressText(booking.getDropoffAddressText())
+                    .note(booking.getNote())
+                    .reviewRating(review != null ? review.getRating() : null)
+                    .reviewComment(review != null ? review.getComment() : null)
                     .build();
         }).toList();
+    }
+
+    /** Lấy đánh giá của vé; lỗi review-service thì bỏ qua để danh sách khách vẫn hiển thị */
+    private BookingReviewResponse loadReview(String bookingId) {
+        try {
+            var res = reviewServiceClient.getReviewByBookingId(bookingId);
+            return res != null ? res.getResult() : null;
+        } catch (Exception e) {
+            log.warn("Không lấy được đánh giá của booking {}: {}", bookingId, e.getMessage());
+            return null;
+        }
+    }
+
+    public List<String> searchTripIdsByCustomer(String keyword) {
+        if (isBlank(keyword)) {
+            return Collections.emptyList();
+        }
+        String like = "%" + keyword.trim().toLowerCase() + "%";
+        return bookingRepository.findTripIdsByCustomerKeyword(ACTIVE_STATUSES, like);
     }
 
     private Map<String, UserResponse> loadUsers(List<Booking> bookings) {

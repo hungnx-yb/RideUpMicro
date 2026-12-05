@@ -137,12 +137,16 @@ public class NotificationConsumer {
 		
 		String title = "Chuyến đi hoàn thành";
 		String message = "Chuyến đi của bạn đã hoàn thành. Vui lòng đánh giá chuyến đi.";
+		// Gắn tên tài xế để màn đánh giá mở từ thông báo hiển thị đúng tên ngay
+		TripResponse trip = event.getTripId() != null ? resolveTrip(event.getTripId()) : null;
+		String driverName = trip != null ? trip.getDriverName() : null;
 		notificationService.createNotification(
 				event.getCustomerId(),
 				title,
 				message,
 				NotificationType.BOOKING_COMPLETED,
-				buildMetadata("bookingId", event.getBookingId(), "tripId", event.getTripId(), "type", "BOOKING_COMPLETED")
+				buildMetadata("bookingId", event.getBookingId(), "tripId", event.getTripId(), "type", "BOOKING_COMPLETED",
+						"driverName", driverName)
 		);
 		ack.acknowledge();
 	}
@@ -160,8 +164,7 @@ public class NotificationConsumer {
 
 		String driverId = trip.getDriverId();
 		String title = "Có yêu cầu đặt xe mới";
-		String message = String.format("Bạn có một yêu cầu đặt xe mới (%s ghế, %s đ). Hệ thống sẽ tự động hủy sau 15 phút nếu bạn không nhận chuyến.",
-				event.getSeatCount(), event.getTotalAmount());
+		String message = String.format("Bạn có một yêu cầu đặt xe mới. Hệ thống sẽ tự động hủy sau 15 phút nếu bạn không nhận chuyến.");
 				
 		notificationService.createNotification(
 				driverId,
@@ -458,6 +461,47 @@ public class NotificationConsumer {
 			);
 		}
 		ack.acknowledge();
+	}
+
+	/**
+	 * Tự động nhắc nợ (identity-service): công nợ vừa chạm 80% hoặc 100% hạn mức.
+	 */
+	@RetryableTopic(exclude = {com.fasterxml.jackson.core.JsonProcessingException.class})
+	@KafkaListener(
+			topics = "${app.kafka.topics.driver-debt-reminder:driver.debt.reminder}",
+			groupId = "${spring.kafka.consumer.group-id}"
+	)
+	public void onDriverDebtReminder(String payload, Acknowledgment ack) throws Exception {
+		Map<String, String> event = objectMapper.readValue(payload, new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+		String driverUserId = event.get("driverUserId");
+		if (driverUserId != null && !driverUserId.isBlank()) {
+			boolean blocked = "BLOCKED".equals(event.get("level"));
+			String debt = formatVnd(event.get("systemDebt"));
+			String limit = formatVnd(event.get("creditLimit"));
+			String title = blocked ? "Tài khoản bị tạm khóa do công nợ" : "Công nợ sắp chạm hạn mức";
+			String message = blocked
+					? "Công nợ của bạn là " + debt + ", đã chạm hạn mức " + limit
+						+ ". Tài khoản tạm thời không thể nhận chuyến tiền mặt. Vui lòng vào mục Ví tài xế để thanh toán."
+					: "Công nợ hoa hồng của bạn là " + debt + ", sắp chạm hạn mức " + limit
+						+ ". Khi chạm hạn mức, tài khoản sẽ tạm khóa nhận chuyến tiền mặt. Vui lòng thanh toán sớm trong mục Ví tài xế.";
+			notificationService.createNotification(
+					driverUserId,
+					title,
+					message,
+					NotificationType.SYSTEM,
+					buildMetadata("type", "DEBT_REMINDER", "level", event.get("level"))
+			);
+		}
+		ack.acknowledge();
+	}
+
+	private static String formatVnd(String amount) {
+		try {
+			java.text.NumberFormat nf = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
+			return nf.format(new java.math.BigDecimal(amount).setScale(0, java.math.RoundingMode.HALF_UP)) + "đ";
+		} catch (Exception e) {
+			return amount + "đ";
+		}
 	}
 
 	private String buildMetadata(String... keyValues) {

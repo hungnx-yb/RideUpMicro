@@ -10,6 +10,7 @@ export const DATE_PRESETS = [
   { key: "7days", label: "7 ngày qua" },
   { key: "month", label: "Tháng này" },
   { key: "quarter", label: "Quý này" },
+  { key: "year", label: "Năm nay" },
   { key: "custom", label: "Tùy chọn" },
 ];
 
@@ -29,6 +30,8 @@ export function resolvePresetRange(preset) {
       const quarterStartMonth = Math.floor(today.getMonth() / 3) * 3;
       return { fromDate: toIsoDate(new Date(today.getFullYear(), quarterStartMonth, 1)), toDate: to };
     }
+    case "year":
+      return { fromDate: toIsoDate(new Date(today.getFullYear(), 0, 1)), toDate: to };
     case "month":
     default:
       return { fromDate: toIsoDate(new Date(today.getFullYear(), today.getMonth(), 1)), toDate: to };

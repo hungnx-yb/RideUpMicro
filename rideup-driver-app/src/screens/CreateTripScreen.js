@@ -411,13 +411,18 @@ export default function CreateTripScreen({ navigation }) {
 
   // ADM-FEAT-05: gợi ý khoảng giá vé hợp lệ theo khung giá cước Admin cấu hình
   const [fareRange, setFareRange] = useState(null);
+  const [fareLoading, setFareLoading] = useState(false);
   useEffect(() => {
     let cancelled = false;
     setFareRange(null);
     if (form.startProvinceId && form.endProvinceId && String(form.startProvinceId) !== String(form.endProvinceId)) {
+      setFareLoading(true);
       apiService.estimateFare(form.startProvinceId, form.endProvinceId)
         .then((res) => { if (!cancelled) setFareRange(res?.data?.result || null); })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { if (!cancelled) setFareLoading(false); });
+    } else {
+      setFareLoading(false);
     }
     return () => { cancelled = true; };
   }, [form.startProvinceId, form.endProvinceId]);
@@ -630,13 +635,13 @@ export default function CreateTripScreen({ navigation }) {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Ionicons name="map" size={18} color={COLORS.primary} />
-              <Text style={styles.cardTitle}>LỘ TRÌNH ĐI LẠI</Text>
+              <Text style={styles.cardTitle}>LỘ TRÌNH</Text>
             </View>
 
             {/* ĐIỂM ĐÓN */}
             <View style={{ marginBottom: 16 }}>
               <DropdownSelect
-                label="Tỉnh đi" placeholder="Chọn tỉnh xuất phát"
+                label="" placeholder="Chọn tỉnh xuất phát"
                 value={form.startProvinceId}
                 options={provinces}
                 onSelect={(val) => updateForm('startProvinceId', val)}
@@ -690,7 +695,7 @@ export default function CreateTripScreen({ navigation }) {
             {/* ĐIỂM TRẢ */}
             <View style={{ marginTop: 16 }}>
               <DropdownSelect
-                label="Tỉnh đến" placeholder="Chọn tỉnh kết thúc"
+                label="" placeholder="Chọn tỉnh kết thúc"
                 value={form.endProvinceId}
                 options={provinces}
                 onSelect={(val) => updateForm('endProvinceId', val)}
@@ -746,11 +751,10 @@ export default function CreateTripScreen({ navigation }) {
               <View style={styles.cardIconWrap}>
                 <Ionicons name="time" size={18} color={COLORS.primary} />
               </View>
-              <Text style={styles.cardTitle}>THỜI GIAN LỘ TRÌNH</Text>
+              <Text style={styles.cardTitle}>THỜI GIAN </Text>
             </View>
 
             {/* Date/Time pickers */}
-            <Text style={styles.sectionLabel}>Giờ khởi hành dự kiến</Text>
             <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
               <TouchableOpacity
                 style={[styles.datePickerBtn, showDatePicker && styles.datePickerBtnActive]}
@@ -763,7 +767,6 @@ export default function CreateTripScreen({ navigation }) {
                 style={[styles.datePickerBtn, showTimePicker && styles.datePickerBtnActive]}
                 onPress={() => { setShowTimePicker(v => !v); setShowDatePicker(false); }}
               >
-                <Ionicons name="time" size={20} color={COLORS.primary} />
                 <Text style={styles.datePickerText}>{form.departureTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</Text>
               </TouchableOpacity>
             </View>
@@ -773,6 +776,9 @@ export default function CreateTripScreen({ navigation }) {
                 <DateTimePicker
                   value={form.departureTime} mode="date"
                   display={Platform.OS === 'ios' ? 'inline' : 'calendar'}
+                  locale="vi-VN"
+                  positiveButton={{ label: 'Chọn' }}
+                  negativeButton={{ label: 'Hủy' }}
                   themeVariant="light"
                   minimumDate={new Date()} style={{ alignSelf: 'stretch' }}
                   onChange={(e, date) => {
@@ -791,6 +797,10 @@ export default function CreateTripScreen({ navigation }) {
                 <DateTimePicker
                   value={form.departureTime} mode="time"
                   display={Platform.OS === 'ios' ? 'spinner' : 'clock'}
+                  locale="vi-VN"
+                  is24Hour={true}
+                  positiveButton={{ label: 'Chọn' }}
+                  negativeButton={{ label: 'Hủy' }}
                   themeVariant="light"
                   style={{ alignSelf: 'center' }}
                   onChange={(e, time) => {
@@ -810,15 +820,12 @@ export default function CreateTripScreen({ navigation }) {
             <View style={{ marginTop: 12 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <Text style={[styles.sectionLabel, { marginBottom: 0 }]}>Thời gian di chuyển ước tính</Text>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>
-                  {form.estimatedDurationHours || '0'} giờ
-                </Text>
+     
               </View>
 
               {/* Stepper + Input */}
               <View style={styles.stepperRow}>
                 <TouchableOpacity style={styles.stepperBtn} onPress={() => adjustDuration(-0.5)} activeOpacity={0.7}>
-                  <Ionicons name="remove" size={18} color={COLORS.primary} />
                 </TouchableOpacity>
                 <View style={styles.seatValueBox}>
                   <TextInput
@@ -859,10 +866,10 @@ export default function CreateTripScreen({ navigation }) {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.arrivalPreviewLabel}>DỰ KIẾN ĐẾN NƠI</Text>
                   <Text style={styles.arrivalPreviewTime}>
-                    {estimatedArrivalTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} • {estimatedArrivalTime.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    {estimatedArrivalTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} {estimatedArrivalTime.toLocaleDateString('vi-VN', {  day: '2-digit', month: '2-digit', year: 'numeric' })}
                   </Text>
                   <Text style={styles.arrivalPreviewNote}>
-                    ⏱ Chuyến sẽ tự động hoàn thành sau 30 phút kể từ giờ đến nếu bạn chưa kết thúc.
+                    Chuyến sẽ tự động hoàn thành sau 30 phút kể từ giờ đến nếu bạn chưa kết thúc.
                   </Text>
                 </View>
               </View>
@@ -884,7 +891,6 @@ export default function CreateTripScreen({ navigation }) {
               <Text style={[styles.sectionLabel, { marginTop: 0 }]}>Số ghế nhận khách</Text>
               {vehicle?.seatCapacity ? (
                 <View style={styles.vehicleCapacityBadge}>
-                  <Ionicons name="car-sport" size={13} color={COLORS.primary} />
                   <Text style={styles.vehicleCapacityText}>Xe đăng ký: {vehicle.seatCapacity} chỗ</Text>
                 </View>
               ) : null}
@@ -912,31 +918,34 @@ export default function CreateTripScreen({ navigation }) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 32, paddingBottom: 10 }}>
-              {(() => {
-                const maxSeatChip = vehicle?.seatCapacity ? Number(vehicle.seatCapacity) : 7;
-                const chips = [1, 2, 3, 4, 7, 9, 16].filter(n => n <= maxSeatChip);
-                if (vehicle?.seatCapacity && !chips.includes(Number(vehicle.seatCapacity))) {
-                  chips.push(Number(vehicle.seatCapacity));
-                  chips.sort((a, b) => a - b);
-                }
-                return chips.map(String).map(seat => (
-                  <TouchableOpacity key={seat} style={[styles.chip, String(form.seatTotal) === String(seat) && styles.chipActive]} onPress={() => updateForm('seatTotal', seat)} activeOpacity={0.8}>
-                    <Text style={[styles.chipText, String(form.seatTotal) === String(seat) && styles.chipTextActive]}>{seat} ghế</Text>
-                  </TouchableOpacity>
-                ));
-              })()}
-            </ScrollView>
+            
 
             {/* === GIÁ VÉ === */}
             <Text style={styles.sectionLabel}>Giá vé mỗi ghế</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16, paddingBottom: 10 }}>
-              {PRICE_OPTIONS.map(price => (
-                <TouchableOpacity key={price} style={[styles.chip, form.priceVnd === price && styles.chipActive]} onPress={() => updateForm('priceVnd', price)} activeOpacity={0.8}>
-                  <Text style={[styles.chipText, form.priceVnd === price && styles.chipTextActive]}>{formatMoney(price)}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            {/* Khung giá sàn – trần theo tuyến (hiện ngay khi chọn xong tỉnh đi & đến) */}
+            {fareLoading ? (
+              <View style={styles.fareCard}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={[styles.fareCardHint, { marginLeft: 8 }]}>Đang tính khung giá cho tuyến...</Text>
+              </View>
+            ) : fareRange?.applicable ? (
+              <View style={[styles.fareCard, isPriceOutOfRange && styles.fareCardError]}>
+                <View style={styles.fareCol}>
+                  <Text style={styles.fareLabel}>Giá sàn</Text>
+                  <Text style={styles.fareValue}>{formatMoney(fareRange.minPrice)}</Text>
+                </View>
+                <View style={styles.fareDivider} />
+                <View style={styles.fareCol}>
+                  <Text style={styles.fareLabel}>Giá trần</Text>
+                  <Text style={styles.fareValue}>{formatMoney(fareRange.maxPrice)}</Text>
+                </View>
+                <View style={styles.fareDivider} />
+                <View style={styles.fareCol}>
+                  <Text style={styles.fareLabel}>Quãng đường</Text>
+                  <Text style={styles.fareValueSmall}>~{Number(fareRange.distanceKm).toLocaleString('vi-VN')} km</Text>
+                </View>
+              </View>
+            ) : null}
 
             <View style={styles.customInputRow}>
               <View style={styles.iconCurrencyWrap}>
@@ -947,18 +956,26 @@ export default function CreateTripScreen({ navigation }) {
                 keyboardType="numeric"
                 placeholder="Nhập giá tự chọn..."
                 placeholderTextColor={COLORS.textMuted}
-                value={form.priceVnd}
+                value={form.priceVnd ? String(form.priceVnd).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''}
                 color={COLORS.primary}
                 onChangeText={(t) => updateForm('priceVnd', t.replace(/[^0-9]/g, ''))}
+                // Luôn giữ con trỏ ở cuối (bên phải cùng) – gõ/xóa đều thao tác từ hàng đơn vị
+                selection={(() => {
+                  const len = form.priceVnd ? String(form.priceVnd).replace(/\B(?=(\d{3})+(?!\d))/g, '.').length : 0;
+                  return { start: len, end: len };
+                })()}
+                contextMenuHidden
               />
               <Text style={styles.currencyLabel}>VNĐ</Text>
             </View>
-            {fareRange?.applicable ? (
-              <Text style={{ marginTop: 8, fontSize: 12, fontWeight: '600', color: isPriceOutOfRange ? COLORS.error : COLORS.textMuted }}>
-                {isPriceOutOfRange ? 'Giá ngoài khung cho phép. ' : ''}
-                Tuyến ~{Number(fareRange.distanceKm).toLocaleString('vi-VN')} km: giá hợp lệ {formatMoney(fareRange.minPrice)} – {formatMoney(fareRange.maxPrice)}/ghế
-              </Text>
-            ) : null}
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, paddingBottom: 4 }}>
+              {PRICE_OPTIONS.map(price => (
+                <TouchableOpacity key={price} style={[styles.chip, form.priceVnd === price && styles.chipActive]} onPress={() => updateForm('priceVnd', price)} activeOpacity={0.8}>
+                  <Text style={[styles.chipText, form.priceVnd === price && styles.chipTextActive]}>{formatMoney(price)}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         </ScrollView>
       )}
@@ -1015,7 +1032,6 @@ export default function CreateTripScreen({ navigation }) {
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="car-sport" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
               <Text style={styles.successBtnText}>Xem chuyến xe</Text>
             </TouchableOpacity>
 
@@ -1027,6 +1043,14 @@ export default function CreateTripScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  fareCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(14, 165, 233, 0.08)', borderRadius: 12, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.25)', paddingVertical: 10, paddingHorizontal: 12, marginBottom: 12 },
+  fareCardError: { backgroundColor: 'rgba(239, 68, 68, 0.06)', borderColor: 'rgba(239, 68, 68, 0.35)' },
+  fareCardHint: { fontSize: 12.5, color: '#64748B' },
+  fareCol: { flex: 1, alignItems: 'center' },
+  fareDivider: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(100, 116, 139, 0.2)', marginHorizontal: 6 },
+  fareLabel: { fontSize: 11, color: '#64748B', fontWeight: '600', marginBottom: 2 },
+  fareValue: { fontSize: 14, color: '#0F172A', fontWeight: '800' },
+  fareValueSmall: { fontSize: 13, color: '#0F172A', fontWeight: '700' },
   container: { flex: 1, backgroundColor: COLORS.background },
   header: { padding: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.border, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
   headerAppTitle: { fontSize: 12, fontWeight: 'bold', color: COLORS.primary, letterSpacing: 1, marginBottom: 2 },
@@ -1073,7 +1097,7 @@ const styles = StyleSheet.create({
 
   customInputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.surface, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1, borderRadius: 8, paddingHorizontal: 10, height: 38, marginTop: 4, borderWidth: 1, borderColor: COLORS.border },
   iconCurrencyWrap: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(16, 185, 129, 0.1)', justifyContent: 'center', alignItems: 'center' },
-  customInput: { flex: 1, fontSize: 13, fontWeight: '600', marginLeft: 8 },
+  customInput: { flex: 1, fontSize: 13, fontWeight: '600', marginLeft: 8, marginRight: 6, textAlign: 'right' },
   currencyLabel: { color: COLORS.textMuted, fontSize: 12, fontWeight: '600' },
 
   // Bottom Footer

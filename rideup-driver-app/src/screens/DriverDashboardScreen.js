@@ -99,15 +99,15 @@ const buildDashboardStats = (statsRes, profitRes, driverRating) => {
     ? Math.max(0, Number(profit.netProfit) || 0)
     : Math.max(0, totalRevenue - totalCommission - totalOffset);
 
-return {
-  totalRevenue,
-  totalCommission,
-  totalOffset,
-  netProfit,
-  tripsCompleted: completed,
-  totalPassengers: passengers,
-  rating: Number(driverRating || 5.0).toFixed(1)
-};
+  return {
+    totalRevenue,
+    totalCommission,
+    totalOffset,
+    netProfit,
+    tripsCompleted: completed,
+    totalPassengers: passengers,
+    rating: Number(driverRating || 5.0).toFixed(1)
+  };
 };
 
 const DEBT_TX_META = {
