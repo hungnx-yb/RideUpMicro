@@ -111,6 +111,11 @@ export default function DriverProfileScreen({ navigation, route }) {
   });
 
   const [driver, setDriver] = useState(null);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user.avatarUrl, driver?.portraitImage]);
   const [vehicle, setVehicle] = useState(null);
   const [profileMetrics, setProfileMetrics] = useState({
     reviewCount: 0,
