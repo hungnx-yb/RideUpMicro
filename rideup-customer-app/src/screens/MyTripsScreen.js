@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   View, Text, StyleSheet, SafeAreaView,
   ActivityIndicator, FlatList, TouchableOpacity, RefreshControl, ScrollView,
-  TextInput, Modal, KeyboardAvoidingView, Platform, Alert, PanResponder,
+  TextInput, Modal, KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -381,9 +381,9 @@ const BookingCard = ({ item, trip, onPress, onChatPress }) => {
     }
     // Tiền mặt
     if (item.paymentStatus === 'PAID') {
-      return { label: 'Đã thanh toán', bg: '#ECFDF5', color: '#059669', border: '#A7F3D0' };
+      return { label: 'Tiền mặt • Đã thanh toán', icon: 'cash', bg: '#ECFDF5', color: '#059669', border: '#A7F3D0' };
     }
-    return { label: '', icon: 'cash-outline', bg: '#FEF3C7', color: '#D97706', border: '#FDE68A' };
+    return { label: 'Tiền mặt • Trả tài xế khi đi', icon: 'cash-outline', bg: '#FEF3C7', color: '#D97706', border: '#FDE68A' };
   };
   const payInfo = getPayInfo();
 
@@ -483,13 +483,12 @@ const BookingCard = ({ item, trip, onPress, onChatPress }) => {
 
       {/* ── PAYMENT & PRICE ROW ── */}
       <View style={styles.cardPaymentRow}>
-        {payInfo.label ? (
-          <View style={[styles.paymentBadge, { backgroundColor: payInfo.bg, borderColor: payInfo.border }]}>
-            <Text style={[styles.paymentBadgeText, { color: payInfo.color }]}>
-              {payInfo.label}
-            </Text>
-          </View>
-        ) : <View />}
+        <View style={[styles.paymentBadge, { backgroundColor: payInfo.bg, borderColor: payInfo.border }]}>
+          <Ionicons name={payInfo.icon} size={12} color={payInfo.color} style={{ marginRight: 4 }} />
+          <Text style={[styles.paymentBadgeText, { color: payInfo.color }]}>
+            {payInfo.label}
+          </Text>
+        </View>
         <View style={styles.priceContainer}>
           <Text style={styles.seatCountText}>{item.seatCount || 1} vé</Text>
           <Text style={styles.cardPriceAmount}>{formatMoney(item.totalAmount)}</Text>
@@ -550,18 +549,6 @@ const MyTripsScreen = ({ navigation, route }) => {
 
   // Filter states giống hệt màn Tìm kiếm
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
-  // Thanh kéo: kéo xuống để mở bộ lọc, kéo lên để thu gọn, chạm để đổi trạng thái
-  const filterHandlePan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 5,
-      onPanResponderRelease: (_, g) => {
-        if (g.dy > 15) setIsFilterExpanded(true);
-        else if (g.dy < -15) setIsFilterExpanded(false);
-        else if (Math.abs(g.dx) < 10) setIsFilterExpanded((v) => !v);
-      },
-    })
-  ).current;
   const [provinces, setProvinces] = useState([]);
   const [startProvinceId, setStartProvinceId] = useState('');
   const [startWards, setStartWards] = useState([]);
@@ -645,7 +632,7 @@ const MyTripsScreen = ({ navigation, route }) => {
   const handleCancelRequest = (requestId) => {
     Alert.alert(
       'Hủy yêu cầu tìm xe',
-      'Bạn có chắc chắn muốn hủy yêu cầu tìm xe này không?',
+      'Bạn có chắc chắn muốn hủy yêu cầu phát tín hiệu tìm xe này không?',
       [
         { text: 'Không', style: 'cancel' },
         {
@@ -1040,6 +1027,21 @@ const MyTripsScreen = ({ navigation, route }) => {
       {/* ── BỘ LỌC CHUYẾN ĐI (GIỐNG MÀN TÌM KIẾM) ── */}
       {mainTab === 'BOOKINGS' && (
         <View style={styles.filterCard}>
+          <TouchableOpacity
+            style={styles.cardHeader}
+            onPress={() => setIsFilterExpanded(!isFilterExpanded)}
+            activeOpacity={0.8}
+          >
+            <View>
+              <Text style={styles.brandText}>BỘ LỌC CHUYẾN ĐI</Text>
+              <Text style={styles.cardTitle}>Lọc điểm đón, điểm trả & ngày</Text>
+            </View>
+            <View style={styles.toggleBtn}>
+              <Text style={styles.toggleBtnText}>{isFilterExpanded ? 'Thu gọn' : 'Mở rộng'}</Text>
+              <Ionicons name={isFilterExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.primary} />
+            </View>
+          </TouchableOpacity>
+
           {isFilterExpanded && (
             <View style={styles.filterBody}>
               {/* Row 1: Điểm đón */}
@@ -1138,13 +1140,6 @@ const MyTripsScreen = ({ navigation, route }) => {
               </View>
             </View>
           )}
-          <View
-            {...filterHandlePan.panHandlers}
-            style={{ alignItems: 'center', paddingTop: isFilterExpanded ? 10 : 2, paddingBottom: 2 }}
-            hitSlop={{ top: 10, bottom: 10, left: 40, right: 40 }}
-          >
-            <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: '#CBD5E1' }} />
-          </View>
         </View>
       )}
 
@@ -1395,7 +1390,7 @@ const MyTripsScreen = ({ navigation, route }) => {
                       : activeTab
                       ? 'Không có chuyến nào trong trạng thái này.'
                       : 'Hãy đặt chuyến đầu tiên của bạn!')
-                  : 'Bạn chưa đăng yêu cầu tìm xe nào hoặc không có yêu cầu trong mục này.'}
+                  : 'Bạn chưa phát tín hiệu tìm xe nào hoặc không có yêu cầu trong mục này.'}
               </Text>
               {mainTab === 'BOOKINGS' && !activeTab && !hasActiveFilters && (
                 <TouchableOpacity
@@ -1411,7 +1406,7 @@ const MyTripsScreen = ({ navigation, route }) => {
                   onPress={() => navigation.navigate('SearchRide')}
                 >
                   <Ionicons name="radio" size={18} color="#FFFFFF" />
-                  <Text style={styles.emptyBtnText}>Đăng yêu cầu tìm xe ngay</Text>
+                  <Text style={styles.emptyBtnText}>Phát tín hiệu tìm xe ngay</Text>
                 </TouchableOpacity>
               )}
             </View>

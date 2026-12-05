@@ -32,7 +32,8 @@ export default function DriverRatingCard({ averageRating, reviews = [] }) {
             <Ionicons name="star" size={20} color="#F59E0B" />
           </View>
           <View>
-            <Text style={styles.cardLabel}>ĐÁNH GIÁ CỦA TÀI XẾ</Text>
+            <Text style={styles.cardLabel}>ĐÁNH GIÁ SAO CỦA TÀI XẾ</Text>
+            <Text style={styles.cardSub}>Căn cứ tính chiết khấu hoa hồng</Text>
           </View>
         </View>
         <View style={styles.totalPill}>
@@ -55,6 +56,7 @@ export default function DriverRatingCard({ averageRating, reviews = [] }) {
               return <Ionicons key={i} name={iconName} size={14} color="#F59E0B" />;
             })}
           </View>
+          <Text style={styles.avgCaption}>Sao trung bình</Text>
         </View>
 
         {/* Phân bổ lượt đánh giá 5 -> 1 sao */}

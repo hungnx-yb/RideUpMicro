@@ -72,9 +72,6 @@ export const apiService = {
   getMyDriverProfile: async () => {
     return await apiClient.get('/api/identity/drivers/me');
   },
-  updateMyDriverContact: async (payload) => {
-    return await apiClient.put('/api/identity/drivers/me/contact', payload);
-  },
   updateOperatingProvinces: async (operatingProvinceIds) => {
     return await apiClient.put('/api/identity/drivers/me/operating-provinces', { operatingProvinceIds });
   },
@@ -112,10 +109,6 @@ export const apiService = {
   // ADM-FEAT-01/02: hạn mức nợ & ngưỡng uy tín do Admin cấu hình động
   getMyEligibility: async () => {
     return await apiClient.get('/api/identity/drivers/me/eligibility');
-  },
-  // Tham số chính sách hoa hồng (mô phỏng trong hồ sơ)
-  getCommissionPolicy: async () => {
-    return await apiClient.get('/api/identity/drivers/me/commission-policy');
   },
   // ADM-FEAT-03: các mốc timeout vận hành (SLA) do Admin cấu hình động
   getSystemTimeouts: async () => {
@@ -296,10 +289,3 @@ export const apiService = {
 };
 
 export default apiClient;
-
-/**
- * true chỉ khi server xác nhận tài xế CHƯA có hồ sơ (HTTP 404 / mã DRIVER_PROFILE_NOT_FOUND = 2002).
- * Lỗi mạng, timeout, 5xx, 401... trả về false để không đẩy nhầm tài xế về màn đăng ký.
- */
-export const isDriverProfileMissing = (error) =>
-  !!error?.response && (error.response.status === 404 || error.response.data?.code === 2002);

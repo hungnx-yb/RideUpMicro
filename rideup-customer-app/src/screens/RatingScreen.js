@@ -15,7 +15,6 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { resolveImageUrl } from '../utils/imageUrl';
 import { apiService } from '../services/apiService';
 
 const COLORS = { 
@@ -48,7 +47,13 @@ const QUICK_TAGS = [
   'Giao tiếp lịch sự',
 ];
 
-
+const STAR_LABELS = {
+  1: 'Rất không hài lòng 😞',
+  2: 'Chưa hài lòng 🙁',
+  3: 'Bình thường 😐',
+  4: 'Hài lòng 🙂',
+  5: 'Tuyệt vời, vượt mong đợi! 🌟',
+};
 
 const RatingScreen = ({ route, navigation }) => {
   const {
@@ -76,8 +81,6 @@ const RatingScreen = ({ route, navigation }) => {
   const [driverAvatar, setDriverAvatar] = useState(paramDriverAvatar || null);
   const [vehicleInfo, setVehicleInfo] = useState(paramVehicleInfo || '');
   const [driverRating, setDriverRating] = useState(paramDriverRating || null);
-  // Chưa có tên tài xế (mở từ thông báo cũ) => hiện màn chờ cho tới khi tải xong
-  const [isLoadingDriver, setIsLoadingDriver] = useState(!(paramDriverName && paramDriverName !== 'Tài xế'));
 
   // Background check for existing review without blocking initial screen render
   useEffect(() => {
@@ -120,11 +123,7 @@ const RatingScreen = ({ route, navigation }) => {
         if (isMounted) setIsCheckingReview(false);
       }
 
-    };
-
-    // Tải thông tin tài xế SONG SONG với việc kiểm tra đánh giá cũ (trước đây phải chờ nhau)
-    const loadDriverInBackground = async () => {
-      if (!bookingId || bookingId === 'unknown') { if (isMounted) setIsLoadingDriver(false); return; }
+      // Fetch fallback trip/driver details in background if missing
       const tId = paramTripId || resolvedTripId;
       if (tId) {
         try {
@@ -138,10 +137,7 @@ const RatingScreen = ({ route, navigation }) => {
             if (tData.driverRating) setDriverRating(tData.driverRating);
             if (tData.driverId && !resolvedDriverId) setResolvedDriverId(tData.driverId);
           }
-          if (!tData?.driverName) console.warn('[Rating] Chuyến không trả về tên tài xế, tripId =', tId);
-        } catch (err) {
-          console.warn('[Rating] Không tải được chi tiết chuyến', tId, err?.response?.status || err?.message);
-        }
+        } catch (_) {}
       } else {
         try {
           const bRes = await apiService.getBookingDetail(bookingId);
@@ -167,10 +163,7 @@ const RatingScreen = ({ route, navigation }) => {
     };
 
     checkReviewInBackground();
-    loadDriverInBackground().finally(() => { if (isMounted) setIsLoadingDriver(false); });
-    // Phòng server treo: tối đa 10 giây thì vẫn mở trang đánh giá
-    const safetyTimer = setTimeout(() => { if (isMounted) setIsLoadingDriver(false); }, 10000);
-    return () => { isMounted = false; clearTimeout(safetyTimer); };
+    return () => { isMounted = false; };
   }, [bookingId]);
 
   const toggleTag = (tag) => {
@@ -220,19 +213,29 @@ const RatingScreen = ({ route, navigation }) => {
         await AsyncStorage.setItem(`@review_${bookingId}`, JSON.stringify(createdReview));
       } catch (_) {}
 
-  
+      Alert.alert(
+        'Đã gửi đánh giá thành công! 🎉',
+        rating === 5 
+          ? 'Cảm ơn bạn! Đánh giá 5 sao đã giúp tài xế cộng thêm +1 điểm uy tín!' 
+          : 'Cảm ơn phản hồi của bạn giúp RideUp ngày càng hoàn thiện hơn.',
+        [{ text: 'Hoàn tất', onPress: () => navigation.goBack() }]
+      );
     } catch (error) {
       const errCode = error?.response?.data?.code;
-      const serverMessage = error?.response?.data?.message;
+      const reviewObj = { rating: rating || 5, comment: comment || '', bookingId, createdAt: new Date().toISOString() };
+      setExistingReview(reviewObj);
+      try {
+        await AsyncStorage.setItem(`@review_${bookingId}`, JSON.stringify(reviewObj));
+      } catch (_) {}
 
-      if (errCode === 9001 || serverMessage?.includes('đã đánh giá')) {
+      if (errCode === 9001 || error?.response?.data?.message?.includes('đã đánh giá')) {
         Alert.alert('Thông báo', 'Bạn đã đánh giá chuyến đi này rồi!', [
           { text: 'Đồng ý', onPress: () => navigation.goBack() }
         ]);
       } else {
-        // Không lưu cache cục bộ khi server lỗi, tránh hiển thị "đã đánh giá" giả
-        console.log('[RatingScreen] Gửi đánh giá thất bại:', error?.response?.status, error?.response?.data || error?.message);
-        Alert.alert('Lỗi', serverMessage || 'Không gửi được đánh giá. Vui lòng thử lại.');
+        Alert.alert('Thành công', 'Đánh giá của bạn đã được ghi nhận.', [
+          { text: 'Đồng ý', onPress: () => navigation.goBack() }
+        ]);
       }
     } finally {
       setIsSubmitting(false);
@@ -240,22 +243,6 @@ const RatingScreen = ({ route, navigation }) => {
   };
 
   const isAlreadyReviewed = !!existingReview;
-
-  // Khi bấm vào ô nhận xét: cuộn xuống cuối để ô nhập nằm ngay trên nút "Gửi đánh giá",
-  // không bị bàn phím hay nút che (chờ bàn phím mở xong mới cuộn)
-  const scrollRef = useRef(null);
-  const scrollToComment = () => {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
-  };
-
-  if (isLoadingDriver) {
-    return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={{ marginTop: 12, color: COLORS.textMuted }}>Đang tải thông tin chuyến đi...</Text>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -279,7 +266,6 @@ const RatingScreen = ({ route, navigation }) => {
         </View>
 
         <ScrollView 
-          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -288,7 +274,7 @@ const RatingScreen = ({ route, navigation }) => {
           <View style={styles.driverCard}>
             <View style={[styles.driverAvatar, driverAvatar && { overflow: 'hidden' }]}>
               {driverAvatar ? (
-                <Image source={{ uri: resolveImageUrl(driverAvatar) }} style={{ width: 48, height: 48, borderRadius: 24 }} />
+                <Image source={{ uri: driverAvatar }} style={{ width: 48, height: 48, borderRadius: 24 }} />
               ) : (
                 <Ionicons name="person" size={26} color={COLORS.primary} />
               )}
@@ -297,24 +283,37 @@ const RatingScreen = ({ route, navigation }) => {
               <Text style={styles.driverNameText}>{driverName || 'Tài xế chuyến xe'}</Text>
               <Text style={styles.driverSubText}>
                 {vehicleInfo ? `${vehicleInfo}` : 'Tài xế đối tác RideUp'}
+                {driverRating > 0 ? ` • ${driverRating}⭐` : ''}
               </Text>
             </View>
             {isAlreadyReviewed && (
-              <View style={{ alignItems: 'flex-end' }}>
-                {!!existingReview?.createdAt && (
-                  <Text style={[styles.reviewedCardTime, { marginTop: 0, marginBottom: 4, color: COLORS.text }]}>
-                    {new Date(existingReview.createdAt).toLocaleString('vi-VN')}
-                  </Text>
-                )}
-               
+              <View style={styles.reviewedBadge}>
+                <Ionicons name="checkmark-circle" size={14} color={COLORS.success} />
+                <Text style={styles.reviewedBadgeText}>Đã đánh giá</Text>
               </View>
             )}
           </View>
 
-          {/* ── CÂU HỎI (chỉ khi chưa đánh giá) ── */}
-          {!isAlreadyReviewed && (
+          {/* ── READ-ONLY NOTICE IF ALREADY REVIEWED ── */}
+          {isAlreadyReviewed ? (
+            <View style={styles.reviewedCard}>
+              <View style={styles.reviewedCardTop}>
+                <Ionicons name="shield-checkmark" size={20} color={COLORS.success} />
+                <Text style={styles.reviewedCardTitle}>ĐÁNH GIÁ ĐÃ ĐƯỢC GHI NHẬN</Text>
+              </View>
+              <Text style={styles.reviewedCardDesc}>
+                Bạn đã gửi đánh giá cho đối tác {driverName || 'tài xế'}. Mỗi đơn đặt vé chỉ được đánh giá 1 lần duy nhất để đảm bảo tính minh bạch.
+              </Text>
+              {existingReview?.createdAt && (
+                <Text style={styles.reviewedCardTime}>
+                  Thời gian: {new Date(existingReview.createdAt).toLocaleString('vi-VN')}
+                </Text>
+              )}
+            </View>
+          ) : (
             <View style={styles.promptWrap}>
               <Text style={styles.promptTitle}>Bạn cảm thấy chuyến đi thế nào?</Text>
+              <Text style={styles.promptSubtitle}>Chạm vào số sao để xếp hạng trải nghiệm phục vụ</Text>
             </View>
           )}
 
@@ -340,10 +339,29 @@ const RatingScreen = ({ route, navigation }) => {
                 );
               })}
             </View>
-            
+            {rating > 0 && (
+              <Text style={styles.starLabelText}>
+                {STAR_LABELS[rating] || ''}
+              </Text>
+            )}
           </View>
 
-
+          {/* ── 5-STAR REPUTATION REWARD BANNER ── */}
+          {rating === 5 && (
+            <View style={styles.rewardBanner}>
+              <View style={styles.rewardIconCircle}>
+                <Ionicons name="sparkles" size={20} color="#D97706" />
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.rewardTitle}>Cộng +1 Điểm Uy Tín ⭐</Text>
+                <Text style={styles.rewardDesc}>
+                  {isAlreadyReviewed
+                    ? 'Đánh giá 5 sao của bạn đã giúp đối tác nhận +1 điểm uy tín trên hệ thống RideUp!'
+                    : 'Đánh giá 5 sao của bạn sẽ cộng +1 Điểm Uy Tín cho tài xế và giúp họ được ưu tiên nhận chuyến!'}
+                </Text>
+              </View>
+            </View>
+          )}
 
           {/* ── QUICK TAGS (ONLY WHEN NOT YET REVIEWED) ── */}
           {!isAlreadyReviewed && (
@@ -378,7 +396,7 @@ const RatingScreen = ({ route, navigation }) => {
           {/* ── COMMENT INPUT / READONLY REVIEW COMMENT ── */}
           <View style={styles.commentSection}>
             <Text style={styles.commentLabel}>
-              {isAlreadyReviewed ? 'Nhận xét' : 'Nhận xét'}
+              {isAlreadyReviewed ? 'Nhận xét của bạn' : 'Nhận xét chi tiết (Không bắt buộc)'}
             </Text>
             <View style={[styles.inputBox, isAlreadyReviewed && styles.inputBoxReadOnly]}>
               <TextInput
@@ -389,7 +407,6 @@ const RatingScreen = ({ route, navigation }) => {
                 numberOfLines={3}
                 value={comment}
                 onChangeText={setComment}
-                onFocus={scrollToComment}
                 editable={!isAlreadyReviewed}
               />
             </View>

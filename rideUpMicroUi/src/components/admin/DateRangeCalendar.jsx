@@ -72,7 +72,6 @@ function DateRangeCalendar({
   onChange,
   placeholder = "Chọn khoảng ngày",
   maxDate,
-  minWidthClass = "min-w-[230px]",
   clearable = true, // false: luôn phải có khoảng ngày (ẩn nút xóa)
 }) {
   const [open, setOpen] = useState(false);
@@ -153,12 +152,12 @@ function DateRangeCalendar({
         <button
           type="button"
           onClick={() => (open ? setOpen(false) : openCalendar())}
-          className={`flex w-full ${minWidthClass} cursor-pointer select-none items-center gap-2 rounded-xl border bg-white px-3 py-2.5 pr-9 text-left text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 ${
+          className={`flex w-full min-w-[230px] cursor-pointer select-none items-center gap-2 rounded-xl border bg-white px-3 py-2.5 pr-9 text-left text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 ${
             open ? "border-orange-400 ring-2 ring-orange-100" : "border-slate-300"
           }`}
         >
           <FaCalendarAlt className="shrink-0 text-slate-400" />
-          <span className={`truncate whitespace-nowrap ${hasValue ? "font-semibold text-slate-800" : "text-slate-400"}`}>{displayText}</span>
+          <span className={hasValue ? "font-semibold text-slate-800" : "text-slate-400"}>{displayText}</span>
         </button>
         {hasValue && clearable ? (
           <button

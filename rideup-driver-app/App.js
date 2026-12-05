@@ -1,5 +1,4 @@
-import React, { useContext, useEffect } from 'react';
-import { AppState } from 'react-native';
+import React, { useContext } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
@@ -18,7 +17,6 @@ import MarketplaceScreen from './src/screens/MarketplaceScreen';
 import DriverOnboardingScreen from './src/screens/DriverOnboardingScreen';
 import BookingChatScreen from './src/screens/BookingChatScreen';
 import WalletScreen from './src/screens/WalletScreen';
-import DriverReviewsScreen from './src/screens/DriverReviewsScreen';
 
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
 
@@ -28,18 +26,7 @@ const Tab = createBottomTabNavigator();
 const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0', error: '#ef4444' };
 
 function MainTabNavigator() {
-  const { unreadCount, fetchUnreadCount } = useContext(NotificationContext) || { unreadCount: 0 };
-
-  // Provider được mount từ trước khi đăng nhập (chưa có token) nên phải tải lại số chưa đọc
-  // + kết nối socket khi vào màn chính, và mỗi lần app quay lại foreground.
-  useEffect(() => {
-    if (!fetchUnreadCount) return undefined;
-    fetchUnreadCount();
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') fetchUnreadCount();
-    });
-    return () => sub.remove();
-  }, [fetchUnreadCount]);
+  const { unreadCount } = useContext(NotificationContext) || { unreadCount: 0 };
 
   return (
     <Tab.Navigator
@@ -117,7 +104,6 @@ export default function App() {
             <Stack.Screen name="Chat" component={BookingChatScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="Wallet" component={WalletScreen} />
-            <Stack.Screen name="DriverReviews" component={DriverReviewsScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </NotificationProvider>

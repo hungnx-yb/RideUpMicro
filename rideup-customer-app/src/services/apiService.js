@@ -5,8 +5,7 @@ import { BASE_URL } from '../config/api';
 // 1. Tạo instance của Axios dùng chung
 const apiClient = axios.create({
   baseURL: BASE_URL,
-  // 30 giây: đủ cho request chậm, nhưng không để màn hình quay vòng hàng phút khi server treo
-  timeout: 30000,
+  timeout: 600000, // Timeout 10 phút (để dễ test/debug)
 });
 
 // 2. Tự động đính kèm Token vào Header trước khi gửi API

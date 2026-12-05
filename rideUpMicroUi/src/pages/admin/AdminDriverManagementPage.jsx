@@ -20,6 +20,7 @@ import {
   ModalShell,
   StatusBadge,
   formatDateTime,
+  formatVnd,
   inputClass,
   useToast,
 } from "../../components/admin/AdminUi";
@@ -132,29 +133,6 @@ function vehicleBadge(driver) {
   return { label: "Xe chờ duyệt", tone: "amber" };
 }
 
-// 5 sao, tô vàng theo điểm (hỗ trợ tô một phần, VD 4.3 → sao thứ 5 tô 30%)
-function RatingStars({ value }) {
-  const rating = Math.max(0, Math.min(5, Number(value) || 0));
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="inline-flex gap-0.5">
-        {[0, 1, 2, 3, 4].map((i) => {
-          const fill = Math.max(0, Math.min(1, rating - i)) * 100;
-          return (
-            <span key={i} className="relative inline-block text-xs leading-none">
-              <FaStar className="text-slate-200" />
-              <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill}%` }}>
-                <FaStar className="text-amber-400" />
-              </span>
-            </span>
-          );
-        })}
-      </span>
-      <span className="text-xs font-semibold text-slate-600">{rating.toFixed(1)}</span>
-    </span>
-  );
-}
-
 function InfoRow({ label, children }) {
   return (
     <div className="flex justify-between gap-3 py-1.5 text-sm">
@@ -164,30 +142,13 @@ function InfoRow({ label, children }) {
   );
 }
 
-function InfoSection({ title, children, docs, docsSide = false, docsGridClass, rowsClass }) {
-  // docsSide: thông tin bên trái, ảnh bên phải
-  if (docsSide && docs?.length) {
-    return (
-      <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
-        <div className="min-w-0 flex-1">
-          <h4 className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</h4>
-          <div className="divide-y divide-slate-100">{children}</div>
-        </div>
-        <div className="grid w-full gap-3 sm:w-48 sm:shrink-0">
-          {docs.map((doc) => (
-            <DocThumb key={doc.label} doc={doc} />
-          ))}
-        </div>
-      </section>
-    );
-  }
+function InfoSection({ title, children, docs }) {
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4">
       <h4 className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</h4>
-      <div className={rowsClass || "divide-y divide-slate-100"}>{children}</div>
+      <div className="divide-y divide-slate-100">{children}</div>
       {docs?.length ? (
-        // mt-auto: đẩy ảnh xuống đáy để ảnh 2 khung cạnh nhau luôn thẳng hàng
-        <div className={`mt-auto grid gap-3 pt-3 ${docsGridClass || (docs.length > 1 ? "grid-cols-2" : "grid-cols-1")}`}>
+        <div className={`mt-3 grid gap-3 ${docs.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
           {docs.map((doc) => (
             <DocThumb key={doc.label} doc={doc} />
           ))}
@@ -231,7 +192,7 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
   const canReviewVehicle = isVehiclePending(driver);
   // Mở sẵn tab đang cần duyệt để admin xem giấy tờ ngay; không có gì chờ duyệt thì mở tab Hoạt động
   const [activeTab, setActiveTab] = useState(() =>
-    !canReviewDriver && canReviewVehicle ? "vehicle" : "driver");
+    canReviewDriver ? "driver" : canReviewVehicle ? "vehicle" : "activity");
 
   const runAction = async (key, action, patch, successMessage) => {
     setBusy(key);
@@ -357,6 +318,9 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
     { label: "GPLX mặt trước", url: resolveImageUrl(driver.gplxImageFront) },
     { label: "GPLX mặt sau", url: resolveImageUrl(driver.gplxImageBack) },
   ];
+  const portraitDocs = [
+    { label: "Ảnh chân dung", url: resolveImageUrl(driver.portraitImage || driver.avatarUrl) },
+  ];
   const gplxExpired = isGplxExpired(driver.gplxExpiryDate);
   const vehicleDocs = driver.vehicleId
     ? [
@@ -367,6 +331,7 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
     : [];
 
   const tabs = [
+    { key: "activity", label: "Hoạt động" },
     { key: "driver", label: "Thông tin cá nhân", pending: canReviewDriver },
     { key: "vehicle", label: "Thông tin xe", pending: canReviewVehicle },
   ];
@@ -390,11 +355,12 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
           )}
           <p className="text-xl font-extrabold text-slate-900">{driver.fullName || "Chưa cập nhật tên"}</p>
           <p className="text-sm text-slate-500">{driver.email}{driver.phoneNumber ? ` · ${driver.phoneNumber}` : ""}</p>
-          {driver.isLocked ? (
-            <div className="mt-2 flex flex-wrap gap-2">
-              <StatusBadge tone="red">Bị khóa nhận chuyến</StatusBadge>
-            </div>
-          ) : null}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            <StatusBadge tone={vehicle.tone}>{vehicle.label}</StatusBadge>
+            {driver.isLocked ? <StatusBadge tone="red">Bị khóa nhận chuyến</StatusBadge> : null}
+            {driver.isFaceEnrolled ? <StatusBadge tone="blue">Đã eKYC khuôn mặt</StatusBadge> : null}
+          </div>
         </div>
       </div>
 
@@ -418,6 +384,25 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
         ))}
       </div>
 
+      {activeTab === "activity" ? (
+        <InfoSection title="Hoạt động">
+          <InfoRow label="Đánh giá">
+            <span className="inline-flex items-center gap-1">
+              <FaStar className="text-amber-400" /> {Number(driver.driverRating ?? 0).toFixed(1)}
+            </span>
+          </InfoRow>
+          <InfoRow label="Số chuyến đã chạy">{driver.totalDriverRides ?? 0}</InfoRow>
+          <InfoRow label="Điểm uy tín">{driver.reputationScore ?? "—"}</InfoRow>
+          <InfoRow label="Công nợ hoa hồng">
+            <span className={driver.isLocked && Number(driver.systemDebt) > 0 ? "text-red-600" : ""}>
+              {formatVnd(driver.systemDebt)}
+            </span>
+          </InfoRow>
+          <InfoRow label="Ngày đăng ký">{formatDateTime(driver.createdAt)}</InfoRow>
+          <InfoRow label="Ngày duyệt">{driver.approvedAt ? formatDateTime(driver.approvedAt) : "—"}</InfoRow>
+        </InfoSection>
+      ) : null}
+
       {activeTab === "driver" ? (
         <>
           {driver.status === "REJECTED" && driver.rejectionReason ? (
@@ -426,28 +411,8 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
             </div>
           ) : null}
 
-          <div className="mb-4">
-            <InfoSection rowsClass="grid gap-x-10 sm:grid-cols-2 [&>*]:border-b [&>*]:border-slate-100">
-              <InfoRow label="Hồ sơ"><StatusBadge tone={status.tone}>{status.label}</StatusBadge></InfoRow>
-              <InfoRow label="eKYC khuôn mặt">
-                {driver.isFaceEnrolled
-                  ? (
-                    <StatusBadge tone="green">
-                      Đã eKYC khuôn mặt
-                      {driver.faceMatchScore != null
-                        ? ` · khớp ${(Number(driver.faceMatchScore) * (driver.faceMatchScore <= 1 ? 100 : 1)).toFixed(1)}%`
-                        : ""}
-                    </StatusBadge>
-                  )
-                  : <StatusBadge tone="slate">Chưa eKYC</StatusBadge>}
-              </InfoRow>
-              <InfoRow label="Ngày duyệt">{driver.approvedAt ? formatDateTime(driver.approvedAt) : "—"}</InfoRow>
-              <InfoRow label="Ngày đăng ký">{formatDateTime(driver.createdAt)}</InfoRow>
-            </InfoSection>
-          </div>
-
           <div className="grid gap-4 md:grid-cols-2">
-            <InfoSection title="Căn cước công dân" docs={cccdDocs}>
+            <InfoSection title="Căn cước công dân (CCCD)" docs={cccdDocs}>
               <InfoRow label="Số CCCD">{driver.cccd}</InfoRow>
               <InfoRow label="Họ và tên">{driver.fullName}</InfoRow>
               <InfoRow label="Ngày sinh">{driver.dateOfBirth ? formatDate(driver.dateOfBirth) : "—"}</InfoRow>
@@ -456,7 +421,7 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
               <InfoRow label="Ngày cấp">{driver.cccdIssueDate ? formatDate(driver.cccdIssueDate) : "—"}</InfoRow>
             </InfoSection>
 
-            <InfoSection title="Giấy phép lái xe" docs={gplxDocs}>
+            <InfoSection title="Giấy phép lái xe (GPLX)" docs={gplxDocs}>
               <InfoRow label="Số GPLX">{driver.gplx}</InfoRow>
               <InfoRow label="Hạng">{driver.gplxClasses?.length ? driver.gplxClasses.join(", ") : "—"}</InfoRow>
               <InfoRow label="Ngày cấp">{driver.gplxIssueDate ? formatDate(driver.gplxIssueDate) : "—"}</InfoRow>
@@ -475,7 +440,13 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
           </div>
 
           <div className="mt-4">
-
+            <InfoSection title="Xác thực khuôn mặt (eKYC)" docs={portraitDocs}>
+              <InfoRow label="Đã đăng ký khuôn mặt">{driver.isFaceEnrolled ? "Có" : "Chưa"}</InfoRow>
+              <InfoRow label="Độ khớp với CCCD">
+                {driver.faceMatchScore != null ? `${(Number(driver.faceMatchScore) * (driver.faceMatchScore <= 1 ? 100 : 1)).toFixed(1)}%` : "—"}
+              </InfoRow>
+              <InfoRow label="Lần xác minh gần nhất">{driver.lastFaceVerifiedAt ? formatDateTime(driver.lastFaceVerifiedAt) : "—"}</InfoRow>
+            </InfoSection>
           </div>
         </>
       ) : null}
@@ -490,26 +461,35 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
               </div>
             ) : null}
 
-            <InfoSection
-              docs={vehicleDocs}
-              docsGridClass="sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"
-              rowsClass="grid gap-x-10 sm:grid-cols-2 [&>*]:border-b [&>*]:border-slate-100"
-            >
-              <InfoRow label="Trạng thái"><StatusBadge tone={vehicle.tone}>{vehicle.label}</StatusBadge></InfoRow>
-              <InfoRow label="Ngày duyệt xe">{driver.vehicleApprovedAt ? formatDateTime(driver.vehicleApprovedAt) : "—"}</InfoRow>
+            <InfoSection title="Phương tiện">
               <InfoRow label="Biển số">{driver.plateNumber}</InfoRow>
-              <InfoRow label="Hãng xe">{driver.vehicleBrand || "—"}</InfoRow>
-              <InfoRow label="Dòng xe">{driver.vehicleModel || "—"}</InfoRow>
+              <InfoRow label="Hãng / dòng xe">{[driver.vehicleBrand, driver.vehicleModel].filter(Boolean).join(" ") || "—"}</InfoRow>
               <InfoRow label="Loại xe">{VEHICLE_TYPE_LABELS[driver.vehicleType] || driver.vehicleType}</InfoRow>
-              <InfoRow label="Màu xe">{driver.vehicleColor || "—"}</InfoRow>
-              <InfoRow label="Năm sản xuất">{driver.vehicleYear || "—"}</InfoRow>
+              <InfoRow label="Số chỗ">{driver.seatCapacity}</InfoRow>
+              <InfoRow label="Màu / năm sản xuất">{[driver.vehicleColor, driver.vehicleYear].filter(Boolean).join(" · ") || "—"}</InfoRow>
+              <InfoRow label="Đang hoạt động">{driver.isVehicleActive ? "Có" : "Không"}</InfoRow>
             </InfoSection>
+
+            <DocGallery title="Hình ảnh giấy tờ & phương tiện" docs={vehicleDocs} />
           </>
         ) : (
           <EmptyState>Tài xế chưa đăng ký phương tiện.</EmptyState>
         )
       ) : null}
     </ModalShell>
+  );
+}
+
+function DocGallery({ title, docs }) {
+  return (
+    <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
+      <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</h4>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        {docs.map((doc) => (
+          <DocThumb key={doc.label} doc={doc} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -596,24 +576,27 @@ function AdminDriverManagementPage() {
     >
       <Card className="mb-6">
         <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
-          <label className="block w-[272px]">
+          <label className="block w-[340px]">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Tìm kiếm</span>
-            <input
-              type="text"
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              placeholder="Tên, SĐT, CCCD, GPLX, email"
-              className={`${inputClass} mt-1 block`}
-            />
+            <div className="relative mt-1">
+              <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                placeholder="Tên, SĐT, CCCD, GPLX, email"
+                className={`${inputClass} pl-9`}
+              />
+            </div>
           </label>
           <DateRangeCalendar
-            label="Ngày duyệt"
+            label="Ngày"
             fromDate={draft.fromDate}
             toDate={draft.toDate}
             onChange={updateDateRange}
           />
           {FILTER_FIELDS.map((field) => (
-            <label key={field.key} className="block w-[140px]">
+            <label key={field.key} className={`block ${field.key === "lockStatus" ? "w-[170px]" : "w-[140px]"}`}>
               <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">{field.label}</span>
               <select
                 value={draft[field.key]}
@@ -639,6 +622,7 @@ function AdminDriverManagementPage() {
 
       <Card
         title={`Danh sách tài xế (${data.totalElements ?? 0})`}
+        description="Hồ sơ chưa gửi đủ thông tin không được hiển thị."
       >
         {isLoading && items.length === 0 ? (
           <EmptyState>Đang tải danh sách tài xế…</EmptyState>
@@ -667,14 +651,9 @@ function AdminDriverManagementPage() {
                         <td className="py-3 pr-3 text-center font-semibold text-slate-500">{page * PAGE_SIZE + index + 1}</td>
                         <td className="py-3 pr-3">
                           <p className="font-bold text-slate-900">{driver.fullName || "Chưa cập nhật tên"}</p>
-                          <div className="mt-1"><RatingStars value={driver.driverRating} /></div>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            Điểm uy tín: <span className="font-semibold text-slate-800">{driver.reputationScore ?? "—"}</span>
-                          </p>
                         </td>
                         <td className="py-3 pr-3 text-xs text-slate-600">
                           <p>SĐT: <span className="font-semibold text-slate-800">{driver.phoneNumber || "—"}</span></p>
-                          <p className="mt-0.5">Email: <span className="font-semibold text-slate-800">{driver.email || "—"}</span></p>
                           <p className="mt-0.5">CCCD: <span className="font-semibold text-slate-800">{driver.cccd || "—"}</span></p>
                           <p className="mt-0.5">GPLX: <span className="font-semibold text-slate-800">{driver.gplx || "—"}</span></p>
                         </td>

@@ -21,9 +21,4 @@ public class TripCustomerResponse {
     String customerPhone;
     String customerEmail;
     Integer seatCount;
-    String pickupAddressText;
-    String dropoffAddressText;
-    String note;
-    Integer reviewRating;
-    String reviewComment;
 }

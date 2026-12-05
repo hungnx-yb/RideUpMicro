@@ -106,6 +106,9 @@ function CustomerDetailModal({ customer, onClose }) {
           <InfoRow label="Ngày sinh">{formatDate(customer.dateOfBirth)}</InfoRow>
           <InfoRow label="Giới tính">{GENDER_LABEL[customer.gender] || "—"}</InfoRow>
           <InfoRow label="Ngày tạo tài khoản">{customer.createdAt ? formatDateTime(customer.createdAt) : "—"}</InfoRow>
+          <InfoRow label="Mã tài khoản">
+            <span className="font-mono text-xs">{customer.id}</span>
+          </InfoRow>
         </div>
       </section>
     </ModalShell>
@@ -235,9 +238,9 @@ function AdminCustomerManagementPage() {
                 <thead>
                   <tr className="border-b-2 border-slate-300 text-left text-xs uppercase tracking-wide text-slate-400">
                     <th className="w-12 py-3 pr-3 text-center">STT</th>
-                    <th className="py-3 pr-3">Tên Khách hàng</th>
-                    <th className="py-3 pr-3">Thông tin</th>
-                    <th className="py-3 pr-3">Ngày đăng ký</th>
+                    <th className="py-3 pr-3">Khách hàng</th>
+                    <th className="py-3 pr-3">Liên hệ</th>
+                    <th className="py-3 pr-3">Ngày tạo</th>
                     <th className="py-3 pr-3">Trạng thái</th>
                     <th className="py-3 text-right">Thao tác</th>
                   </tr>

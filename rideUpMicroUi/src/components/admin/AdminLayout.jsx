@@ -13,7 +13,6 @@ import {
   FaTaxi,
   FaTimes,
   FaUserFriends,
-  FaUserLock,
   FaUserShield,
   FaUsers,
 } from "react-icons/fa";
@@ -30,10 +29,7 @@ export const ADMIN_MENU_GROUPS = [
   },
   {
     title: "Thống kê & Báo cáo",
-    items: [
-      { label: "Doanh thu", path: "/admin/revenue-analytics", icon: FaChartLine },
-      { label: "Công nợ", path: "/admin/driver-debts", icon: FaUserLock },
-    ],
+    items: [{ label: "Doanh thu & Công nợ", path: "/admin/revenue-analytics", icon: FaChartLine }],
   },
   {
     title: "Cấu hình hệ thống",
@@ -69,7 +65,7 @@ function SidebarNavList({ onNavigate }) {
                   end={item.end}
                   onClick={onNavigate}
                   className={({ isActive }) =>
-                    `group flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-xs font-semibold transition-all ${
+                    `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
                       isActive
                         ? "bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -142,10 +138,10 @@ function AdminLayout({ title, subtitle, icon: TitleIcon, actions, children }) {
       </div>
 
       {/* Sidebar Desktop (Full height, sticky top-0) */}
-      <aside className="sticky top-0 hidden h-screen w-48 shrink-0 flex-col border-r border-slate-200/80 bg-white/90 backdrop-blur-md lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white/90 backdrop-blur-md lg:flex">
         {/* Logo & Brand Header */}
-        <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-100 px-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-md shadow-orange-500/20">
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-md shadow-orange-500/20">
             <FaTaxi className="text-lg" />
           </span>
           <div className="min-w-0">
@@ -159,7 +155,7 @@ function AdminLayout({ title, subtitle, icon: TitleIcon, actions, children }) {
         </div>
 
         {/* Navigation Groups */}
-        <div className="custom-scrollbar flex-1 overflow-y-auto px-2 py-4">
+        <div className="custom-scrollbar flex-1 overflow-y-auto px-3.5 py-4">
           <SidebarNavList />
         </div>
 

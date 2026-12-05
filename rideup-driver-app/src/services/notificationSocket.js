@@ -11,9 +11,7 @@ class NotificationSocketService {
   }
 
   async connect() {
-    // Đã có client (đang kết nối hoặc đang handshake) thì không tạo thêm, tránh nhận trùng thông báo.
-    // Client tự reconnect (reconnectDelay) nên không cần tạo mới khi tạm mất kết nối.
-    if (this.client) return;
+    if (this.client && this.isConnected) return;
     const token = await AsyncStorage.getItem('accessToken');
     if (!token) return;
 

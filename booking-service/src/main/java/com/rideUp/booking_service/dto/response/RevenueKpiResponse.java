@@ -27,8 +27,6 @@ public class RevenueKpiResponse {
     BigDecimal stripeGmv;
     long completedBookings;
     long cancelledBookings;
-    BigDecimal refundedAmount;
-    long refundedBookings;
     BigDecimal averageTicketValue;
     List<DailyRevenuePoint> dailySeries;
 
@@ -55,8 +53,6 @@ public class RevenueKpiResponse {
         BigDecimal gmv;
         BigDecimal cashGmv;
         BigDecimal stripeGmv;
-        BigDecimal profit;
-        BigDecimal refunded;
         long bookings;
     }
 }

@@ -23,7 +23,7 @@ import {
   useToast,
 } from "../../components/admin/AdminUi";
 import DateRangeCalendar from "../../components/admin/DateRangeCalendar";
-import { getTripCustomersApi, searchAdminDriversApi, searchAdminTripsApi, searchTripIdsByCustomerApi } from "../../services/adminApi";
+import { getTripCustomersApi, searchAdminDriversApi, searchAdminTripsApi } from "../../services/adminApi";
 import { getApiErrorMessage } from "../../services/authApi";
 import { getAllProvinces, getAllWards } from "../../services/locationApi";
 import { resolveImageUrl } from "../../utils/imageUrl";
@@ -35,10 +35,8 @@ const DEFAULT_FILTERS = {
   startWardId: "",
   endProvinceId: "",
   endWardId: "",
-  // Lọc theo tài xế: tên hoặc email, rỗng = tất cả
-  driverKeyword: "",
-  // Lọc theo khách hàng: tên hoặc SĐT, rỗng = tất cả
-  customerKeyword: "",
+  // Lọc theo tài xế (userId), rỗng = tất cả
+  driverId: "",
   // Lọc theo ngày khởi hành (yyyy-MM-dd), rỗng = không lọc
   fromDate: "",
   toDate: "",
@@ -90,6 +88,9 @@ function InfoSection({ title, children }) {
 function TripDetailModal({ trip, provinceName, onClose }) {
   const status = tripStatusOf(trip);
   const avatarUrl = resolveImageUrl(trip.avatarUrl);
+  const vehicleImage = resolveImageUrl(trip.vehicleImage);
+  const pickups = (trip.stops || []).filter((stop) => stop.stopType === "PICKUP");
+  const dropoffs = (trip.stops || []).filter((stop) => stop.stopType === "DROPOFF");
 
   // Khách đã đặt chuyến: null = đang tải, "error" = lỗi
   const [customers, setCustomers] = useState(null);
@@ -123,8 +124,23 @@ function TripDetailModal({ trip, provinceName, onClose }) {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
+        <InfoSection title="Lịch trình">
+          <InfoRow label="Khởi hành">{formatDateTime(trip.departureTime)}</InfoRow>
+          <InfoRow label="Dự kiến đến">{trip.estimatedArrivalTime ? formatDateTime(trip.estimatedArrivalTime) : "—"}</InfoRow>
+          <InfoRow label="Điểm đi">{trip.startAddressText || provinceName(trip.startProvinceId)}</InfoRow>
+          <InfoRow label="Điểm đến">{trip.endAddressText || provinceName(trip.endProvinceId)}</InfoRow>
+          <InfoRow label="Ngày tạo chuyến">{formatDateTime(trip.createdAt)}</InfoRow>
+        </InfoSection>
 
-        <InfoSection>
+        <InfoSection title="Ghế & giá vé">
+          <InfoRow label="Giá vé / ghế">{formatVnd(trip.priceVnd)}</InfoRow>
+          <InfoRow label="Tổng số ghế">{trip.seatTotal ?? "—"}</InfoRow>
+          <InfoRow label="Đã đặt">{bookedSeats(trip)}</InfoRow>
+          <InfoRow label="Còn trống">{trip.seatAvailable ?? "—"}</InfoRow>
+          <InfoRow label="Ghi chú của tài xế">{trip.note || "—"}</InfoRow>
+        </InfoSection>
+
+        <InfoSection title="Tài xế">
           <div className="flex items-center gap-3 py-2">
             {avatarUrl ? (
               <img src={avatarUrl} alt={trip.driverName || "Tài xế"} className="h-12 w-12 rounded-full object-cover ring-2 ring-orange-200" />
@@ -135,26 +151,50 @@ function TripDetailModal({ trip, provinceName, onClose }) {
             )}
             <div className="min-w-0">
               <p className="font-bold text-slate-900">{trip.driverName || "Không rõ tài xế"}</p>
-              <p className="text-xs text-slate-500">{trip.driverPhone || "—"}</p>
-              <p className="text-xs text-slate-500">{trip.driverEmail || "—"}</p>            
+              <p className="text-xs text-slate-500">{[trip.driverPhone, trip.driverEmail].filter(Boolean).join(" · ") || "—"}</p>
             </div>
           </div>
-          <InfoRow label="Ngày tạo chuyến">{formatDateTime(trip.createdAt)}</InfoRow>
-          <InfoRow label="Ngày Khởi hành">{formatDateTime(trip.departureTime)}</InfoRow>
-          <InfoRow label="Điểm đi">{trip.startAddressText || provinceName(trip.startProvinceId)}</InfoRow>
-          <InfoRow label="Điểm đến">{trip.endAddressText || provinceName(trip.endProvinceId)}</InfoRow>
+          <InfoRow label="Đánh giá">
+            <span className="inline-flex items-center gap-1">
+              <FaStar className="text-amber-400" /> {Number(trip.driverRating ?? 0).toFixed(1)}
+            </span>
+          </InfoRow>
         </InfoSection>
 
-        <InfoSection>
-          <InfoRow label="Giá ghế">{formatVnd(trip.priceVnd)}</InfoRow>
-          <InfoRow label="Tổng số ghế">{trip.seatTotal ?? "—"}</InfoRow>
-          <InfoRow label="Đã đặt">{bookedSeats(trip)}</InfoRow>
+        <InfoSection title="Phương tiện">
           <InfoRow label="Biển số">{trip.plateNumber || "—"}</InfoRow>
           <InfoRow label="Hãng / dòng xe">{[trip.vehicleBrand, trip.vehicleModel].filter(Boolean).join(" ") || "—"}</InfoRow>
-          <InfoRow label="Ghi chú của tài xế">{trip.note || "—"}</InfoRow>
+          {vehicleImage ? (
+            <a href={vehicleImage} target="_blank" rel="noreferrer" className="block pt-2">
+              <img src={vehicleImage} alt="Hình ảnh xe" className="h-32 w-full rounded-xl object-cover" loading="lazy" />
+            </a>
+          ) : null}
         </InfoSection>
       </div>
 
+      {pickups.length || dropoffs.length ? (
+        <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Điểm đón / trả</h4>
+          <div className="mt-2 grid gap-4 md:grid-cols-2">
+            {[{ title: "Điểm đón", list: pickups, color: "text-green-600" }, { title: "Điểm trả", list: dropoffs, color: "text-red-500" }].map((group) => (
+              <div key={group.title}>
+                <p className="text-sm font-bold text-slate-700">{group.title}</p>
+                {group.list.length ? (
+                  <ul className="mt-1 space-y-1.5">
+                    {group.list.map((stop) => (
+                      <li key={stop.id} className="flex items-start gap-2 text-sm text-slate-700">
+                        <FaMapMarkerAlt className={`mt-0.5 shrink-0 ${group.color}`} /> {stop.addressText || "—"}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-400">Không có</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
         <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
           Khách đã đặt{Array.isArray(customers) ? ` (${customers.length})` : ""}
@@ -171,55 +211,23 @@ function TripDetailModal({ trip, provinceName, onClose }) {
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
                   <th className="w-10 py-2 pr-3 text-center">STT</th>
-                  <th className="py-2 pr-3">Khách hàng</th>
-                  <th className="py-2 pr-3">Điểm đón / trả</th>
-                  <th className="py-2 pr-3">Ghi chú</th>
-                  <th className="py-2 pr-3">Đánh giá</th>
+                  <th className="py-2 pr-3">Họ tên</th>
+                  <th className="py-2 pr-3">Email</th>
+                  <th className="py-2 pr-3">Số điện thoại</th>
+                  <th className="py-2 text-right">Số ghế</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {customers.map((customer, index) => (
                   <tr key={customer.bookingId}>
                     <td className="py-2 pr-3 text-center text-slate-400">{index + 1}</td>
-                    <td className="min-w-[180px] py-2 pr-3">
-                      <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
-                        {customer.customerName || "Chưa có tên"}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                          {customer.seatCount ?? 1} ghế
-                        </span>
-                      </p>
-                      <p className="text-xs text-slate-500">{customer.customerPhone || "—"}</p>
-                      <p className="break-all text-xs text-slate-500">{customer.customerEmail || "—"}</p>
-                    </td>
-                    <td className="min-w-[220px] py-2 pr-3 text-slate-700">
-                      <p className="flex items-start gap-1.5">
-                        <FaMapMarkerAlt className="mt-0.5 shrink-0 text-green-600" title="Điểm đón" />
-                        <span>{customer.pickupAddressText || "—"}</span>
-                      </p>
-                      <p className="mt-1 flex items-start gap-1.5">
-                        <FaMapMarkerAlt className="mt-0.5 shrink-0 text-red-500" title="Điểm trả" />
-                        <span>{customer.dropoffAddressText || "—"}</span>
-                      </p>
-                    </td>
-                    <td className="max-w-[200px] py-2 pr-3 text-slate-600">
-                      {customer.note ? <span className="whitespace-pre-line">{customer.note}</span> : <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="min-w-[160px] py-2 pr-3">
-                      {customer.reviewRating ? (
-                        <>
-                          <span className="inline-flex items-center gap-0.5" title={`${customer.reviewRating}/5 sao`}>
-                            {[1, 2, 3, 4, 5].map((n) => (
-                              <FaStar key={n} className={n <= customer.reviewRating ? "text-amber-400" : "text-slate-200"} />
-                            ))}
-                            <span className="ml-1.5 text-xs font-bold text-slate-700">{customer.reviewRating}/5</span>
-                          </span>
-                          {customer.reviewComment ? (
-                            <p className="mt-1 text-xs italic text-slate-600">“{customer.reviewComment}”</p>
-                          ) : null}
-                        </>
-                      ) : (
-                        <span className="text-xs text-slate-400">Chưa đánh giá</span>
-                      )}
+                    <td className="py-2 pr-3 font-semibold text-slate-800">{customer.customerName || "Chưa có tên"}</td>
+                    <td className="py-2 pr-3 text-slate-600">{customer.customerEmail || "—"}</td>
+                    <td className="py-2 pr-3 text-slate-600">{customer.customerPhone || "—"}</td>
+                    <td className="py-2 text-right">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                        {customer.seatCount ?? 1} ghế
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -243,16 +251,17 @@ function AdminTripManagementPage() {
   const [data, setData] = useState({ items: [], totalElements: 0, totalPages: 0, statusCounts: {} });
   const [isLoading, setIsLoading] = useState(true);
   const [provinces, setProvinces] = useState([]);
-  // userId các tài xế khớp từ khóa đang áp dụng; null = không lọc tài xế
-  const [driverIds, setDriverIds] = useState(null);
-  // tripId các chuyến có khách khớp tên/SĐT đang áp dụng; null = không lọc khách hàng
-  const [customerTripIds, setCustomerTripIds] = useState(null);
+  const [drivers, setDrivers] = useState([]);
   const [selectedTrip, setSelectedTrip] = useState(null);
   const { showToast, toastElement } = useToast();
   const latestRequestRef = useRef(0);
 
   useEffect(() => {
     getAllProvinces().then((list) => setProvinces(list || [])).catch(() => {});
+    // Tài xế đã duyệt (mới có thể tạo chuyến) cho ô lọc tài xế
+    searchAdminDriversApi({ status: "APPROVED", sort: "NEWEST", page: 0, size: 100 })
+      .then((result) => setDrivers(result?.items || []))
+      .catch(() => {});
   }, []);
 
   // Danh sách xã/phường theo tỉnh đang chọn trên form
@@ -282,21 +291,7 @@ function AdminTripManagementPage() {
     const requestId = ++latestRequestRef.current;
     setIsLoading(true);
     try {
-      // Từ khóa tài xế hoặc khách hàng không khớp ai → không có chuyến nào
-      if ((driverIds && driverIds.length === 0) || (customerTripIds && customerTripIds.length === 0)) {
-        setData({ items: [], totalItems: 0, totalPages: 0 });
-        return;
-      }
-      const { driverKeyword: _ignoredDriver, customerKeyword: _ignoredCustomer, ...tripFilters } = filters;
-      const result = await searchAdminTripsApi({
-        keyword,
-        status,
-        ...tripFilters,
-        driverId: driverIds ? driverIds.join(",") : "",
-        tripIds: customerTripIds ? customerTripIds.join(",") : "",
-        page,
-        size: PAGE_SIZE,
-      });
+      const result = await searchAdminTripsApi({ keyword, status, ...filters, page, size: PAGE_SIZE });
       // Bỏ qua kết quả của request cũ về muộn hơn request mới
       if (requestId === latestRequestRef.current) setData(result);
     } catch (error) {
@@ -306,37 +301,14 @@ function AdminTripManagementPage() {
     } finally {
       if (requestId === latestRequestRef.current) setIsLoading(false);
     }
-  }, [keyword, status, filters, driverIds, customerTripIds, page, showToast]);
+  }, [keyword, status, filters, page, showToast]);
 
   useEffect(() => {
     loadTrips();
   }, [loadTrips]);
 
-  const applyFilters = async (event) => {
+  const applyFilters = (event) => {
     event?.preventDefault();
-    const driverKeyword = draft.driverKeyword.trim();
-    const customerKeyword = draft.customerKeyword.trim();
-    let nextDriverIds = null;
-    let nextCustomerTripIds = null;
-
-    try {
-      const [driversRes, customerTripsRes] = await Promise.all([
-        driverKeyword ? searchAdminDriversApi({ keyword: driverKeyword, page: 0, size: 100 }) : null,
-        customerKeyword ? searchTripIdsByCustomerApi(customerKeyword) : null,
-      ]);
-      if (driverKeyword) {
-        nextDriverIds = (driversRes?.items || []).map((driver) => driver.userId).filter(Boolean);
-      }
-      if (customerKeyword) {
-        nextCustomerTripIds = customerTripsRes || [];
-      }
-    } catch (error) {
-      showToast(getApiErrorMessage(error, "Không tìm được thông tin tài xế hoặc khách hàng"), "error");
-      return;
-    }
-
-    setDriverIds(nextDriverIds);
-    setCustomerTripIds(nextCustomerTripIds);
     setKeyword(keywordInput.trim());
     setFilters(draft);
     setPage(0);
@@ -355,8 +327,6 @@ function AdminTripManagementPage() {
     setKeyword("");
     setDraft(DEFAULT_FILTERS);
     setFilters(DEFAULT_FILTERS);
-    setDriverIds(null);
-    setCustomerTripIds(null);
     setPage(0);
   };
 
@@ -411,44 +381,39 @@ function AdminTripManagementPage() {
         <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
           <label className="block w-[340px]">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Tìm kiếm</span>
-            <input
-              type="text"
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              placeholder="Mã chuyến, địa chỉ điểm đi / điểm đến…"
-              className={`${inputClass} mt-1 block`}
-            />
+            <div className="relative mt-1">
+              <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                placeholder="Mã chuyến, địa chỉ điểm đi / điểm đến…"
+                className={`${inputClass} pl-9`}
+              />
+            </div>
           </label>
           <DateRangeCalendar
             label="Ngày khởi hành"
             fromDate={draft.fromDate}
             toDate={draft.toDate}
             maxDate="9999-12-31"
-            minWidthClass="w-[240px] min-w-0"
             onChange={({ fromDate, toDate }) => setDraft((prev) => ({ ...prev, fromDate, toDate }))}
           />
           <label className="block w-[220px]">
             <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">Tài xế</span>
-            <input
-              type="text"
-              value={draft.driverKeyword}
-              onChange={(e) => setDraft((prev) => ({ ...prev, driverKeyword: e.target.value }))}
-              placeholder="Tên hoặc email tài xế"
+            <select
+              value={draft.driverId}
+              onChange={(e) => setDraft((prev) => ({ ...prev, driverId: e.target.value }))}
               className={`${inputClass} mt-1 block`}
-            />
+            >
+              <option value="">Tất cả</option>
+              {drivers.map((driver) => (
+                <option key={driver.userId} value={driver.userId}>
+                  {driver.fullName || driver.email}{driver.phoneNumber ? ` · ${driver.phoneNumber}` : ""}
+                </option>
+              ))}
+            </select>
           </label>
-          <label className="block w-[220px]">
-            <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">Khách hàng</span>
-            <input
-              type="text"
-              value={draft.customerKeyword}
-              onChange={(e) => setDraft((prev) => ({ ...prev, customerKeyword: e.target.value }))}
-              placeholder="Tên hoặc SĐT khách hàng"
-              className={`${inputClass} mt-1 block`}
-            />
-          </label>
-          {/* Ngắt dòng: bộ lọc địa điểm nằm ở hàng dưới */}
-          <div className="h-0 basis-full" />
           {locationFilters("start", "Tỉnh đi", "Xã/phường đi")}
           {locationFilters("end", "Tỉnh đến", "Xã/phường đến")}
           <Button type="submit" disabled={isLoading}>
@@ -496,15 +461,15 @@ function AdminTripManagementPage() {
         ) : (
           <>
             <div className={`overflow-x-auto transition-opacity ${isLoading ? "opacity-60" : ""}`}>
-              <table className="w-full min-w-[1040px] text-sm">
+              <table className="w-full min-w-[960px] text-sm">
                 <thead>
                   <tr className="border-b-2 border-slate-300 text-left text-xs uppercase tracking-wide text-slate-400">
                     <th className="w-12 py-3 pr-3 text-center">STT</th>
-                    <th className="w-[150px] whitespace-nowrap py-3 pr-3">Mã chuyến</th>
                     <th className="py-3 pr-3">Tuyến</th>
                     <th className="py-3 pr-3">Khởi hành</th>
                     <th className="py-3 pr-3">Tài xế</th>
-                    <th className="py-3 pr-3 text-center">Ghế đã đặt / Giá vé</th>
+                    <th className="py-3 pr-3 text-center">Ghế đã đặt</th>
+                    <th className="py-3 pr-3 text-center">Giá vé</th>
                     <th className="py-3 pr-3 text-center">Trạng thái</th>
                     <th className="py-3 text-right">Thao tác</th>
                   </tr>
@@ -515,9 +480,6 @@ function AdminTripManagementPage() {
                     return (
                       <tr key={trip.id} className="border-b border-slate-200 align-middle hover:bg-slate-50/70">
                         <td className="py-3 pr-3 text-center font-semibold text-slate-500">{page * PAGE_SIZE + index + 1}</td>
-                        <td className="w-[150px] max-w-[150px] break-all py-3 pr-3 font-mono text-xs text-slate-500">
-                          {trip.id || "—"}
-                        </td>
                         <td className="max-w-[300px] py-3 pr-3">
                           {(() => {
                             const provinceRoute = routeText(provinceMap[trip.startProvinceId], provinceMap[trip.endProvinceId]);
@@ -540,10 +502,10 @@ function AdminTripManagementPage() {
                             {[trip.driverEmail, trip.plateEmail].filter(Boolean).join(" · ") || "—"}
                           </p>
                         </td>
-                        <td className="py-3 pr-3 text-center">
-                          <p className="font-bold text-slate-800">{bookedSeats(trip)}/{trip.seatTotal ?? 0} ghế</p>
-                          <p className="text-xs text-slate-500">{formatVnd(trip.priceVnd)}</p>
+                        <td className="py-3 pr-3 text-center font-bold text-slate-800">
+                          {bookedSeats(trip)}/{trip.seatTotal ?? 0}
                         </td>
+                        <td className="py-3 pr-3 text-right font-bold text-slate-800">{formatVnd(trip.priceVnd)}</td>
                         <td className="py-3 pr-3 text-center font-semibold text-slate-800">
                           <StatusBadge tone={tripStatus.tone}>{tripStatus.label}</StatusBadge>
                         </td>

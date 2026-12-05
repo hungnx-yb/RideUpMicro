@@ -74,7 +74,6 @@ public class DriverResponse {
     Boolean isVehicleVerified;
     Boolean isVehicleActive;
     // Xe bị từ chối: isVehicleVerified = false nhưng có thời điểm + lý do từ chối
-    LocalDateTime vehicleApprovedAt;
     LocalDateTime vehicleRejectedAt;
     String vehicleRejectionReason;
 

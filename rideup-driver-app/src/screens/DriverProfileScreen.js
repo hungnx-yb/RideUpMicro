@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
+import { 
+  View, 
+  Text, 
+  TextInput, 
+  TouchableOpacity, 
+  StyleSheet, 
   ActivityIndicator,
   ScrollView,
   Alert,
@@ -23,12 +23,11 @@ import { apiService } from '../services/apiService';
 import { BASE_URL } from '../config/api';
 import FaceVerificationModal from '../components/FaceVerificationModal';
 import { resolveImageUrl } from '../utils/imageUrl';
-import CommissionSimulatorModal from '../components/CommissionSimulatorModal';
 
-const COLORS = {
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',
-  text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
-  border: '#E2E8F0', success: '#10b981', warning: '#f59e0b'
+const COLORS = { 
+  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
+  text: '#0F172A', textMuted: '#64748B', error: '#ef4444', 
+  border: '#E2E8F0', success: '#10b981', warning: '#f59e0b' 
 };
 
 // Helpers chuyển đổi định dạng ngày giữa UI (DD/MM/YYYY) và Backend API (YYYY-MM-DD)
@@ -111,11 +110,6 @@ export default function DriverProfileScreen({ navigation, route }) {
   });
 
   const [driver, setDriver] = useState(null);
-  const [avatarError, setAvatarError] = useState(false);
-
-  useEffect(() => {
-    setAvatarError(false);
-  }, [user.avatarUrl, driver?.portraitImage]);
   const [vehicle, setVehicle] = useState(null);
   const [profileMetrics, setProfileMetrics] = useState({
     reviewCount: 0,
@@ -282,7 +276,7 @@ export default function DriverProfileScreen({ navigation, route }) {
       const userRes = await apiService.getMyUserInfo();
       const userData = userRes?.data?.result;
       if (userData) setUser(userData);
-
+      
       let driverData = null;
       try {
         const driverRes = await apiService.getMyDriverProfile();
@@ -393,7 +387,7 @@ export default function DriverProfileScreen({ navigation, route }) {
   const handleLogout = () => {
     Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất?", [
       { text: "Hủy", style: "cancel" },
-      {
+      { 
         text: "Đăng xuất", style: "destructive",
         onPress: async () => {
           await AsyncStorage.removeItem('accessToken');
@@ -414,7 +408,7 @@ export default function DriverProfileScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-
+        
         {/* Header Section */}
         <View style={styles.headerCover}>
           <View style={styles.headerActions}>
@@ -438,26 +432,20 @@ export default function DriverProfileScreen({ navigation, route }) {
 
         {/* Profile Info Card */}
         <View style={styles.profileCard}>
-          {/* Ảnh đại diện tài xế lấy từ hồ sơ đã duyệt, không cho tự đổi */}
-          <View style={styles.avatarContainer}>
-            {(user.avatarUrl || driver?.portraitImage) && !avatarError ? (
-              <Image
-                source={{ uri: resolveImageUrl(user.avatarUrl || driver?.portraitImage) }}
-                style={styles.avatar}
-                onError={() => setAvatarError(true)}
-              />
-            ) : (
-              /* Ảnh chân dung mẫu khi tài xế chưa có ảnh */
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={58} color="#94A3B8" style={{ marginTop: 14 }} />
-              </View>
-            )}
-          </View>
+          <TouchableOpacity style={styles.avatarContainer} onPress={handleUpdateAvatar}>
+            <Image 
+              source={user.avatarUrl ? { uri: resolveImageUrl(user.avatarUrl) } : require('../../assets/images/react-logo.png')} 
+              style={styles.avatar} 
+            />
+            <View style={styles.editAvatarBadge}>
+              <Ionicons name="camera" size={14} color={COLORS.background} />
+            </View>
+          </TouchableOpacity>
 
           <View style={styles.infoContainer}>
             <Text style={styles.nameText}>{user.fullName || 'Tài xế đối tác'}</Text>
             <Text style={styles.emailText}>{user.email}</Text>
-
+            
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={12} color={COLORS.warning} />
               <Text style={styles.ratingText}>
@@ -485,9 +473,9 @@ export default function DriverProfileScreen({ navigation, route }) {
               subtitle={
                 loading ? "Đang tải…"
                   : !vehicle ? "Chưa đăng ký phương tiện"
-                    : vehicle.rejectedAt ? "Bị từ chối · Bấm để xem lý do"
-                      : vehicle.isVerified ? "Đã duyệt"
-                        : "Đang chờ duyệt"
+                  : vehicle.rejectedAt ? "Bị từ chối · Bấm để xem lý do"
+                  : vehicle.isVerified ? "Đã duyệt"
+                  : "Đang chờ duyệt"
               }
               onPress={async () => {
                 try {
@@ -501,11 +489,11 @@ export default function DriverProfileScreen({ navigation, route }) {
                 } catch (e) {
                   Alert.alert('Thông báo', 'Không thể lấy thông tin phương tiện lúc này.');
                 }
-              }}
+              }} 
             />
             <View style={styles.divider} />
-            <MenuItem
-              icon="document-text" title="Giấy phép & Hồ sơ"
+            <MenuItem 
+              icon="document-text" title="Giấy phép & Hồ sơ" 
               subtitle={driver ? (driver.status === 'APPROVED' ? "Hồ sơ hợp lệ" : "Đang chờ duyệt") : "Đang tải / Chưa cập nhật"}
               onPress={async () => {
                 try {
@@ -519,14 +507,14 @@ export default function DriverProfileScreen({ navigation, route }) {
                 } catch (e) {
                   Alert.alert('Thông báo', 'Không thể lấy thông tin hồ sơ lúc này.');
                 }
-              }}
+              }} 
             />
             <View style={styles.divider} />
-            <MenuItem
-              icon="scan-circle"
-              title="Xác thực khuôn mặt"
+            <MenuItem 
+              icon="scan-circle" 
+              title="Xác thực khuôn mặt" 
               subtitle={
-                driver?.isFaceEnrolled
+                driver?.isFaceEnrolled 
                   ? "Đã kích hoạt"
                   : "Chưa đăng ký • Cần chụp ảnh chân dung"
               }
@@ -534,12 +522,12 @@ export default function DriverProfileScreen({ navigation, route }) {
               onPress={() => {
                 setFaceModalMode('enroll');
                 setIsFaceModalVisible(true);
-              }}
+              }} 
             />
             <View style={styles.divider} />
-            <MenuItem
+            <MenuItem 
               icon="card" title="Ví & Dòng tiền Stripe" subtitle="Điểm uy tín, liên kết Stripe & bù trừ nợ"
-              onPress={() => navigation.navigate('Wallet')}
+              onPress={() => navigation.navigate('Wallet')} 
             />
           </View>
         </View>
@@ -547,57 +535,57 @@ export default function DriverProfileScreen({ navigation, route }) {
         <View style={styles.menuSection}>
           <Text style={styles.sectionTitle}>TÀI KHOẢN</Text>
           <View style={styles.menuCard}>
-            <MenuItem
-              icon="person" title="Thông tin cá nhân"
+            <MenuItem 
+              icon="person" title="Thông tin cá nhân" 
               onPress={() => {
                 const formattedDob = formatDateToDisplay(user.dateOfBirth || '');
                 setDatePickerDate(parseDateForPicker(user.dateOfBirth || ''));
                 setEditForm({
-                  fullName: user.fullName || '',
+                  fullName: user.fullName || '', 
                   phoneNumber: user.phoneNumber || '',
-                  dateOfBirth: formattedDob,
+                  dateOfBirth: formattedDob, 
                   gender: user.gender || 'MALE'
                 });
                 setShowDatePicker(false);
                 setIsEditModalVisible(true);
-              }}
+              }} 
             />
             <View style={styles.divider} />
-            <MenuItem
-              icon="settings" title="Cài đặt ứng dụng"
-              onPress={() => Alert.alert('Tính năng', 'Cài đặt sắp ra mắt')}
+            <MenuItem 
+              icon="settings" title="Cài đặt ứng dụng" 
+              onPress={() => Alert.alert('Tính năng', 'Cài đặt sắp ra mắt')} 
             />
             <View style={styles.divider} />
-            <MenuItem
-              icon="log-out" title="Đăng xuất" isDestructive={true}
-              onPress={handleLogout}
+            <MenuItem 
+              icon="log-out" title="Đăng xuất" isDestructive={true} 
+              onPress={handleLogout} 
             />
           </View>
         </View>
       </ScrollView>
 
       {/* Edit Profile Modal */}
-      <Modal
-        visible={isEditModalVisible}
-        animationType="slide"
-        transparent
+      <Modal 
+        visible={isEditModalVisible} 
+        animationType="slide" 
+        transparent 
         onRequestClose={() => setIsEditModalVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
           style={styles.keyboardAvoidingView}
         >
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
+          <TouchableOpacity 
+            style={styles.modalOverlay} 
+            activeOpacity={1} 
             onPress={() => setIsEditModalVisible(false)}
           >
-            <TouchableOpacity
-              style={styles.modalContent}
-              activeOpacity={1}
+            <TouchableOpacity 
+              style={styles.modalContent} 
+              activeOpacity={1} 
               onPress={(e) => e?.stopPropagation?.()}
             >
-              <ScrollView
+              <ScrollView 
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.editModalScroll}
@@ -611,18 +599,18 @@ export default function DriverProfileScreen({ navigation, route }) {
 
                 <View style={styles.formGroup}>
                   <Text style={styles.label}>Họ và tên</Text>
-                  <TextInput
+                  <TextInput 
                     style={styles.input} value={editForm.fullName} editable={false}
-                    onChangeText={(t) => setEditForm(p => ({ ...p, fullName: t }))}
+                    onChangeText={(t) => setEditForm(p => ({...p, fullName: t}))}
                     placeholder="Nhập họ và tên" placeholderTextColor={COLORS.textMuted}
                   />
                 </View>
 
                 <View style={styles.formGroup}>
                   <Text style={styles.label}>Số điện thoại</Text>
-                  <TextInput
+                  <TextInput 
                     style={styles.input} value={editForm.phoneNumber} keyboardType="phone-pad" editable={false}
-                    onChangeText={(t) => setEditForm(p => ({ ...p, phoneNumber: t }))}
+                    onChangeText={(t) => setEditForm(p => ({...p, phoneNumber: t}))}
                     placeholder="Nhập số điện thoại" placeholderTextColor={COLORS.textMuted}
                   />
                 </View>
@@ -631,23 +619,23 @@ export default function DriverProfileScreen({ navigation, route }) {
                   <View style={styles.labelRow}>
                     <Text style={styles.label}>Ngày sinh (DD/MM/YYYY)</Text>
                   </View>
-                  <TouchableOpacity
-                    style={styles.datePickerInputWrapper}
+                  <TouchableOpacity 
+                    style={styles.datePickerInputWrapper} 
                     disabled
                     activeOpacity={0.9}
                   >
-                    <TextInput
-                      style={[styles.input, { flex: 1, borderWidth: 0, height: '100%', paddingHorizontal: 0 }]}
-                      value={editForm.dateOfBirth}
+                    <TextInput 
+                      style={[styles.input, { flex: 1, borderWidth: 0, height: '100%', paddingHorizontal: 0 }]} 
+                      value={editForm.dateOfBirth} 
                       editable={false}
                       onChangeText={(t) => {
-                        setEditForm(p => ({ ...p, dateOfBirth: t }));
+                        setEditForm(p => ({...p, dateOfBirth: t}));
                         const parsed = parseDateForPicker(t);
                         if (parsed && !isNaN(parsed.getTime())) {
                           setDatePickerDate(parsed);
                         }
                       }}
-                      placeholder="DD/MM/YYYY (VD: 15/01/2000)"
+                      placeholder="DD/MM/YYYY (VD: 15/01/2000)" 
                       placeholderTextColor={COLORS.textMuted}
                       keyboardType="numbers-and-punctuation"
                       maxLength={10}
@@ -661,8 +649,8 @@ export default function DriverProfileScreen({ navigation, route }) {
                       <Text style={styles.datePickerHeaderLabel}>
                         Ngày đã chọn: <Text style={styles.datePickerHeaderValue}>{editForm.dateOfBirth || 'Chưa chọn'}</Text>
                       </Text>
-                      <TouchableOpacity
-                        style={styles.datePickerCloseBtn}
+                      <TouchableOpacity 
+                        style={styles.datePickerCloseBtn} 
                         onPress={() => setShowDatePicker(false)}
                       >
                         <Ionicons name="close" size={20} color={COLORS.textMuted} />
@@ -694,8 +682,8 @@ export default function DriverProfileScreen({ navigation, route }) {
                     />
 
                     {Platform.OS === 'ios' && (
-                      <TouchableOpacity
-                        style={styles.pickerDoneBtn}
+                      <TouchableOpacity 
+                        style={styles.pickerDoneBtn} 
                         onPress={() => setShowDatePicker(false)}
                       >
                         <Text style={styles.pickerDoneText}>Xác nhận</Text>
@@ -708,8 +696,8 @@ export default function DriverProfileScreen({ navigation, route }) {
                   <Text style={styles.label}>Giới tính</Text>
                   <View style={styles.genderRow}>
                     {['MALE', 'FEMALE', 'OTHER'].map(g => (
-                      <TouchableOpacity
-                        key={g}
+                      <TouchableOpacity 
+                        key={g} 
                         style={[styles.genderBtn, editForm.gender === g && styles.genderBtnActive]}
                         disabled
                       >
@@ -740,100 +728,100 @@ export default function DriverProfileScreen({ navigation, route }) {
             <Text style={styles.fullScreenTitle}>Phương Tiện Của Tôi</Text>
             <View style={{ width: 36 }} />
           </View>
-
+          
           {vehicle ? (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
-              {/* Ảnh Xe */}
-              {vehicle.vehicleImage && (
-                <View style={styles.vehicleImageContainer}>
-                  <Image
-                    source={{ uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${vehicle.vehicleImage}` }}
-                    style={styles.vehicleImage}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
+                  {/* Ảnh Xe */}
+                  {vehicle.vehicleImage && (
+                    <View style={styles.vehicleImageContainer}>
+                      <Image 
+                        source={{ uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${vehicle.vehicleImage}` }} 
+                        style={styles.vehicleImage} 
+                        resizeMode="cover"
+                      />
+                    </View>
+                  )}
 
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Trạng thái</Text>
-                {vehicle.rejectedAt ? (
-                  <View style={[styles.statusBadge, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
-                    <Text style={[styles.statusText, { color: COLORS.error }]}>BỊ TỪ CHỐI</Text>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Trạng thái</Text>
+                    {vehicle.rejectedAt ? (
+                      <View style={[styles.statusBadge, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
+                        <Text style={[styles.statusText, { color: COLORS.error }]}>BỊ TỪ CHỐI</Text>
+                      </View>
+                    ) : vehicle.isVerified ? (
+                      <View style={[styles.statusBadge, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
+                        <Text style={[styles.statusText, { color: COLORS.success }]}>ĐÃ DUYỆT</Text>
+                      </View>
+                    ) : (
+                      <View style={[styles.statusBadge, { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
+                        <Text style={[styles.statusText, { color: COLORS.warning }]}>CHỜ DUYỆT</Text>
+                      </View>
+                    )}
                   </View>
-                ) : vehicle.isVerified ? (
-                  <View style={[styles.statusBadge, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-                    <Text style={[styles.statusText, { color: COLORS.success }]}>ĐÃ DUYỆT</Text>
-                  </View>
-                ) : (
-                  <View style={[styles.statusBadge, { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
-                    <Text style={[styles.statusText, { color: COLORS.warning }]}>CHỜ DUYỆT</Text>
-                  </View>
-                )}
-              </View>
 
-              {/* Cảnh báo lý do từ chối xe */}
-              {vehicle.rejectedAt && (
-                <View style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                  borderColor: 'rgba(239, 68, 68, 0.25)',
-                  borderWidth: 1,
-                  borderRadius: 12,
-                  padding: 12,
-                  marginTop: 4,
-                  marginBottom: 12
-                }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                    <Ionicons name="alert-circle" size={18} color={COLORS.error} style={{ marginRight: 6 }} />
-                    <Text style={{ color: COLORS.error, fontWeight: 'bold', fontSize: 13 }}>Lý do từ chối phê duyệt:</Text>
+                  {/* Cảnh báo lý do từ chối xe */}
+                  {vehicle.rejectedAt && (
+                    <View style={{
+                      backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                      borderColor: 'rgba(239, 68, 68, 0.25)',
+                      borderWidth: 1,
+                      borderRadius: 12,
+                      padding: 12,
+                      marginTop: 4,
+                      marginBottom: 12
+                    }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                        <Ionicons name="alert-circle" size={18} color={COLORS.error} style={{ marginRight: 6 }} />
+                        <Text style={{ color: COLORS.error, fontWeight: 'bold', fontSize: 13 }}>Lý do từ chối phê duyệt:</Text>
+                      </View>
+                      <Text style={{ color: COLORS.text, fontSize: 13, lineHeight: 18, marginLeft: 24 }}>
+                        {vehicle.rejectionReason || 'Hồ sơ phương tiện không hợp lệ. Vui lòng cập nhật lại thông tin/hình ảnh xe.'}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Biển số xe</Text>
+                    <View style={styles.plateBox}>
+                      <Text style={styles.plateText}>{vehicle.plateNumber}</Text>
+                    </View>
                   </View>
-                  <Text style={{ color: COLORS.text, fontSize: 13, lineHeight: 18, marginLeft: 24 }}>
-                    {vehicle.rejectionReason || 'Hồ sơ phương tiện không hợp lệ. Vui lòng cập nhật lại thông tin/hình ảnh xe.'}
-                  </Text>
-                </View>
-              )}
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Thương hiệu</Text>
+                    <Text style={styles.infoValue}>{vehicle.vehicleBrand}</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Dòng xe</Text>
+                    <Text style={styles.infoValue}>{vehicle.vehicleModel} ({vehicle.vehicleColor})</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Năm sản xuất</Text>
+                    <Text style={styles.infoValue}>{vehicle.vehicleYear || 'Chưa cập nhật'}</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Loại xe</Text>
+                    <Text style={styles.infoValue}>{vehicle.vehicleType === 'CAR_4_SEAT' ? 'Xe 4 chỗ' : vehicle.vehicleType === 'CAR_7_SEAT' ? 'Xe 7 chỗ' : vehicle.vehicleType}</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Số ghế đăng ký</Text>
+                    <Text style={styles.infoValue}>{vehicle.seatCapacity} chỗ</Text>
+                  </View>
+                  <View style={styles.divider} />
               <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Biển số xe</Text>
-                <View style={styles.plateBox}>
-                  <Text style={styles.plateText}>{vehicle.plateNumber}</Text>
-                </View>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Thương hiệu</Text>
-                <Text style={styles.infoValue}>{vehicle.vehicleBrand}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Dòng xe</Text>
-                <Text style={styles.infoValue}>{vehicle.vehicleModel} ({vehicle.vehicleColor})</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Năm sản xuất</Text>
-                <Text style={styles.infoValue}>{vehicle.vehicleYear || 'Chưa cập nhật'}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Loại xe</Text>
-                <Text style={styles.infoValue}>{vehicle.vehicleType === 'CAR_4_SEAT' ? 'Xe 4 chỗ' : vehicle.vehicleType === 'CAR_7_SEAT' ? 'Xe 7 chỗ' : vehicle.vehicleType}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Số ghế đăng ký</Text>
-                <Text style={styles.infoValue}>{vehicle.seatCapacity} chỗ</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Hạn đăng kiểm</Text>
-                <Text style={[styles.infoValue, { color: COLORS.primary }]}>{vehicle.registrationExpiryDate || 'Chưa cập nhật'}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Hạn bảo hiểm</Text>
-                <Text style={[styles.infoValue, { color: COLORS.primary }]}>{vehicle.insuranceExpiryDate || 'Chưa cập nhật'}</Text>
-              </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Hạn đăng kiểm</Text>
+                    <Text style={[styles.infoValue, { color: COLORS.primary }]}>{vehicle.registrationExpiryDate || 'Chưa cập nhật'}</Text>
+                  </View>
+                  <View style={styles.divider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Hạn bảo hiểm</Text>
+                    <Text style={[styles.infoValue, { color: COLORS.primary }]}>{vehicle.insuranceExpiryDate || 'Chưa cập nhật'}</Text>
+                  </View>
 
               {/* Ảnh giấy tờ xe: đăng ký (2 mặt), đăng kiểm, bảo hiểm */}
               {(() => {
@@ -874,27 +862,27 @@ export default function DriverProfileScreen({ navigation, route }) {
               })()}
             </ScrollView>
           ) : (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={{ color: COLORS.textMuted }}>Đang tải...</Text>
-            </View>
-          )}
+              <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <Text style={{ color: COLORS.textMuted }}>Đang tải...</Text>
+              </View>
+            )}
 
         </View>
       </Modal>
 
       {/* Edit Vehicle Modal (Full Screen) */}
       <Modal visible={isEditVehicleModalVisible} animationType="slide" transparent={false}>
-        <KeyboardAvoidingView
-          style={{ flex: 1, backgroundColor: COLORS.background }}
+        <KeyboardAvoidingView 
+          style={{ flex: 1, backgroundColor: COLORS.background }} 
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={{ flex: 1, paddingTop: Math.max(insets.top, 40) }}>
             <View style={styles.fullScreenHeader}>
-              <TouchableOpacity
+              <TouchableOpacity 
                 onPress={() => {
                   setIsEditVehicleModalVisible(false);
                   setTimeout(() => setIsVehicleModalVisible(true), 150);
-                }}
+                }} 
                 style={{ padding: 4 }}
               >
                 <Ionicons name="arrow-back" size={28} color={COLORS.text} />
@@ -903,8 +891,8 @@ export default function DriverProfileScreen({ navigation, route }) {
               <View style={{ width: 36 }} />
             </View>
 
-            <ScrollView
-              showsVerticalScrollIndicator={false}
+            <ScrollView 
+              showsVerticalScrollIndicator={false} 
               contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
               keyboardShouldPersistTaps="handled"
             >
@@ -1058,7 +1046,7 @@ export default function DriverProfileScreen({ navigation, route }) {
               {/* Ảnh phương tiện */}
               <View style={styles.formGroup}>
                 <Text style={styles.label}>Ảnh phương tiện</Text>
-                <TouchableOpacity
+                <TouchableOpacity 
                   style={{
                     height: 140,
                     borderRadius: 12,
@@ -1075,10 +1063,10 @@ export default function DriverProfileScreen({ navigation, route }) {
                   {vehicleEditForm.vehicleImageUri ? (
                     <Image source={{ uri: vehicleEditForm.vehicleImageUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                   ) : vehicle?.vehicleImage ? (
-                    <Image
-                      source={{ uri: vehicle.vehicleImage.startsWith('http') ? vehicle.vehicleImage : `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${vehicle.vehicleImage}` }}
-                      style={{ width: '100%', height: '100%' }}
-                      resizeMode="cover"
+                    <Image 
+                      source={{ uri: vehicle.vehicleImage.startsWith('http') ? vehicle.vehicleImage : `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${vehicle.vehicleImage}` }} 
+                      style={{ width: '100%', height: '100%' }} 
+                      resizeMode="cover" 
                     />
                   ) : (
                     <View style={{ alignItems: 'center' }}>
@@ -1093,7 +1081,7 @@ export default function DriverProfileScreen({ navigation, route }) {
               <View style={styles.formGroup}>
                 <Text style={styles.label}>Ảnh giấy đăng ký / bảo hiểm (nếu muốn cập nhật lại)</Text>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <TouchableOpacity
+                  <TouchableOpacity 
                     style={{
                       flex: 1,
                       height: 100,
@@ -1118,7 +1106,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                     )}
                   </TouchableOpacity>
 
-                  <TouchableOpacity
+                  <TouchableOpacity 
                     style={{
                       flex: 1,
                       height: 100,
@@ -1146,9 +1134,9 @@ export default function DriverProfileScreen({ navigation, route }) {
               </View>
 
               {/* Nút lưu thay đổi */}
-              <TouchableOpacity
-                style={[styles.saveBtn, { marginTop: 12 }]}
-                onPress={handleUpdateVehicle}
+              <TouchableOpacity 
+                style={[styles.saveBtn, { marginTop: 12 }]} 
+                onPress={handleUpdateVehicle} 
                 disabled={vehicleSaving}
               >
                 {vehicleSaving ? (
@@ -1175,7 +1163,7 @@ export default function DriverProfileScreen({ navigation, route }) {
             <Text style={styles.fullScreenTitle}>Hồ Sơ & Giấy Tờ</Text>
             <View style={{ width: 36 }} />
           </View>
-
+          
           {driver ? (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
               <View style={styles.infoRow}>
@@ -1191,16 +1179,16 @@ export default function DriverProfileScreen({ navigation, route }) {
                 <Text style={styles.infoLabel}>Số CMND/CCCD</Text>
                 <Text style={styles.infoValue}>{driver.cccd || 'Chưa cập nhật'}</Text>
               </View>
-
+              
               {/* Ảnh CCCD */}
               {(driver.cccdImageFront || driver.cccdImageBack) && (
                 <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, marginBottom: 16 }}>
                   {driver.cccdImageFront && (
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.infoLabel, { marginBottom: 8, fontSize: 13 }]}>Mặt trước</Text>
-                      <Image
-                        source={{ uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${driver.cccdImageFront}` }}
-                        style={styles.documentImage}
+                      <Image 
+                        source={{ uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${driver.cccdImageFront}` }} 
+                        style={styles.documentImage} 
                         resizeMode="cover"
                       />
                     </View>
@@ -1208,9 +1196,9 @@ export default function DriverProfileScreen({ navigation, route }) {
                   {driver.cccdImageBack && (
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.infoLabel, { marginBottom: 8, fontSize: 13 }]}>Mặt sau</Text>
-                      <Image
-                        source={{ uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${driver.cccdImageBack}` }}
-                        style={styles.documentImage}
+                      <Image 
+                        source={{ uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${driver.cccdImageBack}` }} 
+                        style={styles.documentImage} 
                         resizeMode="cover"
                       />
                     </View>
@@ -1270,7 +1258,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                         <Text style={[styles.infoLabel, { marginBottom: 6, fontSize: 12, color: COLORS.textMuted }]}>
                           Mặt sau (QR)
                         </Text>
-                        <Image
+                        <Image 
                           source={{
                             uri: `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${driver.gplxImageBack}`
                           }}
@@ -1313,7 +1301,7 @@ export default function DriverProfileScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-
+  
   // Header 
   headerCover: { backgroundColor: COLORS.primary, height: 140, padding: 20, paddingTop: 40, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
   headerActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

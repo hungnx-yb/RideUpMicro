@@ -35,7 +35,7 @@ const getStatusColor = (status) => {
   if (s === 'COMPLETED') return { bg: 'rgba(16, 185, 129, 0.15)', text: COLORS.success, label: 'HOÀN THÀNH' };
   if (s === 'CANCELLED' || s === 'CANCELED') return { bg: 'rgba(239, 68, 68, 0.15)', text: COLORS.error, label: 'ĐÃ HỦY' };
   if (s === 'FULL') return { bg: 'rgba(245, 158, 11, 0.15)', text: COLORS.warning, label: 'ĐÃ ĐẦY' };
-  return { bg: 'rgba(34, 197, 94, 0.15)', text: '#16A34A', label: 'MỞ BÁN' }; // OPEN
+  return { bg: 'rgba(255, 255, 255, 0.1)', text: COLORS.text, label: 'MỞ BÁN' }; // OPEN
 };
 
 // Booking status config (Vietnamese labels)
@@ -165,7 +165,7 @@ const DropdownSelect = ({ label, placeholder, value, options, onSelect, disabled
   );
 };
 
-export default function DriverTripsScreen({ navigation, route }) {
+export default function DriverTripsScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -349,15 +349,6 @@ export default function DriverTripsScreen({ navigation, route }) {
     }
   };
 
-  // Mở thẳng chi tiết chuyến khi đi từ thông báo (vd: có yêu cầu đặt xe mới cần duyệt)
-  useEffect(() => {
-    const targetTripId = route?.params?.tripId;
-    if (!targetTripId) return;
-    handleTripPress({ id: targetTripId });
-    navigation.setParams({ tripId: undefined, openAt: undefined });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route?.params?.tripId, route?.params?.openAt]);
-
   const onRefresh = () => {
     setRefreshing(true);
     fetchTrips(0, activeTab);
@@ -491,11 +482,11 @@ export default function DriverTripsScreen({ navigation, route }) {
     let confirmBtnText = 'Hoàn thành';
 
     if (!isStripe && !isPaid) {
-      msg = `Hành khách ${userName} : ${amountStr}.\n`;
-      confirmBtnText = 'Xác nhận trả khách';
+      msg = `Hành khách "${userName}" thanh toán TIỀN MẶT: ${amountStr}.\n\nBạn đã nhận đủ ${amountStr} tiền mặt từ khách trước khi trả khách chưa?`;
+      confirmBtnText = 'Đã thu tiền & Hoàn thành';
     } else if (isStripe) {
-      msg = `Hành khách "${userName}" đã thanh toán/cọc qua thẻ Stripe (${amountStr}).\n\nTiền sẽ được tự động quyết toán vào ví của bạn.`;
-      confirmBtnText = 'Xác nhận trả khách';
+      msg = `Hành khách "${userName}" đã thanh toán/cọc qua thẻ Stripe (${amountStr}).\n\nTiền sẽ được tự động quyết toán vào ví của bạn (⛔ Không thu tiền mặt của khách).`;
+      confirmBtnText = 'Xác nhận hoàn thành';
     }
 
     Alert.alert('Hoàn thành chuyến', msg, [
@@ -724,7 +715,7 @@ export default function DriverTripsScreen({ navigation, route }) {
               <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
             </View>
             <Text style={styles.tripTime}>{time}</Text>
-            <Text style={styles.tripDate}>  {date}</Text>
+            <Text style={styles.tripDate}>•  {date}</Text>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: sColor.bg }]}>
             <Text style={[styles.statusText, { color: sColor.text }]}>{sColor.label}</Text>
@@ -735,16 +726,20 @@ export default function DriverTripsScreen({ navigation, route }) {
 
         {/* Lộ trình Timeline (Hiển thị đầy đủ Tỉnh/Thành + Phường/Xã các điểm đón/trả) */}
         <View style={styles.timelineContainer}>
+          <View style={styles.timelineGraphic}>
+            <View style={styles.timelineDotStart} />
+            <View style={styles.timelineLine} />
+            <View style={styles.timelineDotEnd}>
+              <View style={styles.timelineDotInner} />
+            </View>
+          </View>
           <View style={styles.timelineContent}>
             {/* Điểm đón */}
             <View style={styles.locationBlock}>
-              <View style={styles.locationLabelRow}>
-                <Ionicons name="location" size={16} color={COLORS.primary} style={styles.locationIcon} />
-                <Text style={[styles.locationLabel, { marginBottom: 0 }]}>ĐIỂM ĐÓN</Text>
-              </View>
-              <Text style={[styles.locationText, styles.locationIndent]} numberOfLines={1}>{item.startAddressText || 'Điểm đón'}</Text>
+              <Text style={styles.locationLabel}>ĐIỂM ĐÓN</Text>
+              <Text style={styles.locationText} numberOfLines={1}>{item.startAddressText || 'Điểm đón'}</Text>
               {item.stops?.filter(s => s.stopType === 'PICKUP').map((s, i) => (
-                <Text key={`pickup-${i}`} style={[styles.subLocationText, styles.locationIndent]} numberOfLines={1}>
+                <Text key={`pickup-${i}`} style={styles.subLocationText} numberOfLines={1}>
                   ↳ {s.addressText}
                 </Text>
               ))}
@@ -752,13 +747,10 @@ export default function DriverTripsScreen({ navigation, route }) {
 
             {/* Điểm trả */}
             <View style={[styles.locationBlock, { marginTop: 14 }]}>
-              <View style={styles.locationLabelRow}>
-                <Ionicons name="flag" size={15} color={COLORS.success} style={styles.locationIcon} />
-                <Text style={[styles.locationLabel, { marginBottom: 0 }]}>ĐIỂM TRẢ</Text>
-              </View>
-              <Text style={[styles.locationText, styles.locationIndent]} numberOfLines={1}>{item.endAddressText || 'Điểm đến'}</Text>
+              <Text style={styles.locationLabel}>ĐIỂM TRẢ</Text>
+              <Text style={styles.locationText} numberOfLines={1}>{item.endAddressText || 'Điểm đến'}</Text>
               {item.stops?.filter(s => s.stopType === 'DROPOFF').map((s, i) => (
-                <Text key={`dropoff-${i}`} style={[styles.subLocationText, styles.locationIndent]} numberOfLines={1}>
+                <Text key={`dropoff-${i}`} style={styles.subLocationText} numberOfLines={1}>
                   ↳ {s.addressText}
                 </Text>
               ))}
@@ -807,30 +799,26 @@ export default function DriverTripsScreen({ navigation, route }) {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <Text style={styles.bookingName} numberOfLines={1}>{item.passengerName || item.userName || 'Khách hàng'}</Text>
+                {!!item.bookingCode && (
+                  <View style={styles.bookingCodeBadge}>
+                    <Text style={styles.bookingCodeText}>#{item.bookingCode}</Text>
+                  </View>
+                )}
               </View>
+              {!!item.passengerPhone && (
+                <Text style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 1 }}>
+                  📞 {item.passengerPhone}
+                </Text>
+              )}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                <Text style={styles.bookingSub}>{item.seatCount} ghế</Text>
+                <Ionicons name="ticket" size={12} color={COLORS.primary} />
+                <Text style={styles.bookingSub}>{item.seatCount} ghế • {formatMoney(item.totalAmount)}</Text>
               </View>
-              {!!(item.passengerPhone || item.userPhone) && (
-                <TouchableOpacity
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
-                  onPress={() => Linking.openURL(`tel:${item.passengerPhone || item.userPhone}`)}
-                >
-                  <Ionicons name="call-outline" size={12} color={COLORS.textMuted} />
-                  <Text style={styles.bookingSub}>{item.passengerPhone || item.userPhone}</Text>
-                </TouchableOpacity>
-              )}
-              {!!item.userEmail && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                  <Ionicons name="mail-outline" size={12} color={COLORS.textMuted} />
-                  <Text style={[styles.bookingSub, { flexShrink: 1 }]} numberOfLines={1}>{item.userEmail}</Text>
-                </View>
-              )}
             </View>
           </View>
           <View style={[styles.bookingStatusBadge, { backgroundColor: bStatus.bg }]}>
             <Text style={[styles.bookingStatusText, { color: bStatus.color }]}>
-              {item.paymentStatus === 'PAID' && item.status !== 'COMPLETED' ? `${bStatus.label} • Đã TT` : bStatus.label}
+              {item.paymentStatus === 'PAID' ? `${bStatus.label} • Đã TT` : bStatus.label}
             </Text>
           </View>
         </View>
@@ -911,8 +899,6 @@ export default function DriverTripsScreen({ navigation, route }) {
 
         {/* ── Payment Badge for Driver ── */}
         {(() => {
-          // Vé đã hoàn thành: không cần nhắc trạng thái "Đã thanh toán" nữa
-          if (item.status === 'COMPLETED' && item.paymentStatus === 'PAID') return null;
           const isStripe = item.paymentMethod === 'STRIPE' || (item.paymentMethod !== 'CASH' && item.paymentStatus === 'HOLDING');
           if (isStripe) {
             const isPaid = item.paymentStatus === 'PAID';
@@ -920,24 +906,25 @@ export default function DriverTripsScreen({ navigation, route }) {
             const isRefunded = item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'VOIDED';
             let label, subLabel, bg, borderCol, textCol, icon;
             if (isPaid) {
-              label = 'Thẻ Stripe • Đã thanh toán';
+              label = '💳 Thẻ Stripe • Đã thanh toán';
               subLabel = 'Không thu tiền mặt';
               bg = '#ECFDF5'; borderCol = '#A7F3D0'; textCol = '#059669'; icon = 'checkmark-circle';
             } else if (isRefunded) {
-              label = 'Thẻ Stripe • Đã hoàn tiền';
+              label = '💳 Thẻ Stripe • Đã hoàn tiền';
               subLabel = '';
               bg = '#F3F4F6'; borderCol = '#E5E7EB'; textCol = '#6B7280'; icon = 'refresh-circle';
             } else if (isHolding) {
-              label = 'Thẻ Stripe • Đã cọc giữ tiền';
+              label = '💳 Thẻ Stripe • Đã cọc giữ tiền';
               subLabel = 'Không thu tiền mặt';
               bg = '#EFF6FF'; borderCol = '#BFDBFE'; textCol = '#2563EB'; icon = 'shield-checkmark';
             } else {
-              label = 'Thẻ Stripe • Đang xử lý';
+              label = '💳 Thẻ Stripe • Đang xử lý';
               subLabel = 'Không thu tiền mặt';
               bg = '#EFF6FF'; borderCol = '#BFDBFE'; textCol = '#2563EB'; icon = 'time-outline';
             }
             return (
               <View style={{ marginTop: 10, backgroundColor: bg, borderWidth: 1, borderColor: borderCol, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name={icon} size={16} color={textCol} style={{ marginRight: 8 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: textCol }}>{label}</Text>
                   {subLabel ? <Text style={{ fontSize: 11, fontWeight: '800', color: textCol, marginTop: 2 }}>⛔ {subLabel}</Text> : null}
@@ -950,14 +937,17 @@ export default function DriverTripsScreen({ navigation, route }) {
             if (isPaid) {
               return (
                 <View style={{ marginTop: 10, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}> Đã thanh toán</Text>
+                  <Ionicons name="checkmark-circle" size={16} color="#059669" style={{ marginRight: 8 }} />
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}>💵 Tiền mặt • Đã thanh toán</Text>
                 </View>
               );
             }
             return (
               <View style={{ marginTop: 10, backgroundColor: '#FFFBEB', borderWidth: 1.5, borderColor: '#F59E0B', borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="cash" size={16} color="#D97706" style={{ marginRight: 8 }} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E' }}>Tiền mặt</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E' }}>💵 Tiền mặt • CẦN THU {formatMoney(item.totalAmount)}</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#B45309', marginTop: 2 }}>Thu tiền mặt khi đón/trả khách</Text>
                 </View>
               </View>
             );
@@ -1055,6 +1045,7 @@ export default function DriverTripsScreen({ navigation, route }) {
             >
               {isLoading ? <ActivityIndicator size="small" color="#fff" /> : (
                 <>
+                  <Ionicons name="checkmark-done" size={15} color="#fff" />
                   <Text style={styles.actionBtnCompleteText}>Hoàn thành</Text>
                 </>
               )}
@@ -1081,6 +1072,13 @@ export default function DriverTripsScreen({ navigation, route }) {
             </TouchableOpacity>
           )}
 
+          {/* Huy hiệu đã hoàn thành */}
+          {isCompleted && (
+            <View style={styles.completedPill}>
+              <Ionicons name="checkmark-circle" size={14} color={COLORS.success} />
+              <Text style={styles.completedPillText}>Đã hoàn thành</Text>
+            </View>
+          )}
         </View>
       </View>
     );
@@ -1264,6 +1262,8 @@ export default function DriverTripsScreen({ navigation, route }) {
                   const { time, date } = formatDate(selectedTrip.departureTime);
                   const approvedBookings = (bookings || []).filter(b => ['CONFIRMED', 'COMPLETED'].includes(b.status));
                   const seatsBooked = approvedBookings.reduce((sum, b) => sum + (b.seatCount || 1), 0);
+                  const waitingBookings = (bookings || []).filter(b => b.status === 'WAITING_DRIVER_APPROVAL');
+                  const seatsWaiting = waitingBookings.reduce((sum, b) => sum + (b.seatCount || 1), 0);
 
                   // Lấy danh sách điểm đón/trả từ mảng stops
                   const pickups = selectedTrip.stops?.filter(s => s.stopType === 'PICKUP').map(s => s.addressText).join(', ') || 'Không có điểm cụ thể';
@@ -1280,15 +1280,6 @@ export default function DriverTripsScreen({ navigation, route }) {
                         <View style={[styles.statusBadge, { backgroundColor: sColor.bg }]}>
                           <Text style={[styles.statusText, { color: sColor.text }]}>{sColor.label}</Text>
                         </View>
-                      </View>
-
-                      {/* Giá vé mỗi ghế */}
-                      <View style={styles.tripPriceRow}>
-                        <Text style={styles.tripPriceLabel}>Giá vé</Text>
-                        <Text style={styles.tripPriceValue}>
-                          {formatMoney(selectedTrip.priceVnd)}
-                          <Text style={styles.tripPriceUnit}> / ghế</Text>
-                        </Text>
                       </View>
 
                       {/* Lộ Trình Đón / Trả Chi Tiết */}
@@ -1319,36 +1310,33 @@ export default function DriverTripsScreen({ navigation, route }) {
                       {/* Stats */}
                       <View style={{ flexDirection: 'row', backgroundColor: COLORS.background, borderRadius: 12, padding: 12, marginBottom: 20 }}>
                         <View style={{ flex: 1, alignItems: 'center', borderRightWidth: 1, borderRightColor: COLORS.border }}>
-                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Số ghế</Text>
+                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Ghế đã duyệt{seatsWaiting > 0 ? ` (chờ: ${seatsWaiting})` : ''}</Text>
                           <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.primary }}>
-                            {seatsBooked}/{selectedTrip.seatTotal}<Text style={{ fontSize: 12, fontWeight: 'normal', color: COLORS.textMuted }}></Text>
+                            {seatsBooked}/{selectedTrip.seatTotal} ghế <Text style={{ fontSize: 12, fontWeight: 'normal', color: COLORS.textMuted }}>({approvedBookings.length} khách)</Text>
                           </Text>
                         </View>
                         <View style={{ flex: 1, alignItems: 'center' }}>
-                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Doanh thu</Text>
+                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Doanh thu (Ước tính)</Text>
                           <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.success }}>{formatMoney((selectedTrip.priceVnd || 0) * seatsBooked)}</Text>
                         </View>
                       </View>
 
                       {/* ── Trip Action Buttons ── */}
-                      {(selectedTrip.status === 'OPEN' || selectedTrip.status === 'FULL') && (() => {
-                        // Chưa có hành khách nào được duyệt -> khóa nút bắt đầu chuyến
-                        const noPassenger = !(bookings || []).some(b => b.status === 'CONFIRMED');
-                        return (
+                      {(selectedTrip.status === 'OPEN' || selectedTrip.status === 'FULL') && (
                         <TouchableOpacity
-                          style={[styles.tripActionBtn, { backgroundColor: noPassenger ? '#94A3B8' : COLORS.primary }, noPassenger && { elevation: 0, shadowOpacity: 0 }]}
-                          disabled={actionLoading === 'trip-status' || noPassenger}
+                          style={[styles.tripActionBtn, { backgroundColor: COLORS.primary }]}
+                          disabled={actionLoading === 'trip-status'}
                           onPress={handleStartTrip}
                           activeOpacity={0.8}
                         >
                           {actionLoading === 'trip-status' ? <ActivityIndicator color="#fff" size="small" /> : (
                             <>
+                              <Ionicons name="play-circle" size={18} color="#fff" />
                               <Text style={styles.tripActionBtnText}>Bắt đầu chuyến</Text>
                             </>
                           )}
                         </TouchableOpacity>
-                        );
-                      })()}
+                      )}
 
                       {selectedTrip.status === 'STARTED' && (() => {
                         const uncompletedCount = (bookings || []).filter(b => b.status === 'CONFIRMED').length;
@@ -1364,6 +1352,7 @@ export default function DriverTripsScreen({ navigation, route }) {
                           >
                             {actionLoading === 'trip-status' ? <ActivityIndicator color="#fff" size="small" /> : (
                               <>
+                                <Ionicons name="checkmark-done-circle" size={18} color="#fff" />
                                 <Text style={styles.tripActionBtnText}>
                                   {uncompletedCount > 0
                                     ? `Hoàn thành chuyến (Còn ${uncompletedCount} khách)`
@@ -1384,6 +1373,7 @@ export default function DriverTripsScreen({ navigation, route }) {
                         >
                           {actionLoading === 'trip-status' ? <ActivityIndicator color="#fff" size="small" /> : (
                             <>
+                              <Ionicons name="close-circle" size={18} color="#fff" />
                               <Text style={styles.tripActionBtnText}>Huỷ chuyến</Text>
                             </>
                           )}
@@ -1590,7 +1580,7 @@ export default function DriverTripsScreen({ navigation, route }) {
             <ScrollView showsVerticalScrollIndicator={false}>
               {/* Điểm đón */}
               <DropdownSelect
-                label="Tỉnh xuất phát" placeholder="Chọn tỉnh xuất phát"
+                label="Tỉnh xuất phát (Điểm đón)" placeholder="Chọn tỉnh xuất phát"
                 value={filters.startProvinceId} options={provinces}
                 onSelect={(val) => setFilters(p => ({ ...p, startProvinceId: val }))}
               />
@@ -1604,7 +1594,7 @@ export default function DriverTripsScreen({ navigation, route }) {
 
               {/* Điểm trả */}
               <DropdownSelect
-                label="Tỉnh đích" placeholder="Chọn tỉnh đích"
+                label="Tỉnh đích (Điểm trả)" placeholder="Chọn tỉnh đích"
                 value={filters.endProvinceId} options={provinces}
                 onSelect={(val) => setFilters(p => ({ ...p, endProvinceId: val }))}
               />
@@ -1618,20 +1608,20 @@ export default function DriverTripsScreen({ navigation, route }) {
 
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.label}>Ngày</Text>
+                  <Text style={styles.label}>Từ ngày</Text>
                   <TouchableOpacity style={[styles.inputBox, { marginBottom: 0 }]} onPress={() => setDatePickerType('start')}>
                     <Text style={{ color: filters.startDate ? COLORS.text : COLORS.textMuted, fontSize: 13, fontWeight: filters.startDate ? '600' : '400' }}>
-                      {filters.startDate ? formatDate(filters.startDate).date : 'Chọn ngày đi'}
+                      {filters.startDate ? formatDate(filters.startDate).date : 'Chọn ngày'}
                     </Text>
                     <Ionicons name="calendar" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
                 </View>
 
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.label}></Text>
+                  <Text style={styles.label}>Đến ngày</Text>
                   <TouchableOpacity style={[styles.inputBox, { marginBottom: 0 }]} onPress={() => setDatePickerType('end')}>
                     <Text style={{ color: filters.endDate ? COLORS.text : COLORS.textMuted, fontSize: 13, fontWeight: filters.endDate ? '600' : '400' }}>
-                      {filters.endDate ? formatDate(filters.endDate).date : 'Chọn ngày đến'}
+                      {filters.endDate ? formatDate(filters.endDate).date : 'Chọn ngày'}
                     </Text>
                     <Ionicons name="calendar" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
@@ -1639,7 +1629,7 @@ export default function DriverTripsScreen({ navigation, route }) {
               </View>
 
               {/* Lọc theo Điểm đón & Điểm trả chi tiết */}
-              <Text style={[styles.label, { marginTop: 12 }]}>Từ khóa điểm đón</Text>
+              <Text style={[styles.label, { marginTop: 12 }]}>Từ khóa điểm đón (Địa chỉ / Trạm đón)</Text>
               <View style={styles.addressInputBox}>
                 <Ionicons name="location" size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
                 <TextInput
@@ -1656,7 +1646,7 @@ export default function DriverTripsScreen({ navigation, route }) {
                 ) : null}
               </View>
 
-              <Text style={[styles.label, { marginTop: 12 }]}>Từ khóa điểm trả</Text>
+              <Text style={[styles.label, { marginTop: 12 }]}>Từ khóa điểm trả (Địa chỉ / Trạm trả)</Text>
               <View style={styles.addressInputBox}>
                 <Ionicons name="flag" size={18} color="#F59E0B" style={{ marginRight: 8 }} />
                 <TextInput
@@ -1807,16 +1797,13 @@ const styles = StyleSheet.create({
 
   // Timeline
   timelineContainer: { flexDirection: 'row', marginBottom: 12 },
-  timelineGraphic: { width: 20, alignItems: 'center', marginRight: 12, paddingTop: 10, paddingBottom: 18 },
+  timelineGraphic: { width: 20, alignItems: 'center', marginRight: 12, paddingTop: 4 },
   timelineDotStart: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: 'rgba(14, 165, 233, 0.2)' },
   timelineLine: { width: 1, flex: 1, backgroundColor: COLORS.border, marginVertical: 4 },
   timelineDotEnd: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.success, justifyContent: 'center', alignItems: 'center' },
   timelineDotInner: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#FFF' },
   timelineContent: { flex: 1, paddingBottom: 4 },
   locationBlock: { marginBottom: 12 },
-  locationLabelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
-  locationIcon: { width: 20, textAlign: 'center', marginRight: 4 },
-  locationIndent: { marginLeft: 24 },
   locationLabel: { color: COLORS.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.5, marginBottom: 2, textTransform: 'uppercase' },
   locationText: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   subLocationText: { color: COLORS.primary, fontSize: 12, marginTop: 2, fontWeight: '600' },
@@ -1867,10 +1854,6 @@ const styles = StyleSheet.create({
   fullScreenHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border, backgroundColor: COLORS.background },
   fullScreenTitle: { color: COLORS.text, fontSize: 18, fontWeight: '900' },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.03)', justifyContent: 'center', alignItems: 'center' },
-  tripPriceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 12 },
-  tripPriceLabel: { fontSize: 13, color: COLORS.textMuted, fontWeight: '700' },
-  tripPriceValue: { fontSize: 17, color: COLORS.primary, fontWeight: '900' },
-  tripPriceUnit: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600' },
   tripDetailHeader: { marginBottom: 8, paddingHorizontal: 16, paddingTop: 16 },
 
   // Booking Card

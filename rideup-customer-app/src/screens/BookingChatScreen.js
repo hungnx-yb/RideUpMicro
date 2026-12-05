@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Linking, Image, ActivityIndicator, ActionSheetIOS, Alert, Modal } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { resolveImageUrl } from '../utils/imageUrl';
 import { apiService } from '../services/apiService';
 import { chatSocket } from '../services/chatSocket';
 import * as ImagePicker from 'expo-image-picker';
@@ -202,7 +201,7 @@ const BookingChatScreen = ({ route, navigation }) => {
         {!isMyMessage && (
           <View style={styles.avatarMini}>
             {conversation?.otherUser?.avatarUrl || paramDriverAvatar ? (
-              <Image source={{ uri: resolveImageUrl(conversation?.otherUser?.avatarUrl || paramDriverAvatar) }} style={styles.avatarMiniImage} />
+              <Image source={{ uri: conversation?.otherUser?.avatarUrl || paramDriverAvatar }} style={styles.avatarMiniImage} />
             ) : (
               <Text style={styles.avatarMiniText}>{(conversation?.otherUser?.fullName || paramDriverName || 'T').charAt(0).toUpperCase()}</Text>
             )}

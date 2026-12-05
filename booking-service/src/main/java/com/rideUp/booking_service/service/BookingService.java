@@ -361,8 +361,6 @@ public class BookingService {
                     var user = userResponseList.get(0);
                     response.setUserName(user.getFullName());
                     response.setUserAvatar(user.getAvatarUrl());
-                    response.setUserPhone(user.getPhoneNumber());
-                    response.setUserEmail(user.getEmail());
                 }
             } catch (Exception e) {
                 log.warn("Failed to fetch user info for booking detail: {}", e.getMessage());
@@ -409,8 +407,6 @@ public class BookingService {
                     if (user != null) {
                         responseItem.setUserName(user.getFullName());
                         responseItem.setUserAvatar(user.getAvatarUrl());
-                        responseItem.setUserPhone(user.getPhoneNumber());
-                        responseItem.setUserEmail(user.getEmail());
                     }
                     return responseItem;
                 })

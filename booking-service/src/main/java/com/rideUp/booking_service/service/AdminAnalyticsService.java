@@ -64,8 +64,7 @@ public class AdminAnalyticsService {
         Map<LocalDate, DailyRevenuePoint> daily = new TreeMap<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
             daily.put(d, DailyRevenuePoint.builder()
-                    .date(d).gmv(BigDecimal.ZERO).cashGmv(BigDecimal.ZERO).stripeGmv(BigDecimal.ZERO)
-                    .profit(BigDecimal.ZERO).refunded(BigDecimal.ZERO).bookings(0)
+                    .date(d).gmv(BigDecimal.ZERO).cashGmv(BigDecimal.ZERO).stripeGmv(BigDecimal.ZERO).bookings(0)
                     .build());
         }
 
@@ -93,23 +92,6 @@ public class AdminAnalyticsService {
         long cancelled = bookingRepository.countByStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
                 CANCELLED_STATUSES, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
 
-        List<Booking> refunded = bookingRepository.findRefundedBetween(from.atStartOfDay(), to.plusDays(1).atStartOfDay())
-                .stream()
-                .filter(b -> "ALL".equals(method) || bookingService.resolvePaymentMethod(b).name().equals(method))
-                .toList();
-        BigDecimal refundedAmount = BigDecimal.ZERO;
-        for (Booking b : refunded) {
-            BigDecimal amt = b.getTotalAmount() != null ? b.getTotalAmount() : BigDecimal.ZERO;
-            refundedAmount = refundedAmount.add(amt);
-            LocalDateTime refTime = b.getCancelledAt() != null ? b.getCancelledAt() : b.getUpdatedAt();
-            if (refTime != null) {
-                DailyRevenuePoint point = daily.get(refTime.toLocalDate());
-                if (point != null) {
-                    point.setRefunded(point.getRefunded().add(amt));
-                }
-            }
-        }
-
         RevenueKpiResponse.RevenueKpiResponseBuilder builder = RevenueKpiResponse.builder()
                 .fromDate(from)
                 .toDate(to)
@@ -119,22 +101,12 @@ public class AdminAnalyticsService {
                 .stripeGmv(stripeGmv)
                 .completedBookings(completed.size())
                 .cancelledBookings(cancelled)
-                .refundedAmount(refundedAmount)
-                .refundedBookings(refunded.size())
                 .averageTicketValue(completed.isEmpty() ? BigDecimal.ZERO
                         : totalGmv.divide(BigDecimal.valueOf(completed.size()), 0, RoundingMode.HALF_UP))
                 .dailySeries(new ArrayList<>(daily.values()));
 
         FinanceSummaryResponse finance = fetchFinanceSummary(from, to, method);
         if (finance != null) {
-            BigDecimal commRev = finance.getCommissionRevenue() != null ? finance.getCommissionRevenue() : BigDecimal.ZERO;
-            if (totalGmv.compareTo(BigDecimal.ZERO) > 0 && commRev.compareTo(BigDecimal.ZERO) > 0) {
-                for (DailyRevenuePoint point : daily.values()) {
-                    if (point.getGmv().compareTo(BigDecimal.ZERO) > 0) {
-                        point.setProfit(point.getGmv().multiply(commRev).divide(totalGmv, 0, RoundingMode.HALF_UP));
-                    }
-                }
-            }
             builder.financeAvailable(true)
                     .commissionRevenue(finance.getCommissionRevenue())
                     .cashCommission(finance.getCashCommission())

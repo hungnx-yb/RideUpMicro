@@ -44,8 +44,6 @@ public class BookingResponse {
 
     String userAvatar;
     String userName;
-    String userPhone;
-    String userEmail;
 
     String note;
     LocalDateTime expiresAt;

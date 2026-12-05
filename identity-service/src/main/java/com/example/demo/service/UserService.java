@@ -53,10 +53,6 @@ public class UserService {
 
     public UserResponse uploadAvatar(UserAvatarRequest request) {
         User  user = getCurrentUser();
-        // Tài xế dùng ảnh chân dung đã được duyệt, không được tự đổi avatar
-        if (driverProfileRepository.findByUser(user).isPresent()) {
-            throw new AppException(ErrorCode.DRIVER_AVATAR_CHANGE_NOT_ALLOWED);
-        }
         if(!Objects.isNull(user.getAvatarUrl())){
             fileService.delete(user.getAvatarUrl());
         }
