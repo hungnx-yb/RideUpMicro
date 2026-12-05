@@ -100,6 +100,12 @@ export const apiService = {
       params: { startDate, endDate },
     });
   },
+  getMyDebtTransactions: async (bookingIds = []) => {
+    const params = bookingIds && bookingIds.length > 0
+      ? { bookingIds: bookingIds.join(',') }
+      : undefined;
+    return await apiClient.get('/api/identity/drivers/me/debt-transactions', { params });
+  },
   // ADM-FEAT-01/02: hạn mức nợ & ngưỡng uy tín do Admin cấu hình động
   getMyEligibility: async () => {
     return await apiClient.get('/api/identity/drivers/me/eligibility');

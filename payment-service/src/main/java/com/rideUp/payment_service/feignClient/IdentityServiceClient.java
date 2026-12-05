@@ -37,7 +37,9 @@ public interface IdentityServiceClient {
     ApiResponse<Void> updateDriverStripeStatusByAccountId(@PathVariable("stripeAccountId") String stripeAccountId, @RequestBody UpdateDriverStripeStatusRequest request);
 
     @PostMapping("/drivers/internal/{driverId}/deduct-debt")
-    ApiResponse<Void> deductDebtInternal(@PathVariable("driverId") String driverId, @RequestParam("amount") BigDecimal amount);
+    ApiResponse<Void> deductDebtInternal(@PathVariable("driverId") String driverId,
+                                         @RequestParam("amount") BigDecimal amount,
+                                         @RequestParam(value = "bookingId", required = false) String bookingId);
 
     @GetMapping("/drivers/internal/{driverId}/commission-rate")
     ApiResponse<DriverCommissionRateResponse> getCommissionRateInternal(@PathVariable("driverId") String driverId);

@@ -9,6 +9,7 @@ import { apiService } from '../services/apiService';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { chatSocket } from '../services/chatSocket';
 import { notificationSocket } from '../services/notificationSocket';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 
 const { width } = Dimensions.get('window');
@@ -75,24 +76,58 @@ const formatExpireTime = (expiresAt, fallbackDepartureTime) => {
   return `Tự hủy lúc ${timeStr} ${day}/${month}`;
 };
 
-const calculateRevenueFromTrips = (tripsList) => {
-  let revenue = 0;
+const buildDashboardStats = (statsRes, profitRes, driverRating) => {
+  const rawStatsTrips = statsRes?.data?.result;
+  const statsTrips = Array.isArray(rawStatsTrips) ? rawStatsTrips : (rawStatsTrips?.content || []);
+
   let completed = 0;
   let passengers = 0;
-
-  tripsList.forEach(t => {
-    const status = (t.status || '').toUpperCase();
-    const booked = Math.max((t.seatTotal || 0) - (t.seatAvailable || 0), 0);
-
-    // Chỉ tính doanh thu, số chuyến xong và số khách đã chở cho các chuyến ĐÃ HOÀN THÀNH (COMPLETED)
-    if (status === 'COMPLETED') {
+  statsTrips.forEach(t => {
+    // Chỉ tính số chuyến xong và số khách đã chở cho các chuyến ĐÃ HOÀN THÀNH (COMPLETED)
+    if ((t.status || '').toUpperCase() === 'COMPLETED') {
       completed++;
-      passengers += booked;
-      revenue += (t.priceVnd || 0) * booked;
+      passengers += Math.max((t.seatTotal || 0) - (t.seatAvailable || 0), 0);
     }
   });
 
-  return { revenue, completed, passengers };
+  // Lấy Gross, Hoa hồng, Cấn trừ và Net đồng bộ từ sổ cái DebtTransaction (identity-service)
+  const profit = profitRes?.data?.result;
+  const totalRevenue = Number(profit?.grossRevenue) || 0;
+  const totalCommission = Number(profit?.totalCommission) || 0;
+  const totalOffset = Number(profit?.totalOffset) || 0;
+  const netProfit = profit?.netProfit != null
+    ? Math.max(0, Number(profit.netProfit) || 0)
+    : Math.max(0, totalRevenue - totalCommission - totalOffset);
+
+return {
+  totalRevenue,
+  totalCommission,
+  totalOffset,
+  netProfit,
+  tripsCompleted: completed,
+  totalPassengers: passengers,
+  rating: Number(driverRating || 5.0).toFixed(1)
+};
+};
+
+const DEBT_TX_META = {
+  CASH_COMMISSION: { label: 'Hoa hồng tiền mặt', color: '#D97706', bg: '#FEF3C7' },
+  STRIPE_COMMISSION: { label: 'Hoa hồng Stripe', color: '#0284C7', bg: '#E0F2FE' },
+  STRIPE_OFFSET: { label: 'Cấn trừ nợ Stripe', color: '#059669', bg: '#D1FAE5' },
+  MANUAL_PAYMENT: { label: 'Nộp tiền trả nợ', color: '#059669', bg: '#D1FAE5' },
+  ADJUSTMENT: { label: 'Điều chỉnh nợ', color: '#DC2626', bg: '#FEE2E2' },
+};
+
+const formatDateTimeStr = (isoStr) => {
+  if (!isoStr) return '--/-- --:--';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return String(isoStr);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
 };
 
 export default function DriverDashboardScreen() {
@@ -102,6 +137,7 @@ export default function DriverDashboardScreen() {
   const [stats, setStats] = useState({
     totalRevenue: 0,
     totalCommission: 0,
+    totalOffset: 0,
     netProfit: 0,
     tripsCompleted: 0,
     totalPassengers: 0,
@@ -140,6 +176,14 @@ export default function DriverDashboardScreen() {
   const [rejectingMod, setRejectingMod] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showDebtHistoryModal, setShowDebtHistoryModal] = useState(false);
+  const [debtHistoryLoading, setDebtHistoryLoading] = useState(false);
+  const [debtHistoryPage, setDebtHistoryPage] = useState(0);
+  const [debtHistoryTotalPages, setDebtHistoryTotalPages] = useState(1);
+  const [debtHistoryTotalCount, setDebtHistoryTotalCount] = useState(0);
+  const [debtHistoryTrips, setDebtHistoryTrips] = useState([]);
+  const [expandedHistoryTripId, setExpandedHistoryTripId] = useState(null);
+  const [provinceMap, setProvinceMap] = useState({});
   const [policyInfo, setPolicyInfo] = useState({
     reputationScore: 80,
     minAcceptScore: 50,
@@ -341,27 +385,131 @@ export default function DriverDashboardScreen() {
         apiService.getDriverReputation().catch(() => null),
         apiService.getMyProfitSummary(sDateStr, eDateStr).catch(() => null)
       ]);
-      const rawStatsTrips = statsRes?.data?.result;
-      const statsTrips = Array.isArray(rawStatsTrips) ? rawStatsTrips : (rawStatsTrips?.content || []);
-      const { revenue, completed, passengers } = calculateRevenueFromTrips(statsTrips);
-      const totalCommission = Number(profitRes?.data?.result?.totalCommission) || 0;
-      const netProfit = Math.max(0, revenue - totalCommission);
       const driverRating = repRes?.data?.result?.driverRating || driverProfile?.rating || 5.0;
+      const nextStats = buildDashboardStats(statsRes, profitRes, driverRating);
 
       setStats(prev => ({
         ...prev,
-        totalRevenue: revenue,
-        totalCommission,
-        netProfit,
-        tripsCompleted: completed,
-        totalPassengers: passengers,
-        rating: Number(driverRating).toFixed(1)
+        ...nextStats
       }));
     } catch (err) {
       console.warn("Failed to fetch revenue stats:", err);
     } finally {
       setStatsLoading(false);
     }
+  };
+
+  const fetchTripDebtHistory = async (page = 0) => {
+    setDebtHistoryLoading(true);
+    setExpandedHistoryTripId(null);
+    try {
+      let currentProvinceMap = provinceMap;
+      if (Object.keys(currentProvinceMap).length === 0) {
+        const provRes = await apiService.getAllProvinces().catch(() => null);
+        const provList = provRes?.data?.result || provRes?.data || [];
+        if (Array.isArray(provList)) {
+          currentProvinceMap = Object.fromEntries(provList.map(p => [p.id, p.name]));
+          setProvinceMap(currentProvinceMap);
+        }
+      }
+
+      const tripsRes = await apiService.getDriverTrips({ page, size: 10, status: 'COMPLETED' }).catch(() => null);
+      const rawTrips = tripsRes?.data?.result;
+      const pageTrips = Array.isArray(rawTrips) ? rawTrips : (rawTrips?.content || []);
+      const totalCount = Number(tripsRes?.data?.count) || pageTrips.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / 10));
+
+      // Sắp xếp từ gần đến xa theo giờ khởi hành
+      const sortedTrips = [...pageTrips].sort((a, b) => {
+        const ta = a.departureTime ? new Date(a.departureTime).getTime() : 0;
+        const tb = b.departureTime ? new Date(b.departureTime).getTime() : 0;
+        return tb - ta;
+      });
+
+      const bookingResults = await Promise.all(
+        sortedTrips.map(t => apiService.getBookingsByTripId(t.id).catch(() => null))
+      );
+
+      const bookingToTrip = {};
+      const allBookingIds = [];
+      sortedTrips.forEach((trip, idx) => {
+        const bList = bookingResults[idx]?.data?.result || [];
+        if (Array.isArray(bList)) {
+          bList.forEach(b => {
+            if (b?.id) {
+              bookingToTrip[b.id] = trip.id;
+              allBookingIds.push(b.id);
+            }
+          });
+        }
+      });
+
+      let debtTxs = [];
+      if (allBookingIds.length > 0) {
+        const debtRes = await apiService.getMyDebtTransactions(allBookingIds).catch(() => null);
+        debtTxs = debtRes?.data?.result || [];
+      }
+
+      const txsByTrip = {};
+      if (Array.isArray(debtTxs)) {
+        debtTxs.forEach(tx => {
+          const tripId = bookingToTrip[tx.bookingId];
+          if (!tripId) return;
+          if (!txsByTrip[tripId]) txsByTrip[tripId] = [];
+          txsByTrip[tripId].push(tx);
+        });
+      }
+
+      const enrichedTrips = sortedTrips.map(trip => {
+        const txs = txsByTrip[trip.id] || [];
+        let grossTotal = 0;
+        let commissionTotal = 0;
+        let offsetTotal = 0;
+        let debtAdded = 0;
+        let debtReduced = 0;
+
+        txs.forEach(tx => {
+          if (tx.type === 'CASH_COMMISSION' || tx.type === 'STRIPE_COMMISSION') {
+            grossTotal += Number(tx.grossAmount) || 0;
+            commissionTotal += Number(tx.commissionAmount) || 0;
+          }
+          if (tx.type === 'STRIPE_OFFSET') {
+            offsetTotal += Math.abs(Number(tx.debtChange) || 0);
+          }
+          const dc = Number(tx.debtChange) || 0;
+          if (dc > 0) debtAdded += dc;
+          else if (dc < 0) debtReduced += Math.abs(dc);
+        });
+
+        const netTotal = Math.max(0, grossTotal - commissionTotal - offsetTotal);
+        return {
+          ...trip,
+          startProvinceName: currentProvinceMap[trip.startProvinceId] || trip.startAddressText || 'Điểm đón',
+          endProvinceName: currentProvinceMap[trip.endProvinceId] || trip.endAddressText || 'Điểm đến',
+          grossTotal,
+          commissionTotal,
+          offsetTotal,
+          netTotal,
+          debtAdded,
+          debtReduced,
+          transactions: txs,
+        };
+      });
+
+      setDebtHistoryTrips(enrichedTrips);
+      setDebtHistoryPage(page);
+      setDebtHistoryTotalPages(totalPages);
+      setDebtHistoryTotalCount(totalCount);
+    } catch (err) {
+      console.warn('Failed to fetch trip debt history:', err);
+    } finally {
+      setDebtHistoryLoading(false);
+    }
+  };
+
+  const handleOpenDebtHistoryModal = () => {
+    setShowDebtHistoryModal(true);
+    fetchTripDebtHistory(0);
   };
 
   const fetchDashboardData = async (isRefresh = false, targetDateRange = dateRangeRef.current) => {
@@ -435,21 +583,8 @@ export default function DriverDashboardScreen() {
       }
 
       // Xử lý thống kê khoảng ngày
-      const rawStatsTrips = statsRes?.data?.result;
-      const statsTrips = Array.isArray(rawStatsTrips) ? rawStatsTrips : (rawStatsTrips?.content || []);
-      const { revenue, completed, passengers } = calculateRevenueFromTrips(statsTrips);
-      const totalCommission = Number(profitRes?.data?.result?.totalCommission) || 0;
-      const netProfit = Math.max(0, revenue - totalCommission);
       const driverRating = repRes?.data?.result?.driverRating || driverRes?.data?.result?.rating || 5.0;
-
-      setStats({
-        totalRevenue: revenue,
-        totalCommission,
-        netProfit,
-        tripsCompleted: completed,
-        totalPassengers: passengers,
-        rating: Number(driverRating).toFixed(1)
-      });
+      setStats(buildDashboardStats(statsRes, profitRes, driverRating));
 
       const rawTrips = res?.data?.result;
       const trips = Array.isArray(rawTrips) ? rawTrips : (rawTrips?.content || []);
@@ -652,7 +787,7 @@ export default function DriverDashboardScreen() {
         </View>
         <TouchableOpacity style={styles.avatarContainer} activeOpacity={0.8} onPress={() => navigation.navigate('Profile')}>
           {driverInfo?.avatarUrl ? (
-            <Image source={{ uri: driverInfo.avatarUrl }} style={styles.avatar} />
+            <Image source={{ uri: resolveImageUrl(driverInfo.avatarUrl) }} style={styles.avatar} />
           ) : (
             <Text style={styles.avatarLetter}>{(driverInfo?.fullName || 'T')[0].toUpperCase()}</Text>
           )}
@@ -714,25 +849,43 @@ export default function DriverDashboardScreen() {
 
         {/* THẺ DOANH THU & HIỆU SUẤT TỔNG HỢP */}
         <View style={styles.revenueCard}>
-          {/* Header Row: Label & Ví/Rút tiền tách biệt 2 bên, không lo tràn */}
+          {/* Header Row: Label & Nút Lịch sử công nợ từng chuyến */}
           <View style={styles.revenueTop}>
             <Text style={styles.revenueLabel} numberOfLines={1}>{getRevenueTitle()}</Text>
-            <TouchableOpacity style={styles.walletBtn} onPress={() => navigation.navigate('Wallet')} activeOpacity={0.8}>
-              <Text style={styles.walletBtnText}>Ví & Rút tiền</Text>
+            <TouchableOpacity style={styles.walletBtn} onPress={handleOpenDebtHistoryModal} activeOpacity={0.8}>
+              <Ionicons name="receipt-outline" size={14} color={COLORS.primary} style={{ marginRight: 4 }} />
+              <Text style={styles.walletBtnText}>Lịch sử</Text>
               <Ionicons name="chevron-forward" size={14} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
 
           {/* Net Profit Amount */}
+          <Text style={styles.netCaption}>Thực nhận</Text>
           <View style={styles.revenueValueRow}>
             <Text style={styles.revenueValue}>{formatMoney(stats.netProfit)}</Text>
             {statsLoading && (
               <ActivityIndicator size="small" color="#FFF" style={{ marginLeft: 10, alignSelf: 'center' }} />
             )}
           </View>
-          <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 12, fontWeight: '600', marginBottom: 10 }}>
-            Doanh thu: {formatMoney(stats.totalRevenue)} • Hoa hồng: −{formatMoney(stats.totalCommission)}
-          </Text>
+
+          <View style={styles.revenueBreakdownRow}>
+            <View style={styles.revenueBreakdownItem}>
+              <Text style={styles.revenueBreakdownLabel}>Doanh thu</Text>
+              <Text style={styles.revenueBreakdownVal}>{formatMoney(stats.totalRevenue)}</Text>
+            </View>
+            <View style={styles.revenueBreakdownDivider} />
+            <View style={styles.revenueBreakdownItem}>
+              <Text style={styles.revenueBreakdownLabel}>Hoa hồng</Text>
+              <Text style={styles.revenueBreakdownVal}>−{formatMoney(stats.totalCommission)}</Text>
+            </View>
+            <View style={styles.revenueBreakdownDivider} />
+            <View style={styles.revenueBreakdownItem}>
+              <Text style={styles.revenueBreakdownLabel}>Cấn trừ</Text>
+              <Text style={styles.revenueBreakdownVal}>
+                {stats.totalOffset > 0 ? `−${formatMoney(stats.totalOffset)}` : '0 đ'}
+              </Text>
+            </View>
+          </View>
 
           {/* Date Filter Badge Row (Nhấn vào để mở Modal lọc khoảng ngày) */}
           <View style={styles.dateFilterRow}>
@@ -870,9 +1023,9 @@ export default function DriverDashboardScreen() {
             );
           })
         ) : (
-          <TouchableOpacity 
-            style={styles.emptyTicket} 
-            activeOpacity={0.8} 
+          <TouchableOpacity
+            style={styles.emptyTicket}
+            activeOpacity={0.8}
             onPress={async () => {
               // Lấy trạng thái xe từ /vehicles/me giống CreateTripScreen.
               // (/drivers/me trả DriverResponse phẳng, không có object `vehicle` nên không dùng được ở đây.)
@@ -1074,7 +1227,7 @@ export default function DriverDashboardScreen() {
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {req.userAvatar ? (
-                        <Image source={{ uri: req.userAvatar }} style={{ width: 32, height: 32, borderRadius: 16 }} />
+                        <Image source={{ uri: resolveImageUrl(req.userAvatar) }} style={{ width: 32, height: 32, borderRadius: 16 }} />
                       ) : (
                         <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' }}>
                           <Text style={{ color: '#fff', fontSize: 14, fontWeight: 'bold' }}>
@@ -1614,6 +1767,193 @@ export default function DriverDashboardScreen() {
         </View>
       </Modal>
 
+      {/* POPUP LỊCH SỬ CÔNG NỢ & TIỀN VÀO RA THEO CHUYẾN */}
+      <Modal
+        visible={showDebtHistoryModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDebtHistoryModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.filterModalCard, { maxHeight: '88%' }]}>
+            <View style={styles.filterModalHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <View style={styles.filterIconCircle}>
+                  <Ionicons name="receipt-outline" size={18} color={COLORS.primary} />
+                </View>
+                <Text style={styles.filterModalTitle}>Lịch sử dòng tiền & công nợ</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowDebtHistoryModal(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="close" size={22} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            {debtHistoryLoading ? (
+              <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={{ marginTop: 10, fontSize: 13, color: COLORS.textMuted }}>
+                  Đang tải lịch sử chuyến...
+                </Text>
+              </View>
+            ) : debtHistoryTrips.length === 0 ? (
+              <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+                <Ionicons name="document-text-outline" size={40} color={COLORS.textMuted} />
+                <Text style={{ marginTop: 10, fontSize: 13, color: COLORS.textMuted }}>
+                  Chưa có dữ liệu chuyến đi nào.
+                </Text>
+              </View>
+            ) : (
+              <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+                {debtHistoryTrips.map((trip) => {
+                  const isExpanded = expandedHistoryTripId === trip.id;
+                  return (
+                    <View key={trip.id} style={styles.historyTripCard}>
+                      <TouchableOpacity
+                        activeOpacity={0.75}
+                        onPress={() => setExpandedHistoryTripId(isExpanded ? null : trip.id)}
+                      >
+                        <View style={styles.historyTripTop}>
+                          <View style={{ flex: 1, marginRight: 8 }}>
+                            <Text style={styles.historyTripTime}>
+                              {formatDateTimeStr(trip.departureTime)}
+                            </Text>
+                            <Text style={styles.historyTripRoute} numberOfLines={2}>
+                              {trip.startProvinceName} → {trip.endProvinceName}
+                            </Text>
+                          </View>
+                          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                            <View style={styles.historyStatusPill}>
+                              <Text style={styles.historyStatusText}>{trip.status}</Text>
+                            </View>
+                            <Ionicons
+                              name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                              size={16}
+                              color={COLORS.textMuted}
+                            />
+                          </View>
+                        </View>
+
+                        <View style={styles.historyMetricsGrid}>
+                          <View style={styles.historyMetricBox}>
+                            <Text style={styles.historyMetricLabel}>Tổng nhận</Text>
+                            <Text style={styles.historyMetricVal}>{formatMoney(trip.grossTotal)}</Text>
+                          </View>
+                          <View style={styles.historyMetricBox}>
+                            <Text style={styles.historyMetricLabel}>Hoa hồng</Text>
+                            <Text style={[styles.historyMetricVal, { color: '#D97706' }]}>
+                              −{formatMoney(trip.commissionTotal)}
+                            </Text>
+                          </View>
+                          <View style={styles.historyMetricBox}>
+                            <Text style={styles.historyMetricLabel}>Cấn trừ</Text>
+                            <Text style={[styles.historyMetricVal, { color: '#059669' }]}>
+                              {trip.offsetTotal > 0 ? `−${formatMoney(trip.offsetTotal)}` : '0 đ'}
+                            </Text>
+                          </View>
+                          <View style={styles.historyMetricBox}>
+                            <Text style={styles.historyMetricLabel}>Thực nhận</Text>
+                            <Text style={[styles.historyMetricVal, { color: COLORS.primary }]}>
+                              {formatMoney(trip.netTotal)}
+                            </Text>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+
+                      {isExpanded && (
+                        <View style={styles.historyExpandBox}>
+                          <View style={styles.historyExpandSummary}>
+                            <Text style={styles.historyExpandSummaryText}>
+                              Cộng nợ: <Text style={{ color: '#DC2626', fontWeight: '800' }}>+{formatMoney(trip.debtAdded)}</Text>
+                              {'  •  '}
+                              Trừ nợ: <Text style={{ color: '#059669', fontWeight: '800' }}>−{formatMoney(trip.debtReduced)}</Text>
+                              {'  •  '}
+                              Được: <Text style={{ color: COLORS.primary, fontWeight: '800' }}>{formatMoney(trip.netTotal)}</Text>
+                            </Text>
+                          </View>
+
+                          {trip.transactions.length === 0 ? (
+                            <Text style={{ fontSize: 12, color: COLORS.textMuted, fontStyle: 'italic', paddingVertical: 6 }}>
+                              Chuyến này chưa có biến động công nợ nào được ghi nhận.
+                            </Text>
+                          ) : (
+                            trip.transactions.map((tx) => {
+                              const meta = DEBT_TX_META[tx.type] || { label: tx.type, color: COLORS.text, bg: '#F1F5F9' };
+                              const dc = Number(tx.debtChange) || 0;
+                              return (
+                                <View key={tx.id} style={styles.historyTxRow}>
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                                    <View style={[styles.historyTxBadge, { backgroundColor: meta.bg }]}>
+                                      <Text style={[styles.historyTxBadgeText, { color: meta.color }]}>{meta.label}</Text>
+                                    </View>
+                                    <Text style={{ fontSize: 11, color: COLORS.textMuted }}>
+                                      {formatDateTimeStr(tx.createdAt)}
+                                    </Text>
+                                  </View>
+
+                                  {tx.grossAmount != null && (
+                                    <Text style={{ fontSize: 12, color: COLORS.text, marginBottom: 2 }}>
+                                      Giá vé: <Text style={{ fontWeight: '700' }}>{formatMoney(tx.grossAmount)}</Text>
+                                      {tx.commissionAmount != null
+                                        ? `  •  Hoa hồng (${(Number(tx.commissionRate || 0) * 100).toFixed(1)}%): ${formatMoney(tx.commissionAmount)}`
+                                        : ''}
+                                    </Text>
+                                  )}
+
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
+                                    <Text style={{ fontSize: 12, color: COLORS.textMuted }}>
+                                      Nợ: {formatMoney(tx.debtBefore)} → <Text style={{ fontWeight: '700', color: COLORS.text }}>{formatMoney(tx.debtAfter)}</Text>
+                                    </Text>
+                                    <Text style={{
+                                      fontSize: 13,
+                                      fontWeight: '800',
+                                      color: dc > 0 ? '#DC2626' : dc < 0 ? '#059669' : COLORS.textMuted
+                                    }}>
+                                      {dc > 0 ? `+${formatMoney(dc)}` : dc < 0 ? `−${formatMoney(Math.abs(dc))}` : '0 đ'}
+                                    </Text>
+                                  </View>
+                                </View>
+                              );
+                            })
+                          )}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {/* Pagination Footer */}
+            <View style={styles.historyPaginationRow}>
+              <TouchableOpacity
+                style={[styles.historyPageBtn, debtHistoryPage <= 0 && styles.historyPageBtnDisabled]}
+                disabled={debtHistoryPage <= 0 || debtHistoryLoading}
+                onPress={() => fetchTripDebtHistory(debtHistoryPage - 1)}
+              >
+                <Ionicons name="chevron-back" size={16} color={debtHistoryPage <= 0 ? COLORS.textMuted : COLORS.primary} />
+                <Text style={[styles.historyPageBtnText, debtHistoryPage <= 0 && { color: COLORS.textMuted }]}>Trước</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.historyPageIndicator}>
+                Trang {debtHistoryPage + 1} / {debtHistoryTotalPages}
+              </Text>
+
+              <TouchableOpacity
+                style={[styles.historyPageBtn, debtHistoryPage + 1 >= debtHistoryTotalPages && styles.historyPageBtnDisabled]}
+                disabled={debtHistoryPage + 1 >= debtHistoryTotalPages || debtHistoryLoading}
+                onPress={() => fetchTripDebtHistory(debtHistoryPage + 1)}
+              >
+                <Text style={[styles.historyPageBtnText, debtHistoryPage + 1 >= debtHistoryTotalPages && { color: COLORS.textMuted }]}>Sau</Text>
+                <Ionicons name="chevron-forward" size={16} color={debtHistoryPage + 1 >= debtHistoryTotalPages ? COLORS.textMuted : COLORS.primary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -1646,6 +1986,12 @@ const styles = StyleSheet.create({
   revenueLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: 'bold', letterSpacing: 0.8, flex: 1, marginRight: 8 },
   revenueValueRow: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
   revenueValue: { color: '#FFF', fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
+  netCaption: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '700', marginBottom: 2 },
+  revenueBreakdownRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.14)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 12 },
+  revenueBreakdownItem: { flex: 1, alignItems: 'center' },
+  revenueBreakdownLabel: { color: 'rgba(255,255,255,0.75)', fontSize: 10, fontWeight: '600', marginBottom: 2 },
+  revenueBreakdownVal: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  revenueBreakdownDivider: { width: 1, height: 24, backgroundColor: 'rgba(255,255,255,0.2)' },
   dateFilterRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   dateRangeBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.18)', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
   dateRangeBadgeText: { color: '#FFF', fontSize: 11, fontWeight: '700' },
@@ -1839,4 +2185,27 @@ const styles = StyleSheet.create({
   policyBullet: { fontSize: 12.5, color: COLORS.textMuted, lineHeight: 19, marginBottom: 5 },
   hotlineBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.error, paddingVertical: 13, borderRadius: 14, marginTop: 10 },
   hotlineBtnText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+
+  // Trip Debt History Modal
+  historyTripCard: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, padding: 12, marginBottom: 10, backgroundColor: '#FAFCFF' },
+  historyTripTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
+  historyTripTime: { fontSize: 11, fontWeight: '700', color: COLORS.primary, marginBottom: 2 },
+  historyTripRoute: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  historyStatusPill: { backgroundColor: '#E0F2FE', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  historyStatusText: { fontSize: 10, fontWeight: '800', color: COLORS.primary },
+  historyMetricsGrid: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#FFF', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 6, borderWidth: 1, borderColor: '#EEF2F6' },
+  historyMetricBox: { flex: 1, alignItems: 'center' },
+  historyMetricLabel: { fontSize: 10, color: COLORS.textMuted, fontWeight: '600', marginBottom: 2 },
+  historyMetricVal: { fontSize: 12, fontWeight: '800', color: COLORS.text },
+  historyExpandBox: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.border },
+  historyExpandSummary: { backgroundColor: '#F1F5F9', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 8 },
+  historyExpandSummaryText: { fontSize: 11, color: COLORS.text, fontWeight: '600', textAlign: 'center' },
+  historyTxRow: { backgroundColor: '#FFF', borderRadius: 10, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: '#E2E8F0' },
+  historyTxBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  historyTxBadgeText: { fontSize: 10, fontWeight: '800' },
+  historyPaginationRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.border },
+  historyPageBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: '#EFF6FF' },
+  historyPageBtnDisabled: { backgroundColor: '#F1F5F9' },
+  historyPageBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
+  historyPageIndicator: { fontSize: 12, fontWeight: '700', color: COLORS.text },
 });

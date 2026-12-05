@@ -1029,8 +1029,8 @@ export default function CreateTripScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: { padding: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.border, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
-  headerAppTitle: { fontSize: 12, fontWeight: '600', color: COLORS.primary, letterSpacing: 1, marginBottom: 2 },
-  headerTitle: { fontSize: 22, fontWeight: '600', color: COLORS.text, marginBottom: 4 },
+  headerAppTitle: { fontSize: 12, fontWeight: 'bold', color: COLORS.primary, letterSpacing: 1, marginBottom: 2 },
+  headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.text, marginBottom: 4 },
   headerSub: { fontSize: 14, color: COLORS.textMuted },
   scrollContent: { padding: 16, paddingBottom: 8 },
 

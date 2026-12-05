@@ -405,7 +405,7 @@ public class DriverService {
     }
 
     @Transactional
-    public void deductDriverDebt(String driverId, java.math.BigDecimal amount) {
+    public void deductDriverDebt(String driverId, java.math.BigDecimal amount, String bookingId) {
         DriverProfile driverProfile = driverProfileRepository.findById(driverId)
                 .or(() -> driverProfileRepository.findByUserId(driverId))
                 .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
@@ -418,9 +418,9 @@ public class DriverService {
         driverProfile.setSystemDebt(newDebt);
         driverProfileRepository.save(driverProfile);
         debtLedgerService.recordDebtChange(driverProfile, com.example.demo.enums.DebtTransactionType.STRIPE_OFFSET,
-                currentDebt, newDebt, "Cấn trừ nợ tự động từ tiền payout Stripe");
-        log.info("[DriverService] Deducted debt {} for driver {}. Old debt: {}, New debt: {}",
-                amount, driverId, currentDebt, newDebt);
+                bookingId, currentDebt, newDebt, "Cấn trừ nợ tự động từ tiền payout Stripe");
+        log.info("[DriverService] Deducted debt {} for driver {} (booking={}). Old debt: {}, New debt: {}",
+                amount, driverId, bookingId, currentDebt, newDebt);
     }
 
     public DriverFinancialProfileResponse getDriverFinancialProfile(String driverId) {

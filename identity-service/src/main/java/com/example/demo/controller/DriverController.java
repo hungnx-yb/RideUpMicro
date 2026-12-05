@@ -18,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import com.example.demo.dto.response.admin.DebtTransactionResponse;
 import com.example.demo.dto.response.driver.DriverCommissionRateResponse;
 import com.example.demo.dto.response.driver.DriverProfitSummaryResponse;
 import com.example.demo.dto.response.driver.DriverReputationResponse;
@@ -249,6 +250,16 @@ public class DriverController {
                 .build();
     }
 
+    @GetMapping("/me/debt-transactions")
+    public ApiResponse<List<DebtTransactionResponse>> getMyDebtTransactions(
+            @RequestParam(required = false) List<String> bookingIds) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ApiResponse.<List<DebtTransactionResponse>>builder()
+                .result(debtLedgerService.getDriverDebtTransactions(userId, bookingIds))
+                .message("Driver debt transactions retrieved successfully")
+                .build();
+    }
+
     @GetMapping("/internal/{driverId}/financial-profile")
     public ApiResponse<DriverFinancialProfileResponse> getFinancialProfileInternal(@PathVariable String driverId) {
         return ApiResponse.<DriverFinancialProfileResponse>builder()
@@ -280,8 +291,9 @@ public class DriverController {
     @PostMapping("/internal/{driverId}/deduct-debt")
     public ApiResponse<Void> deductDebtInternal(
             @PathVariable String driverId,
-            @RequestParam BigDecimal amount) {
-        driverService.deductDriverDebt(driverId, amount);
+            @RequestParam BigDecimal amount,
+            @RequestParam(required = false) String bookingId) {
+        driverService.deductDriverDebt(driverId, amount, bookingId);
         return ApiResponse.<Void>builder()
                 .message("Driver debt deducted successfully")
                 .build();

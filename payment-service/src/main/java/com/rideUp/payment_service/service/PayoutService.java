@@ -251,7 +251,7 @@ public class PayoutService {
         // 7. Deduct Debt in identity-service if debt was offset
         if (debtDeducted.compareTo(BigDecimal.ZERO) > 0) {
             try {
-                identityServiceClient.deductDebtInternal(driverId, debtDeducted);
+                identityServiceClient.deductDebtInternal(driverId, debtDeducted, bookingId);
                 log.info("[PayoutService] Deducted debt of {} VND for driver {} in identity-service", debtDeducted, driverId);
             } catch (Exception e) {
                 log.error("[PayoutService] Warning: Failed to deduct debt in identity-service for driver {}: {}",

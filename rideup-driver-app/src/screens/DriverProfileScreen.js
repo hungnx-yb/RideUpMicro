@@ -22,6 +22,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { apiService } from '../services/apiService';
 import { BASE_URL } from '../config/api';
 import FaceVerificationModal from '../components/FaceVerificationModal';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 const COLORS = { 
   background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
@@ -433,7 +434,7 @@ export default function DriverProfileScreen({ navigation, route }) {
         <View style={styles.profileCard}>
           <TouchableOpacity style={styles.avatarContainer} onPress={handleUpdateAvatar}>
             <Image 
-              source={user.avatarUrl ? { uri: user.avatarUrl } : require('../../assets/images/react-logo.png')} 
+              source={user.avatarUrl ? { uri: resolveImageUrl(user.avatarUrl) } : require('../../assets/images/react-logo.png')} 
               style={styles.avatar} 
             />
             <View style={styles.editAvatarBadge}>
