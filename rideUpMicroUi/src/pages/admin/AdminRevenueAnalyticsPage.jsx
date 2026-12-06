@@ -4,7 +4,6 @@ import {
   FaCoins,
   FaFilter,
   FaMoneyBillWave,
-  FaUndoAlt,
 } from "react-icons/fa";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { Card, EmptyState, KpiCard, formatVnd, inputClass, useToast, Button } from "../../components/admin/AdminUi";
@@ -84,7 +83,6 @@ function groupSeriesForDisplay(series) {
       stripeGmv: Number(p.stripeGmv || 0),
       bookings: Number(p.bookings || 0),
       profit: Number(p.profit || 0),
-      refunded: Number(p.refunded || 0),
     }));
   }
 
@@ -102,14 +100,12 @@ function groupSeriesForDisplay(series) {
         stripeGmv: 0,
         bookings: 0,
         profit: 0,
-        refunded: 0,
       };
       cur.gmv += Number(p.gmv || 0);
       cur.cashGmv += Number(p.cashGmv || 0);
       cur.stripeGmv += Number(p.stripeGmv || 0);
       cur.bookings += Number(p.bookings || 0);
       cur.profit += Number(p.profit || 0);
-      cur.refunded += Number(p.refunded || 0);
       map.set(ym, cur);
     }
     return Array.from(map.values());
@@ -130,7 +126,6 @@ function groupSeriesForDisplay(series) {
       stripeGmv: 0,
       bookings: 0,
       profit: 0,
-      refunded: 0,
     };
     for (const p of chunk) {
       bucket.gmv += Number(p.gmv || 0);
@@ -138,7 +133,6 @@ function groupSeriesForDisplay(series) {
       bucket.stripeGmv += Number(p.stripeGmv || 0);
       bucket.bookings += Number(p.bookings || 0);
       bucket.profit += Number(p.profit || 0);
-      bucket.refunded += Number(p.refunded || 0);
     }
     buckets.push(bucket);
   }
@@ -148,7 +142,6 @@ function groupSeriesForDisplay(series) {
 const CHART_METRICS = [
   { key: "gmv", label: "Doanh thu" },
   { key: "profit", label: "Lợi nhuận", color: "bg-emerald-500" },
-  { key: "refunded", label: "Hoàn tiền", color: "bg-rose-500" },
 ];
 
 function chartMetricTitle(metric) {
@@ -499,7 +492,7 @@ function AdminRevenueAnalyticsPage() {
         </div>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2">
         <KpiCard
           icon={FaMoneyBillWave}
           label="Tổng doanh thu"
@@ -514,13 +507,6 @@ function AdminRevenueAnalyticsPage() {
           value={isLoadingKpis ? "…" : formatVnd(kpis?.commissionRevenue)}
           hint={kpis ? `Tiền mặt ${formatVnd(kpis.cashCommission)} · Thẻ ${formatVnd(kpis.stripeCommission)}` : ""}
           tone="orange"
-        />
-        <KpiCard
-          icon={FaUndoAlt}
-          label="Tiền hoàn"
-          value={isLoadingKpis ? "…" : formatVnd(kpis?.refundedAmount)}
-          hint={kpis ? `${kpis.refundedBookings ?? 0} vé đã hoàn tiền` : ""}
-          tone="red"
         />
       </section>
 

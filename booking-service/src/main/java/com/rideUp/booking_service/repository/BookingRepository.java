@@ -59,13 +59,4 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     long countByStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
             List<BookingStatus> statuses, LocalDateTime from, LocalDateTime to);
-
-    @Query("""
-            SELECT b FROM Booking b
-            WHERE b.paymentStatus = com.rideUp.booking_service.enums.PaymentStatus.REFUNDED
-              AND COALESCE(b.cancelledAt, b.updatedAt) >= :from
-              AND COALESCE(b.cancelledAt, b.updatedAt) < :to
-            """)
-    List<Booking> findRefundedBetween(@Param("from") LocalDateTime from,
-                                      @Param("to") LocalDateTime to);
 }
