@@ -1282,9 +1282,10 @@ export default function SearchRideScreen({ navigation, route }) {
             <Text style={styles.priceAmount}>{formatMoney(item.priceVnd)}<Text style={styles.priceUnit}>/người</Text></Text>
           </View>
           <View style={[styles.seatPill, { backgroundColor: seatColor + '15' }]}>
-            <Ionicons name="people" size={14} color={seatColor} />
             <Text style={[styles.seatPillText, { color: seatColor }]}>
-              {seats === 0 ? 'Hết chỗ' : `Còn ${seats} chỗ`}
+              {seats === 0
+                ? `Hết chỗ${item.seatTotal ? ` (0/${item.seatTotal})` : ''}`
+                : `Còn ${seats}${item.seatTotal ? `/${item.seatTotal}` : ''} chỗ`}
             </Text>
           </View>
         </View>
@@ -1491,9 +1492,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     <Text style={styles.modalTitle}>Xác nhận đặt chỗ</Text>
                     {selectedTrip?.id && (
                       <View style={styles.modalTripCodeBadge}>
-                        <Text style={styles.modalTripCodeText}>
-                          Mã chuyến: #{selectedTrip.id.length > 12 ? selectedTrip.id.slice(0, 8).toUpperCase() : selectedTrip.id}
-                        </Text>
+
                       </View>
                     )}
                   </View>
@@ -1520,9 +1519,9 @@ export default function SearchRideScreen({ navigation, route }) {
                       )}
                     </View>
                     <View style={styles.modalSeatBadge}>
-                      <Ionicons name="people" size={12} color={COLORS.green} />
                       <Text style={styles.modalSeatBadgeText}>
-                        Còn {selectedTrip?.seatAvailable ?? selectedTrip?.seatTotal ?? 0} chỗ
+                        Còn {selectedTrip?.seatAvailable ?? selectedTrip?.seatTotal ?? 0}
+                        {selectedTrip?.seatTotal ? `/${selectedTrip.seatTotal}` : ''} chỗ
                       </Text>
                     </View>
                   </View>
@@ -1541,28 +1540,20 @@ export default function SearchRideScreen({ navigation, route }) {
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Text style={styles.modalDriverName} numberOfLines={1}>
+                          <Text style={{ fontWeight: '400', color: '#64748b' }}>Tên tài xế:</Text>
                           {selectedTrip?.driverName}
                         </Text>
-                        {selectedTrip?.driverPhone && (
-                          <View style={styles.modalPhoneBadge}>
-                            <Ionicons name="call" size={11} color="#0284c7" />
-                            <Text style={styles.modalPhoneText}>{selectedTrip.driverPhone}</Text>
-                          </View>
-                        )}
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                        <Text style={{ fontSize: 13, color: '#64748b' }}>Đánh giá:</Text>
                         {renderStars(selectedTrip?.driverRating, 14)}
-                        {(selectedTrip?.vehicleBrand || selectedTrip?.vehicleModel) && (
-                          <Text style={styles.modalVehicleText} numberOfLines={1}>
-                            🚗 {selectedTrip.vehicleBrand} {selectedTrip.vehicleModel}
-                          </Text>
-                        )}
-                        {selectedTrip?.plateNumber && (
-                          <View style={styles.modalPlateBadge}>
-                            <Text style={styles.modalPlateText}>{selectedTrip.plateNumber}</Text>
-                          </View>
-                        )}
                       </View>
+                      {(selectedTrip?.vehicleBrand || selectedTrip?.vehicleModel) && (
+                        <Text style={[styles.modalVehicleText, { marginTop: 4 }]} numberOfLines={1}>
+                          <Text style={{ color: '#64748b' }}>Xe: </Text>
+                          {selectedTrip.vehicleBrand} {selectedTrip.vehicleModel}
+                        </Text>
+                      )}
                     </View>
                   </View>
 
@@ -1571,7 +1562,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     <View style={styles.modalRoutePoint}>
                       <View style={[styles.modalRouteDot, { backgroundColor: COLORS.primary }]} />
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.modalRouteLabel}>Tuyến đi từ</Text>
+                        <Text style={styles.modalRouteLabel}>Đi từ</Text>
                         <Text style={styles.modalRouteAddress}>{selectedTrip?.startAddressText || 'Điểm xuất phát'}</Text>
                       </View>
                     </View>
@@ -1584,7 +1575,7 @@ export default function SearchRideScreen({ navigation, route }) {
                       </View>
                     </View>
                     <View style={styles.modalPricePerSeatRow}>
-                      <Text style={styles.modalPricePerSeatLabel}>Giá cước chuyến</Text>
+                      <Text style={styles.modalPricePerSeatLabel}>Giá vé</Text>
                       <Text style={styles.modalPricePerSeatVal}>
                         {formatMoney(selectedTrip?.priceVnd)} <Text style={{ fontSize: 11, fontWeight: 'normal', color: COLORS.textMuted }}>/ ghế</Text>
                       </Text>
@@ -1652,8 +1643,7 @@ export default function SearchRideScreen({ navigation, route }) {
                         <Ionicons name="cash-outline" size={22} color="#10B981" />
                       </View>
                       <View style={styles.paymentRadioContent}>
-                        <Text style={styles.paymentRadioTitle}>Tiền mặt trực tiếp</Text>
-                        <Text style={styles.paymentRadioSub}>Thanh toán cho tài xế sau khi chuyến đi hoàn tất</Text>
+                        <Text style={styles.paymentRadioTitle}>Tiền mặt</Text>
                       </View>
                       <View style={[styles.paymentRadioCircle, paymentMethod === 'CASH' && styles.paymentRadioCircleActive]}>
                         {paymentMethod === 'CASH' && <View style={styles.paymentRadioDot} />}
@@ -1689,22 +1679,16 @@ export default function SearchRideScreen({ navigation, route }) {
                       <View style={styles.paymentRadioContent}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                           <Text style={[styles.paymentRadioTitle, !isStripeAllowed && { color: COLORS.textMuted }]}>
-                            Thẻ ATM / Visa / Mastercard
+                            Thẻ
                           </Text>
-                          <View style={styles.escrowBadge}>
-                            <Text style={styles.escrowBadgeText}>🛡️ Stripe Escrow</Text>
-                          </View>
+                          
                         </View>
                         <Text style={styles.paymentRadioSub}>
                           {isStripeAllowed
-                            ? 'Hệ thống giữ tiền an toàn, hoàn tiền 100% nếu tài xế hủy'
-                            : (stripeDisabledReason || 'Tài xế chưa kích hoạt Stripe. Vui lòng thanh toán tiền mặt.')}
+                            ? ''
+                            : (stripeDisabledReason || 'Chưa kích hoạt thanh toán thẻ')}
                         </Text>
-                        <View style={styles.paymentBadgesRow}>
-                          <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>VISA</Text></View>
-                          <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>MC</Text></View>
-                          <View style={styles.cardBrandBadge}><Text style={styles.cardBrandText}>NAPAS</Text></View>
-                        </View>
+            
                       </View>
                       <View style={[
                         styles.paymentRadioCircle,
@@ -1751,7 +1735,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     <Text style={styles.noteLabel}>Ghi chú cho tài xế</Text>
                     <TextInput
                       style={styles.noteInput}
-                      placeholder="VD: Đi được từ 7h, gọi trước 10 phút..."
+                      placeholder=""
                       placeholderTextColor={COLORS.textMuted}
                       value={bookingNote}
                       onChangeText={setBookingNote}
