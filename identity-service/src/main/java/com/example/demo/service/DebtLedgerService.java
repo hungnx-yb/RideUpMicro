@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.response.admin.DebtTransactionResponse;
 import com.example.demo.dto.response.driver.DriverProfitSummaryResponse;
 import com.example.demo.entity.DebtTransaction;
 import com.example.demo.entity.DriverProfile;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.List;
 
 /**
  * ADM-FEAT-02: Ghi sổ cái mọi biến động công nợ của tài xế.
@@ -59,9 +61,15 @@ public class DebtLedgerService {
 
     public void recordDebtChange(DriverProfile profile, DebtTransactionType type,
                                  BigDecimal debtBefore, BigDecimal debtAfter, String note) {
+        recordDebtChange(profile, type, null, debtBefore, debtAfter, note);
+    }
+
+    public void recordDebtChange(DriverProfile profile, DebtTransactionType type, String bookingId,
+                                 BigDecimal debtBefore, BigDecimal debtAfter, String note) {
         save(DebtTransaction.builder()
                 .driverProfileId(profile.getId())
                 .driverUserId(resolveUserId(profile))
+                .bookingId(bookingId)
                 .type(type)
                 .paymentMethod(type == DebtTransactionType.STRIPE_OFFSET ? "STRIPE" : null)
                 .debtChange(debtAfter.subtract(debtBefore))
@@ -102,14 +110,44 @@ public class DebtLedgerService {
 
         BigDecimal gross = debtTransactionRepository.sumDriverGross(driverUserId, commissionTypes, from, to);
         BigDecimal commission = debtTransactionRepository.sumDriverCommission(driverUserId, commissionTypes, from, to);
+        BigDecimal offset = debtTransactionRepository.sumDriverDebtReduced(
+                driverUserId, DebtTransactionType.STRIPE_OFFSET, from, to);
         if (gross == null) gross = BigDecimal.ZERO;
         if (commission == null) commission = BigDecimal.ZERO;
-        BigDecimal net = gross.subtract(commission).max(BigDecimal.ZERO);
+        if (offset == null) offset = BigDecimal.ZERO;
+        BigDecimal net = gross.subtract(commission).subtract(offset).max(BigDecimal.ZERO);
 
         return DriverProfitSummaryResponse.builder()
                 .grossRevenue(gross)
                 .totalCommission(commission)
+                .totalOffset(offset)
                 .netProfit(net)
                 .build();
+    }
+
+    /**
+     * Lấy danh sách biến động công nợ của tài xế (lọc theo danh sách bookingId nếu có, hoặc 100 giao dịch gần nhất).
+     */
+    public List<DebtTransactionResponse> getDriverDebtTransactions(String driverUserId, List<String> bookingIds) {
+        List<DebtTransaction> txs = (bookingIds != null && !bookingIds.isEmpty())
+                ? debtTransactionRepository.findByDriverUserIdAndBookingIdInOrderByCreatedAtDesc(driverUserId, bookingIds)
+                : debtTransactionRepository.findTop100ByDriverUserIdOrderByCreatedAtDesc(driverUserId);
+
+        return txs.stream()
+                .map(tx -> DebtTransactionResponse.builder()
+                        .id(tx.getId())
+                        .bookingId(tx.getBookingId())
+                        .type(tx.getType() != null ? tx.getType().name() : null)
+                        .paymentMethod(tx.getPaymentMethod())
+                        .grossAmount(tx.getGrossAmount())
+                        .commissionRate(tx.getCommissionRate())
+                        .commissionAmount(tx.getCommissionAmount())
+                        .debtChange(tx.getDebtChange())
+                        .debtBefore(tx.getDebtBefore())
+                        .debtAfter(tx.getDebtAfter())
+                        .note(tx.getNote())
+                        .createdAt(tx.getCreatedAt())
+                        .build())
+                .toList();
     }
 }

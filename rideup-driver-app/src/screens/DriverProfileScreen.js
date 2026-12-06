@@ -23,6 +23,7 @@ import { apiService } from '../services/apiService';
 import { notificationSocket } from '../services/notificationSocket';
 import { BASE_URL } from '../config/api';
 import FaceVerificationModal from '../components/FaceVerificationModal';
+import { resolveImageUrl } from '../utils/imageUrl';
 import CommissionSimulatorModal from '../components/CommissionSimulatorModal';
 
 const COLORS = { 
@@ -477,9 +478,7 @@ export default function DriverProfileScreen({ navigation, route }) {
           <View style={styles.avatarContainer}>
             {(user.avatarUrl || driver?.portraitImage) && !avatarError ? (
               <Image
-                source={{ uri: /^https?:\/\//i.test(user.avatarUrl || driver?.portraitImage)
-                  ? (user.avatarUrl || driver?.portraitImage)
-                  : `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${String(user.avatarUrl || driver?.portraitImage).replace(/^\/+/, '')}` }}
+                source={{ uri: resolveImageUrl(user.avatarUrl || driver?.portraitImage) }}
                 style={styles.avatar}
                 onError={() => setAvatarError(true)}
               />

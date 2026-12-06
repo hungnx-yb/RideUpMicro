@@ -13,5 +13,6 @@ import java.math.BigDecimal;
 public class DriverProfitSummaryResponse {
     BigDecimal grossRevenue;
     BigDecimal totalCommission;
+    BigDecimal totalOffset;
     BigDecimal netProfit;
 }

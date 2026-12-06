@@ -17,6 +17,9 @@ public interface DebtTransactionRepository extends JpaRepository<DebtTransaction
 
     List<DebtTransaction> findTop100ByDriverUserIdOrderByCreatedAtDesc(String driverUserId);
 
+    List<DebtTransaction> findByDriverUserIdAndBookingIdInOrderByCreatedAtDesc(
+            String driverUserId, Collection<String> bookingIds);
+
     boolean existsByBookingIdAndTypeIn(String bookingId, Collection<DebtTransactionType> types);
 
     @Query("""
@@ -59,4 +62,15 @@ public interface DebtTransactionRepository extends JpaRepository<DebtTransaction
                               @Param("types") Collection<DebtTransactionType> types,
                               @Param("from") LocalDateTime from,
                               @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COALESCE(SUM(-t.debtChange), 0) FROM DebtTransaction t
+            WHERE t.driverUserId = :driverUserId
+              AND t.type = :type
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumDriverDebtReduced(@Param("driverUserId") String driverUserId,
+                                    @Param("type") DebtTransactionType type,
+                                    @Param("from") LocalDateTime from,
+                                    @Param("to") LocalDateTime to);
 }

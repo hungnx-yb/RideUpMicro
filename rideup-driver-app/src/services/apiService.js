@@ -103,6 +103,12 @@ export const apiService = {
       params: { startDate, endDate },
     });
   },
+  getMyDebtTransactions: async (bookingIds = []) => {
+    const params = bookingIds && bookingIds.length > 0
+      ? { bookingIds: bookingIds.join(',') }
+      : undefined;
+    return await apiClient.get('/api/identity/drivers/me/debt-transactions', { params });
+  },
   // ADM-FEAT-01/02: hạn mức nợ & ngưỡng uy tín do Admin cấu hình động
   getMyEligibility: async () => {
     return await apiClient.get('/api/identity/drivers/me/eligibility');
@@ -259,8 +265,8 @@ export const apiService = {
   },
 
   // Notification Service
-  getMyNotifications: async () => {
-    return await apiClient.get('/api/notification/notifications/my');
+  getMyNotifications: async (params = {}) => {
+    return await apiClient.get('/api/notification/notifications/my', { params });
   },
   getUnreadNotificationCount: async () => {
     return await apiClient.get('/api/notification/notifications/unread-count');

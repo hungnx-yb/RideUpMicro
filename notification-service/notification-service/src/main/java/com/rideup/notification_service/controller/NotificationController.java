@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public class NotificationController {
 
     @GetMapping("/my")
     public ApiResponse<List<NotificationResponse>> getMyNotifications(
-            Pageable pageable,
+            @PageableDefault(size = 20) Pageable pageable,
             @RequestParam(required = false) String status
 
     ) {
@@ -30,6 +31,9 @@ public class NotificationController {
         return ApiResponse.<List<NotificationResponse>>builder()
                 .result(page.getContent())
                 .count((long) page.getNumberOfElements())
+                .hasNext(page.hasNext())
+                .page(page.getNumber())
+                .size(page.getSize())
                 .message("Notifications retrieved successfully")
                 .build();
     }
