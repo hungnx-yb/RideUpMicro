@@ -1490,11 +1490,6 @@ export default function SearchRideScreen({ navigation, route }) {
                 <View style={styles.modalHeaderRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.modalTitle}>Xác nhận đặt chỗ</Text>
-                    {selectedTrip?.id && (
-                      <View style={styles.modalTripCodeBadge}>
-
-                      </View>
-                    )}
                   </View>
                   <TouchableOpacity onPress={closeBookingModal} style={styles.modalCloseIcon}>
                     <Ionicons name="close" size={24} color={COLORS.text} />
