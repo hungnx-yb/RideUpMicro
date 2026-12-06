@@ -1568,7 +1568,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     </View>
                     <View style={styles.modalRouteLine} />
                     <View style={styles.modalRoutePoint}>
-                      <View style={[styles.modalRouteDot, { backgroundColor: COLORS.error }]} />
+                      <View style={[styles.modalRouteDot, { backgroundColor: '#f97316' }]} />
                       <View style={{ flex: 1 }}>
                         <Text style={styles.modalRouteLabel}>Đến</Text>
                         <Text style={styles.modalRouteAddress}>{selectedTrip?.endAddressText || 'Điểm kết thúc'}</Text>
