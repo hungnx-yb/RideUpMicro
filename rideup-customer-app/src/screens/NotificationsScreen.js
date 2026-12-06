@@ -289,30 +289,6 @@ const NotificationsScreen = ({ navigation }) => {
     }
   };
 
-  const handleMarkAllRead = async () => {
-    const unreadExists = notifications.some(n => n.status !== 'READ' && !n.isRead);
-    if (!unreadExists) return;
-
-    Alert.alert("Đánh dấu đã đọc", "Đánh dấu tất cả thông báo là đã đọc?", [
-      { text: "Hủy", style: "cancel" },
-      {
-        text: "Đồng ý",
-        onPress: async () => {
-          const old = [...notifications];
-          setNotifications(prev => prev.map(n => ({ ...n, status: 'READ', isRead: true })));
-          clearUnreadCount();
-
-          try {
-            await apiService.markAllNotificationsRead();
-          } catch (error) {
-            setNotifications(old);
-            Alert.alert("Lỗi", "Không thể cập nhật. Vui lòng thử lại.");
-          }
-        }
-      }
-    ]);
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       {/* HEADER */}
@@ -321,9 +297,6 @@ const NotificationsScreen = ({ navigation }) => {
           <Text style={styles.headerSub}>RIDEUP</Text>
           <Text style={styles.headerTitle}>Thông báo</Text>
         </View>
-        <TouchableOpacity style={styles.markAllBtn} onPress={handleMarkAllRead}>
-          <Ionicons name="checkmark-done-outline" size={24} color={COLORS.primary} />
-        </TouchableOpacity>
       </View>
 
       {/* CONTENT */}
