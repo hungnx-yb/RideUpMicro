@@ -24,7 +24,6 @@ import { notificationSocket } from '../services/notificationSocket';
 import { BASE_URL } from '../config/api';
 import FaceVerificationModal from '../components/FaceVerificationModal';
 import { resolveImageUrl } from '../utils/imageUrl';
-import CommissionSimulatorModal from '../components/CommissionSimulatorModal';
 
 const COLORS = { 
   background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
@@ -123,7 +122,6 @@ export default function DriverProfileScreen({ navigation, route }) {
 
   const [driver, setDriver] = useState(null);
   const [vehicle, setVehicle] = useState(null);
-  const [isSimulatorVisible, setIsSimulatorVisible] = useState(false);
   // Cập nhật hồ sơ tài xế: chỉ SĐT, email
   const [isContactEditing, setIsContactEditing] = useState(false);
   const [contactSaving, setContactSaving] = useState(false);
@@ -550,18 +548,8 @@ export default function DriverProfileScreen({ navigation, route }) {
             />
             <View style={styles.divider} />
             <MenuItem 
-              icon="card" title="Ví" 
+              icon="card" title="Ví & Quản lý thu nhập" 
               onPress={() => navigation.navigate('Wallet')} 
-            />
-            <View style={styles.divider} />
-            <MenuItem
-              icon="star" title="Đánh giá của tôi"
-              onPress={() => navigation.navigate('DriverReviews')}
-            />
-            <View style={styles.divider} />
-            <MenuItem
-              icon="calculator" title="Điểm và hoa hồng"
-              onPress={() => setIsSimulatorVisible(true)}
             />
           </View>
         </View>
@@ -737,13 +725,6 @@ export default function DriverProfileScreen({ navigation, route }) {
       </Modal>
 
       {/* Vehicle Info Modal (Full Screen) */}
-      <CommissionSimulatorModal
-        visible={isSimulatorVisible}
-        onClose={() => setIsSimulatorVisible(false)}
-        currentRating={profileMetrics.rating}
-        currentReputation={profileMetrics.reputationScore}
-      />
-
       <Modal visible={isVehicleModalVisible} animationType="slide" transparent={false}>
         <View style={{ flex: 1, backgroundColor: COLORS.background, paddingTop: Math.max(insets.top, 40) }}>
           <View style={styles.fullScreenHeader}>

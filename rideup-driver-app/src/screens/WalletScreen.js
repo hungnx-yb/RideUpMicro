@@ -509,8 +509,8 @@ export default function WalletScreen({ navigation }) {
                     </View>
 
                     <View style={styles.listMainInfo}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={styles.listTitle}>Cuốc #{bookingShort}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Text style={styles.listTitle} numberOfLines={1}>Cuốc #{bookingShort}</Text>
                         {meta.label ? (
                           <View style={[styles.miniStatusPill, { backgroundColor: meta.bgColor }]}>
                             <Text style={[styles.miniStatusText, { color: meta.color }]}>{meta.label}</Text>
@@ -862,7 +862,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   listMainInfo: {
-    flex: 1
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8
   },
   listTitle: {
     fontSize: 14,
@@ -884,7 +886,8 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   listRight: {
-    alignItems: 'flex-end'
+    alignItems: 'flex-end',
+    flexShrink: 0
   },
   listAmount: {
     fontSize: 14,
