@@ -12,6 +12,8 @@ import com.example.demo.entity.User;
 import com.example.demo.enums.DebtTransactionType;
 import com.example.demo.enums.DriverStatus;
 import com.example.demo.enums.Role;
+import com.example.demo.exception.AppException;
+import com.example.demo.exception.ErrorCode;
 import com.example.demo.repository.DebtTransactionRepository;
 import com.example.demo.repository.DriverProfileRepository;
 import com.example.demo.repository.UserRepository;
@@ -48,9 +50,22 @@ public class AdminFinanceService {
 
     @Transactional(readOnly = true)
     public FinanceSummaryResponse getFinanceSummary(LocalDate fromDate, LocalDate toDate, String paymentMethod) {
+        return getFinanceSummary(fromDate, toDate, paymentMethod, null);
+    }
+
+    /**
+     * @param driverCccd CCCD tài xế; có giá trị thì chỉ tính hoa hồng/công nợ của tài xế đó
+     */
+    @Transactional(readOnly = true)
+    public FinanceSummaryResponse getFinanceSummary(LocalDate fromDate, LocalDate toDate, String paymentMethod,
+                                                    String driverCccd) {
         LocalDateTime from = (fromDate != null ? fromDate : LocalDate.now().withDayOfMonth(1)).atStartOfDay();
         LocalDateTime to = (toDate != null ? toDate : LocalDate.now()).plusDays(1).atStartOfDay();
         String method = paymentMethod == null ? "ALL" : paymentMethod.trim().toUpperCase(Locale.ROOT);
+
+        if (driverCccd != null && !driverCccd.isBlank()) {
+            return getDriverFinanceSummary(driverCccd.trim(), from, to, method);
+        }
 
         BigDecimal cashCommission = "STRIPE".equals(method) ? BigDecimal.ZERO
                 : debtTransactionRepository.sumCommission(EnumSet.of(DebtTransactionType.CASH_COMMISSION), from, to);
@@ -69,6 +84,44 @@ public class AdminFinanceService {
                 .driversWithDebt(driverProfileRepository.countDriversWithDebt())
                 .driversOverLimit(driverProfileRepository.countDriversOverLimit(creditLimit))
                 .creditLimit(creditLimit)
+                .build();
+    }
+
+    private FinanceSummaryResponse getDriverFinanceSummary(String cccd, LocalDateTime from, LocalDateTime to,
+                                                           String method) {
+        DriverProfile profile = driverProfileRepository.findByCccd(cccd)
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+        String driverUserId = profile.getUser() != null ? profile.getUser().getId() : null;
+        if (driverUserId == null) {
+            throw new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND);
+        }
+
+        BigDecimal cashCommission = "STRIPE".equals(method) ? BigDecimal.ZERO
+                : debtTransactionRepository.sumDriverCommission(driverUserId,
+                        EnumSet.of(DebtTransactionType.CASH_COMMISSION), from, to);
+        BigDecimal stripeCommission = "CASH".equals(method) ? BigDecimal.ZERO
+                : debtTransactionRepository.sumDriverCommission(driverUserId,
+                        EnumSet.of(DebtTransactionType.STRIPE_COMMISSION), from, to);
+        BigDecimal debt = profile.getSystemDebt() != null ? profile.getSystemDebt() : BigDecimal.ZERO;
+        BigDecimal creditLimit = resolveCreditLimit();
+
+        return FinanceSummaryResponse.builder()
+                .cashCommission(cashCommission)
+                .stripeCommission(stripeCommission)
+                .commissionRevenue(cashCommission.add(stripeCommission))
+                .outstandingDebt(debt)
+                .stripeOffsetRecovered(debtTransactionRepository.sumDriverDebtReduced(
+                        driverUserId, DebtTransactionType.STRIPE_OFFSET, from, to))
+                .manualDebtPaid(debtTransactionRepository.sumDriverDebtReduced(
+                        driverUserId, DebtTransactionType.MANUAL_PAYMENT, from, to))
+                .driversWithDebt(debt.compareTo(BigDecimal.ZERO) > 0 ? 1 : 0)
+                .driversOverLimit(debt.compareTo(creditLimit) >= 0 ? 1 : 0)
+                .creditLimit(creditLimit)
+                .driverUserId(driverUserId)
+                .driverName(profile.getUser().getFullName())
+                .driverCccd(profile.getCccd())
+                .driverBookingIds(debtTransactionRepository.findDriverBookingIds(driverUserId,
+                        EnumSet.of(DebtTransactionType.CASH_COMMISSION, DebtTransactionType.STRIPE_COMMISSION)))
                 .build();
     }
 

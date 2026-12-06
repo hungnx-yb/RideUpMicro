@@ -54,7 +54,8 @@ public enum ErrorCode {
     // ADM-FEAT-01/03
     DRIVER_REPUTATION_TOO_LOW(6020, "Điểm uy tín của bạn thấp hơn ngưỡng tối thiểu để nhận chuyến", HttpStatus.FORBIDDEN),
     INVALID_TIMEOUT_CONFIG(6021, "Giá trị timeout nằm ngoài giới hạn cho phép", HttpStatus.BAD_REQUEST),
-    TIMEOUT_CONFIG_NOT_FOUND(6022, "Không tìm thấy mã cấu hình timeout", HttpStatus.NOT_FOUND);
+    TIMEOUT_CONFIG_NOT_FOUND(6022, "Không tìm thấy mã cấu hình timeout", HttpStatus.NOT_FOUND),
+    DRIVER_CCCD_NOT_FOUND(6023, "Không tìm thấy tài xế với số CCCD đã nhập", HttpStatus.NOT_FOUND);
 
     private Integer code;
     private String message;

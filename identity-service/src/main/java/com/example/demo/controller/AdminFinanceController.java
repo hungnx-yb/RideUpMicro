@@ -34,9 +34,10 @@ public class AdminFinanceController {
     public ApiResponse<FinanceSummaryResponse> getFinanceSummary(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(required = false, defaultValue = "ALL") String paymentMethod) {
+            @RequestParam(required = false, defaultValue = "ALL") String paymentMethod,
+            @RequestParam(required = false) String driverCccd) {
         return ApiResponse.<FinanceSummaryResponse>builder()
-                .result(adminFinanceService.getFinanceSummary(fromDate, toDate, paymentMethod))
+                .result(adminFinanceService.getFinanceSummary(fromDate, toDate, paymentMethod, driverCccd))
                 .build();
     }
 

@@ -26,7 +26,8 @@ public interface IdentityServiceClient {
     ApiResponse<com.rideUp.booking_service.dto.response.FinanceSummaryResponse> getFinanceSummary(
             @org.springframework.web.bind.annotation.RequestParam("fromDate") String fromDate,
             @org.springframework.web.bind.annotation.RequestParam("toDate") String toDate,
-            @org.springframework.web.bind.annotation.RequestParam("paymentMethod") String paymentMethod);
+            @org.springframework.web.bind.annotation.RequestParam("paymentMethod") String paymentMethod,
+            @org.springframework.web.bind.annotation.RequestParam(value = "driverCccd", required = false) String driverCccd);
 
     @org.springframework.web.bind.annotation.GetMapping("/admin/finance/driver-debts")
     ApiResponse<List<com.rideUp.booking_service.dto.response.DriverDebtResponse>> getDriverDebts(

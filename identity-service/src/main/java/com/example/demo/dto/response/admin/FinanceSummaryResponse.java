@@ -27,4 +27,11 @@ public class FinanceSummaryResponse {
     long driversWithDebt;
     long driversOverLimit;
     BigDecimal creditLimit;
+
+    // ---- Chỉ có khi lọc theo CCCD tài xế ----
+    String driverUserId;
+    String driverName;
+    String driverCccd;
+    /** Mã các vé đã phát sinh hoa hồng của tài xế, để booking-service lọc doanh thu */
+    java.util.List<String> driverBookingIds;
 }

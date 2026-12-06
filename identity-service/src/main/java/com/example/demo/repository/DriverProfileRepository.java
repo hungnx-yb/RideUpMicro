@@ -21,6 +21,8 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
     Optional<DriverProfile> findByStripeAccountId(String stripeAccountId);
     boolean existsByUser(User user);
     boolean existsByCccd(String cccd);
+
+    Optional<DriverProfile> findByCccd(String cccd);
     boolean existsByGplx(String gplx);
 
     // Tài xế "đang hoạt động" = hồ sơ PENDING/APPROVED (REJECTED không tính); bỏ qua chính user đang thao tác

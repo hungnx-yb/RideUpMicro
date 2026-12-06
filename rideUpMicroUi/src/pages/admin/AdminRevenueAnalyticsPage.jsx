@@ -45,7 +45,6 @@ function toIsoLocal(date) {
 }
 
 function resolvePeriodRange(periodType, { year, month, quarter }) {
-  const today = new Date();
   let start;
   let end;
   if (periodType === "quarter") {
@@ -59,9 +58,8 @@ function resolvePeriodRange(periodType, { year, month, quarter }) {
     start = new Date(year, month - 1, 1);
     end = new Date(year, month, 0);
   }
-  const clampedEnd = end > today ? today : end;
-  const clampedStart = start > clampedEnd ? clampedEnd : start;
-  return { fromDate: toIsoLocal(clampedStart), toDate: toIsoLocal(clampedEnd) };
+  // Giữ trọn kỳ đã chọn (cả những ngày chưa tới) để biểu đồ hiển thị đủ ngày/tháng của kỳ
+  return { fromDate: toIsoLocal(start), toDate: toIsoLocal(end) };
 }
 
 function formatYAxisLabel(val) {
@@ -72,8 +70,16 @@ function formatYAxisLabel(val) {
   return `${val}đ`;
 }
 
-function groupSeriesForDisplay(series) {
-  if (!series || series.length <= 35) {
+// Đơn vị cột của biểu đồ theo kỳ thống kê đang lọc:
+// Theo tháng / Khoảng ngày ngắn → theo ngày; Theo quý / Theo năm / Khoảng ngày dài → theo tháng
+function chartGranularity(periodType, seriesLength) {
+  if (periodType === "quarter" || periodType === "year") return "month";
+  if (periodType === "range" && seriesLength > 62) return "month";
+  return "day";
+}
+
+function groupSeriesForDisplay(series, granularity) {
+  if (granularity === "day") {
     return series.map((p) => ({
       key: p.date,
       label: `${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`,
@@ -86,8 +92,8 @@ function groupSeriesForDisplay(series) {
     }));
   }
 
-  // Khoảng > 120 ngày (vd theo năm): gộp theo tháng (yyyy-MM)
-  if (series.length > 120) {
+  // Gộp theo tháng (yyyy-MM)
+  {
     const map = new Map();
     for (const p of series) {
       const ym = p.date.slice(0, 7);
@@ -110,50 +116,25 @@ function groupSeriesForDisplay(series) {
     }
     return Array.from(map.values());
   }
-
-  // Khoảng 36–120 ngày (vd theo quý): gộp mỗi 7 ngày thành 1 cột tuần
-  const buckets = [];
-  for (let i = 0; i < series.length; i += 7) {
-    const chunk = series.slice(i, i + 7);
-    const first = chunk[0].date;
-    const last = chunk[chunk.length - 1].date;
-    const bucket = {
-      key: `${first}_${last}`,
-      label: `${first.slice(8, 10)}/${first.slice(5, 7)}`,
-      tooltipTitle: `${first.slice(8, 10)}/${first.slice(5, 7)} → ${last.slice(8, 10)}/${last.slice(5, 7)}`,
-      gmv: 0,
-      cashGmv: 0,
-      stripeGmv: 0,
-      bookings: 0,
-      profit: 0,
-    };
-    for (const p of chunk) {
-      bucket.gmv += Number(p.gmv || 0);
-      bucket.cashGmv += Number(p.cashGmv || 0);
-      bucket.stripeGmv += Number(p.stripeGmv || 0);
-      bucket.bookings += Number(p.bookings || 0);
-      bucket.profit += Number(p.profit || 0);
-    }
-    buckets.push(bucket);
-  }
-  return buckets;
 }
 
 const CHART_METRICS = [
   { key: "gmv", label: "Doanh thu" },
-  { key: "profit", label: "Lợi nhuận", color: "bg-emerald-500" },
+  { key: "profit", label: "Lợi nhuận của hệ thống", color: "bg-emerald-500" },
 ];
 
 function chartMetricTitle(metric) {
   return CHART_METRICS.find((m) => m.key === metric)?.label || "Doanh thu";
 }
 
-function DailyRevenueChart({ series, metric = "gmv", onMetricChange }) {
+function DailyRevenueChart({ series, metric = "gmv", onMetricChange, granularity = "day", paymentMethod = "ALL" }) {
   const [zoom, setZoom] = useState(1);
 
   if (!series || !series.length) return <EmptyState>Chưa có dữ liệu trong kỳ.</EmptyState>;
 
-  const chartData = groupSeriesForDisplay(series);
+  const chartData = groupSeriesForDisplay(series, granularity);
+  const showCash = paymentMethod !== "STRIPE";
+  const showStripe = paymentMethod !== "CASH";
   const isGmv = metric === "gmv";
   const metricInfo = CHART_METRICS.find((m) => m.key === metric) || CHART_METRICS[0];
   const rawMax = Math.max(1, ...chartData.map((p) => (isGmv ? p.cashGmv + p.stripeGmv : p[metric])));
@@ -285,14 +266,18 @@ function DailyRevenueChart({ series, metric = "gmv", onMetricChange }) {
                           ) : (<>
                           <p className="mt-1 font-semibold">Tổng giá trị: {formatVnd(point.gmv)}</p>
                           <div className="mt-1 space-y-0.5 text-[11px] text-slate-300">
-                            <p className="flex items-center gap-1.5">
-                              <span className="h-2 w-2 rounded-full bg-orange-400" />
-                              Tiền mặt: {formatVnd(cash)}
-                            </p>
-                            <p className="flex items-center gap-1.5">
-                              <span className="h-2 w-2 rounded-full bg-sky-500" />
-                              Thẻ: {formatVnd(stripe)}
-                            </p>
+                            {showCash ? (
+                              <p className="flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-orange-400" />
+                                Tiền mặt: {formatVnd(cash)}
+                              </p>
+                            ) : null}
+                            {showStripe ? (
+                              <p className="flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-sky-500" />
+                                Thẻ: {formatVnd(stripe)}
+                              </p>
+                            ) : null}
                             <p className="text-slate-400">{point.bookings} vé thành công</p>
                           </div>
                           </>)}
@@ -340,12 +325,16 @@ function DailyRevenueChart({ series, metric = "gmv", onMetricChange }) {
         <div className="flex gap-4 font-semibold text-slate-600">
           {isGmv ? (
             <>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-orange-400" /> Tiền mặt
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />  Thẻ
-              </span>
+              {showCash ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-orange-400" /> Tiền mặt
+                </span>
+              ) : null}
+              {showStripe ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" /> Thẻ
+                </span>
+              ) : null}
             </>
           ) : (
             <span className="inline-flex items-center gap-1.5">
@@ -368,8 +357,8 @@ function AdminRevenueAnalyticsPage() {
     quarter: Math.floor(now.getMonth() / 3) + 1,
   };
   const initialRange = resolvePeriodRange(initialPeriod.periodType, initialPeriod);
-  const [filter, setFilter] = useState({ ...initialPeriod, ...initialRange, paymentMethod: "ALL" });
-  const [appliedFilter, setAppliedFilter] = useState({ ...initialPeriod, ...initialRange, paymentMethod: "ALL" });
+  const [filter, setFilter] = useState({ ...initialPeriod, ...initialRange, paymentMethod: "ALL", driverCccd: "" });
+  const [appliedFilter, setAppliedFilter] = useState({ ...initialPeriod, ...initialRange, paymentMethod: "ALL", driverCccd: "" });
 
   const updatePeriod = (patch) => {
     setFilter((prev) => {
@@ -387,6 +376,7 @@ function AdminRevenueAnalyticsPage() {
       setIsLoadingKpis(true);
       setKpis(await getRevenueKpisApi(params));
     } catch (error) {
+      setKpis(null);
       showToast(getApiErrorMessage(error, "Không tải được số liệu doanh thu"), "error");
     } finally {
       setIsLoadingKpis(false);
@@ -480,6 +470,17 @@ function AdminRevenueAnalyticsPage() {
               {PAYMENT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </label>
+          <label className="block">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">CCCD tài xế</span>
+            <input
+              value={filter.driverCccd}
+              onChange={(e) => setFilter((prev) => ({ ...prev, driverCccd: e.target.value.replace(/\D/g, "").slice(0, 12) }))}
+              onKeyDown={(e) => { if (e.key === "Enter") setAppliedFilter({ ...filter }); }}
+              placeholder="Tất cả tài xế"
+              inputMode="numeric"
+              className={`${inputClass} mt-1 block !w-[170px]`}
+            />
+          </label>
           <Button onClick={() => setAppliedFilter({ ...filter })} disabled={isLoadingKpis}>
             <FaFilter /> Lọc dữ liệu
           </Button>
@@ -489,6 +490,12 @@ function AdminRevenueAnalyticsPage() {
       {kpis && !kpis.financeAvailable ? (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
           Không lấy được dữ liệu hoa hồng/công nợ từ identity-service. Các chỉ số giá trị giao dịch vẫn chính xác.
+        </div>
+      ) : null}
+
+      {kpis?.driverCccd ? (
+        <div className="mb-4 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
+          Đang xem doanh thu - lợi nhuận của tài xế {kpis.driverName || "(chưa có tên)"} · CCCD {kpis.driverCccd}
         </div>
       ) : null}
 
@@ -503,7 +510,7 @@ function AdminRevenueAnalyticsPage() {
 
         <KpiCard
           icon={FaCoins}
-          label="Lợi nhuận"
+          label={kpis?.driverCccd ? "Lợi nhuận hệ thống từ tài xế" : "Lợi nhuận của hệ thống"}
           value={isLoadingKpis ? "…" : formatVnd(kpis?.commissionRevenue)}
           hint={kpis ? `Tiền mặt ${formatVnd(kpis.cashCommission)} · Thẻ ${formatVnd(kpis.stripeCommission)}` : ""}
           tone="orange"
@@ -512,11 +519,17 @@ function AdminRevenueAnalyticsPage() {
 
       <div className="mt-6">
         <Card
-          title={`${chartMetricTitle(chartMetric)} ${series.length > 120 ? "theo tháng" : series.length > 35 ? "theo tuần" : "theo ngày"}`}
-          description={kpis ? `${kpis.fromDate} → ${kpis.toDate}` : ""}
+          title={`${chartMetricTitle(chartMetric)} ${(PERIOD_TYPES.find((p) => p.value === appliedFilter.periodType)?.label || "Khoảng ngày").toLowerCase().replace(/^khoảng ngày$/, "theo khoảng ngày")}`}
+          description={kpis ? `${String(kpis.fromDate).split("-").reverse().join("/")} → ${String(kpis.toDate).split("-").reverse().join("/")}` : ""}
           icon={FaChartLine}
         >
-          <DailyRevenueChart series={series} metric={chartMetric} onMetricChange={setChartMetric} />
+          <DailyRevenueChart
+            series={series}
+            metric={chartMetric}
+            onMetricChange={setChartMetric}
+            granularity={chartGranularity(appliedFilter.periodType, series.length)}
+            paymentMethod={appliedFilter.paymentMethod}
+          />
         </Card>
       </div>
       {toastElement}

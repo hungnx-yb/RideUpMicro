@@ -73,4 +73,14 @@ public interface DebtTransactionRepository extends JpaRepository<DebtTransaction
                                     @Param("type") DebtTransactionType type,
                                     @Param("from") LocalDateTime from,
                                     @Param("to") LocalDateTime to);
+
+    /** Mã các vé đã phát sinh hoa hồng của một tài xế (mỗi vé hoàn thành có 1 giao dịch hoa hồng) */
+    @Query("""
+            SELECT DISTINCT t.bookingId FROM DebtTransaction t
+            WHERE t.driverUserId = :driverUserId
+              AND t.type IN :types
+              AND t.bookingId IS NOT NULL
+            """)
+    List<String> findDriverBookingIds(@Param("driverUserId") String driverUserId,
+                                      @Param("types") Collection<DebtTransactionType> types);
 }

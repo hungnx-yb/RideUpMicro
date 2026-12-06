@@ -59,4 +59,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     long countByStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
             List<BookingStatus> statuses, LocalDateTime from, LocalDateTime to);
+
+    long countByTripIdInAndStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
+            java.util.Collection<String> tripIds, List<BookingStatus> statuses, LocalDateTime from, LocalDateTime to);
 }

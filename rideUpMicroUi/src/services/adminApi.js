@@ -213,9 +213,9 @@ export async function getDriverDebtTransactionsApi(driverUserId) {
 }
 
 // ---------- ADM-FEAT-02: Doanh thu (booking-service) ----------
-export async function getRevenueKpisApi({ fromDate, toDate, paymentMethod } = {}) {
+export async function getRevenueKpisApi({ fromDate, toDate, paymentMethod, driverCccd } = {}) {
   const response = await axiosClient.get(`${bookingAdminBase}/admin/analytics/revenue-kpis`, {
-    params: { fromDate, toDate, paymentMethod: paymentMethod || "ALL" },
+    params: { fromDate, toDate, paymentMethod: paymentMethod || "ALL", driverCccd: driverCccd?.trim() || undefined },
   });
   return unwrapApiResponse(response);
 }

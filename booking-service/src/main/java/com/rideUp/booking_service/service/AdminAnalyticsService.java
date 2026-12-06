@@ -6,6 +6,8 @@ import com.rideUp.booking_service.dto.response.RevenueKpiResponse;
 import com.rideUp.booking_service.dto.response.RevenueKpiResponse.DailyRevenuePoint;
 import com.rideUp.booking_service.entity.Booking;
 import com.rideUp.booking_service.enums.BookingStatus;
+import com.rideUp.booking_service.exception.AppException;
+import com.rideUp.booking_service.exception.ErrorCode;
 import com.rideUp.booking_service.enums.PaymentMethod;
 import com.rideUp.booking_service.feignClient.IdentityServiceClient;
 import com.rideUp.booking_service.repository.BookingRepository;
@@ -45,9 +47,19 @@ public class AdminAnalyticsService {
     BookingRepository bookingRepository;
     BookingService bookingService;
     IdentityServiceClient identityServiceClient;
+    com.rideUp.booking_service.feignClient.TripServiceClient tripServiceClient;
 
     @Transactional(readOnly = true)
     public RevenueKpiResponse getRevenueKpis(LocalDate fromDate, LocalDate toDate, String paymentMethod) {
+        return getRevenueKpis(fromDate, toDate, paymentMethod, null);
+    }
+
+    /**
+     * @param driverCccd CCCD tài xế; có giá trị thì chỉ thống kê doanh thu/lợi nhuận từ vé của tài xế đó
+     */
+    @Transactional(readOnly = true)
+    public RevenueKpiResponse getRevenueKpis(LocalDate fromDate, LocalDate toDate, String paymentMethod,
+                                             String driverCccd) {
         LocalDate from = fromDate != null ? fromDate : LocalDate.now().withDayOfMonth(1);
         LocalDate to = toDate != null ? toDate : LocalDate.now();
         if (to.isBefore(from)) {
@@ -56,8 +68,26 @@ public class AdminAnalyticsService {
             to = tmp;
         }
         String method = normalizeMethod(paymentMethod);
+        String cccd = driverCccd != null && !driverCccd.isBlank() ? driverCccd.trim() : null;
 
-        List<Booking> completed = loadCompleted(from, to, method);
+        FinanceSummaryResponse finance = cccd != null
+                ? fetchDriverFinanceSummary(from, to, method, cccd)
+                : fetchFinanceSummary(from, to, method);
+        Set<String> driverBookingIds = cccd != null && finance.getDriverBookingIds() != null
+                ? new HashSet<>(finance.getDriverBookingIds()) : new HashSet<>();
+
+        List<Booking> completed = loadCompleted(from, to, method, null);
+        if (cccd != null) {
+            // Vé thuộc tài xế: có trong sổ hoa hồng, hoặc chuyến (trip-service) do tài xế này chạy
+            String driverUserId = finance.getDriverUserId();
+            Map<String, Boolean> tripOwned = new HashMap<>();
+            completed = completed.stream()
+                    .filter(b -> driverBookingIds.contains(b.getId())
+                            || (b.getTripId() != null && tripOwned.computeIfAbsent(b.getTripId(),
+                                    id -> isTripOfDriver(id, driverUserId))))
+                    .toList();
+            completed.forEach(b -> driverBookingIds.add(b.getId()));
+        }
 
         BigDecimal cashGmv = BigDecimal.ZERO;
         BigDecimal stripeGmv = BigDecimal.ZERO;
@@ -90,13 +120,29 @@ public class AdminAnalyticsService {
         }
 
         BigDecimal totalGmv = cashGmv.add(stripeGmv);
-        long cancelled = bookingRepository.countByStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
-                CANCELLED_STATUSES, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        long cancelled;
+        if (cccd == null) {
+            cancelled = bookingRepository.countByStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
+                    CANCELLED_STATUSES, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        } else {
+            // Vé hủy không phát sinh hoa hồng → suy ra theo các chuyến tài xế đã từng chạy
+            Set<String> tripIds = new HashSet<>();
+            bookingRepository.findAllById(driverBookingIds).forEach(b -> {
+                if (b.getTripId() != null) {
+                    tripIds.add(b.getTripId());
+                }
+            });
+            cancelled = tripIds.isEmpty() ? 0
+                    : bookingRepository.countByTripIdInAndStatusInAndCancelledAtGreaterThanEqualAndCancelledAtLessThan(
+                            tripIds, CANCELLED_STATUSES, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        }
 
         RevenueKpiResponse.RevenueKpiResponseBuilder builder = RevenueKpiResponse.builder()
                 .fromDate(from)
                 .toDate(to)
                 .paymentMethod(method)
+                .driverCccd(cccd != null ? finance.getDriverCccd() : null)
+                .driverName(cccd != null ? finance.getDriverName() : null)
                 .totalGmv(totalGmv)
                 .cashGmv(cashGmv)
                 .stripeGmv(stripeGmv)
@@ -106,7 +152,6 @@ public class AdminAnalyticsService {
                         : totalGmv.divide(BigDecimal.valueOf(completed.size()), 0, RoundingMode.HALF_UP))
                 .dailySeries(new ArrayList<>(daily.values()));
 
-        FinanceSummaryResponse finance = fetchFinanceSummary(from, to, method);
         if (finance != null) {
             BigDecimal commRev = finance.getCommissionRevenue() != null ? finance.getCommissionRevenue() : BigDecimal.ZERO;
             if (totalGmv.compareTo(BigDecimal.ZERO) > 0 && commRev.compareTo(BigDecimal.ZERO) > 0) {
@@ -138,7 +183,7 @@ public class AdminAnalyticsService {
     @Transactional(readOnly = true)
     public byte[] exportRevenueExcel(LocalDate fromDate, LocalDate toDate, String paymentMethod) {
         RevenueKpiResponse kpi = getRevenueKpis(fromDate, toDate, paymentMethod);
-        List<Booking> completed = loadCompleted(kpi.getFromDate(), kpi.getToDate(), kpi.getPaymentMethod());
+        List<Booking> completed = loadCompleted(kpi.getFromDate(), kpi.getToDate(), kpi.getPaymentMethod(), null);
         List<DriverDebtResponse> debts = fetchDriverDebts();
 
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -223,17 +268,48 @@ public class AdminAnalyticsService {
 
     // ===================== Helpers =====================
 
-    private List<Booking> loadCompleted(LocalDate from, LocalDate to, String method) {
+    /** @param bookingIds null = không lọc theo tài xế */
+    private List<Booking> loadCompleted(LocalDate from, LocalDate to, String method, Set<String> bookingIds) {
         return bookingRepository.findCompletedBetween(from.atStartOfDay(), to.plusDays(1).atStartOfDay())
                 .stream()
+                .filter(b -> bookingIds == null || bookingIds.contains(b.getId()))
                 .filter(b -> "ALL".equals(method)
                         || bookingService.resolvePaymentMethod(b).name().equals(method))
                 .toList();
     }
 
+    private boolean isTripOfDriver(String tripId, String driverUserId) {
+        try {
+            var response = tripServiceClient.getTripById(tripId);
+            return response != null && response.getResult() != null
+                    && driverUserId != null && driverUserId.equals(response.getResult().getDriverId());
+        } catch (Exception e) {
+            log.warn("[Analytics] Cannot fetch trip {}: {}", tripId, e.getMessage());
+            return false;
+        }
+    }
+
+    private FinanceSummaryResponse fetchDriverFinanceSummary(LocalDate from, LocalDate to, String method, String cccd) {
+        FinanceSummaryResponse result;
+        try {
+            var response = identityServiceClient.getFinanceSummary(from.toString(), to.toString(), method, cccd);
+            result = response != null ? response.getResult() : null;
+        } catch (feign.FeignException e) {
+            if (e.status() == 404) {
+                throw new AppException(ErrorCode.DRIVER_CCCD_NOT_FOUND);
+            }
+            log.warn("[Analytics] Cannot fetch driver finance summary: {}", e.getMessage());
+            throw new AppException(ErrorCode.UNCATEGOEIZED_EXCEPTION);
+        }
+        if (result == null) {
+            throw new AppException(ErrorCode.DRIVER_CCCD_NOT_FOUND);
+        }
+        return result;
+    }
+
     private FinanceSummaryResponse fetchFinanceSummary(LocalDate from, LocalDate to, String method) {
         try {
-            var response = identityServiceClient.getFinanceSummary(from.toString(), to.toString(), method);
+            var response = identityServiceClient.getFinanceSummary(from.toString(), to.toString(), method, null);
             return response != null ? response.getResult() : null;
         } catch (Exception e) {
             log.warn("[Analytics] Cannot fetch finance summary from identity-service: {}", e.getMessage());

@@ -33,9 +33,10 @@ public class AdminAnalyticsController {
     public ApiResponse<RevenueKpiResponse> getRevenueKpis(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(required = false, defaultValue = "ALL") String paymentMethod) {
+            @RequestParam(required = false, defaultValue = "ALL") String paymentMethod,
+            @RequestParam(required = false) String driverCccd) {
         return ApiResponse.<RevenueKpiResponse>builder()
-                .result(analyticsService.getRevenueKpis(fromDate, toDate, paymentMethod))
+                .result(analyticsService.getRevenueKpis(fromDate, toDate, paymentMethod, driverCccd))
                 .build();
     }
 

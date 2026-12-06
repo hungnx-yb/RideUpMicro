@@ -19,6 +19,9 @@ public class RevenueKpiResponse {
     LocalDate fromDate;
     LocalDate toDate;
     String paymentMethod;
+    /** Có giá trị khi đang lọc theo CCCD tài xế */
+    String driverCccd;
+    String driverName;
 
     // ---- Từ booking-service ----
     /** Tổng giá trị vé các chuyến hoàn thành */
