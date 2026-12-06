@@ -515,8 +515,16 @@ function AdminTripManagementPage() {
                     return (
                       <tr key={trip.id} className="border-b border-slate-200 align-middle hover:bg-slate-50/70">
                         <td className="py-3 pr-3 text-center font-semibold text-slate-500">{page * PAGE_SIZE + index + 1}</td>
-                        <td className="w-[150px] max-w-[150px] break-all py-3 pr-3 font-mono text-xs text-slate-500">
-                          {trip.id || "—"}
+                        <td className="w-[150px] max-w-[150px] break-words py-3 pr-3 font-mono text-xs text-slate-500">
+                          {/* Chỉ xuống dòng TRƯỚC dấu "-" để dấu gạch đi cùng cụm phía sau */}
+                          {trip.id
+                            ? trip.id.split("-").map((part, i) => (
+                                <span key={i}>
+                                  {i > 0 ? <wbr /> : null}
+                                  <span className="whitespace-nowrap">{i > 0 ? `-${part}` : part}</span>
+                                </span>
+                              ))
+                            : "—"}
                         </td>
                         <td className="max-w-[300px] py-3 pr-3">
                           {(() => {
