@@ -122,6 +122,7 @@ public class DriverService {
             driverProfile.setGplxClasses(String.join(", ", request.getGplxClasses()));
         }
         driverProfile.setStatus(DriverStatus.PENDING);
+        driverProfile.setSubmittedAt(LocalDateTime.now());
         driverProfile.setRejectedAt(null);
         driverProfile.setRejectionReason(null);
         driverProfile.setApprovedAt(null);
@@ -156,6 +157,7 @@ public class DriverService {
             vehicle.setInspectionImage(inspectionImg);
             vehicle.setInsuranceImage(insImg);
             vehicle.setIsVerified(false);
+            vehicle.setSubmittedAt(LocalDateTime.now());
             vehicle.setRejectedAt(null);
             vehicle.setRejectionReason(null);
             vehicleRepository.save(vehicle);
@@ -390,9 +392,15 @@ public class DriverService {
             response.setInsuranceImage(vehicle.getInsuranceImage());
             response.setIsVehicleVerified(vehicle.getIsVerified());
             response.setIsVehicleActive(vehicle.getIsActive());
+            response.setVehicleSubmittedAt(vehicle.getSubmittedAt() != null
+                    ? vehicle.getSubmittedAt() : vehicle.getCreatedAt());
             response.setVehicleApprovedAt(vehicle.getApprovedAt());
             response.setVehicleRejectedAt(vehicle.getRejectedAt());
             response.setVehicleRejectionReason(vehicle.getRejectionReason());
+        }
+
+        if (response.getSubmittedAt() == null) {
+            response.setSubmittedAt(driverProfile.getCreatedAt());
         }
 
         if (driverProfile.getGplxClasses() != null && !driverProfile.getGplxClasses().isBlank()) {

@@ -82,6 +82,7 @@ public class VehicleService {
                 .insuranceImage(fileService.upload(request.getInsuranceImage(), "vehicles/documents"))
                 .insuranceExpiryDate(request.getInsuranceExpiryDate())
                 .driver(driverProfile)
+                .submittedAt(LocalDateTime.now())
                 .build();
         vehicle = vehicleRepository.save(vehicle);
         log.info("Vehicle registered for driver {} with ID: {}", driverProfile.getId(), vehicle.getId());
@@ -261,6 +262,7 @@ public class VehicleService {
         }
 
         // Đổi trạng thái phương tiện về CHỜ DUYỆT để admin phê duyệt lại
+        vehicle.setSubmittedAt(LocalDateTime.now());
         vehicle.setIsVerified(false);
         vehicle.setIsActive(false);
         vehicle.setRejectedAt(null);
@@ -324,6 +326,7 @@ public class VehicleService {
         // (giống updateMyVehicle), nếu không xe sẽ kẹt mãi ở trạng thái bị từ chối
         // và không bao giờ hiện lại trong danh sách chờ duyệt của admin.
         if (vehicle.getRejectedAt() != null) {
+            vehicle.setSubmittedAt(LocalDateTime.now());
             vehicle.setIsVerified(false);
             vehicle.setIsActive(false);
             vehicle.setRejectedAt(null);

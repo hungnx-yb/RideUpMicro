@@ -59,6 +59,8 @@ public class DriverProfile {
     Integer reputationScore = 80;
     @Enumerated(EnumType.STRING)
     DriverStatus status;
+    // Thời điểm tài xế nộp (hoặc nộp lại) hồ sơ để chờ duyệt
+    LocalDateTime submittedAt;
     LocalDateTime approvedAt;
     String approvedBy;
     LocalDateTime rejectedAt;

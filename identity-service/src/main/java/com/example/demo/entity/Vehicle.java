@@ -80,6 +80,9 @@ public class Vehicle {
     // Trạng thái hoạt động
     Boolean isActive;
 
+    // Thời điểm tài xế gửi (hoặc gửi lại) hồ sơ xe để chờ duyệt
+    LocalDateTime submittedAt;
+
     // Thời điểm duyệt
     LocalDateTime approvedAt;
 

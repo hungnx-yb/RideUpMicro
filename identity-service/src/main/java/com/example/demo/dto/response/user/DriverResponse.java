@@ -31,6 +31,8 @@ public class DriverResponse {
     Double driverRating;
     Integer totalDriverRides;
     DriverStatus status;
+    // Ngày gửi hồ sơ tài xế (hồ sơ cũ chưa có thì lấy createdAt)
+    LocalDateTime submittedAt;
     LocalDateTime approvedAt;
     String approvedBy;
     LocalDateTime rejectedAt;
@@ -74,6 +76,8 @@ public class DriverResponse {
     Boolean isVehicleVerified;
     Boolean isVehicleActive;
     // Xe bị từ chối: isVehicleVerified = false nhưng có thời điểm + lý do từ chối
+    // Ngày gửi hồ sơ xe (xe cũ chưa có thì lấy createdAt của xe)
+    LocalDateTime vehicleSubmittedAt;
     LocalDateTime vehicleApprovedAt;
     LocalDateTime vehicleRejectedAt;
     String vehicleRejectionReason;

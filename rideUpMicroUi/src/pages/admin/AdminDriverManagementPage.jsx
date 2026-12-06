@@ -40,10 +40,21 @@ const DEFAULT_FILTERS = {
   status: "ALL",
   vehicleStatus: "ALL",
   lockStatus: "ALL",
-  // Lọc theo ngày đăng ký (yyyy-MM-dd), rỗng = không lọc
-  fromDate: "",
+  // Các khoảng ngày (yyyy-MM-dd), rỗng = không lọc
+  submittedFrom: "", // ngày gửi hồ sơ tài xế
+  submittedTo: "",
+  vehicleSubmittedFrom: "", // ngày gửi hồ sơ xe
+  vehicleSubmittedTo: "",
+  fromDate: "", // ngày duyệt hồ sơ
   toDate: "",
 };
+
+// Bộ lọc khoảng ngày: nhãn + cặp khóa from/to trong filters
+const DATE_FILTERS = [
+  { label: "Ngày gửi hồ sơ cá nhân", fromKey: "submittedFrom", toKey: "submittedTo" },
+  { label: "Ngày gửi hồ sơ xe", fromKey: "vehicleSubmittedFrom", toKey: "vehicleSubmittedTo" },
+  { label: "Ngày duyệt", fromKey: "fromDate", toKey: "toDate" },
+];
 
 const FILTER_FIELDS = [
   {
@@ -441,8 +452,6 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
                   )
                   : <StatusBadge tone="slate">Chưa eKYC</StatusBadge>}
               </InfoRow>
-              <InfoRow label="Ngày duyệt">{driver.approvedAt ? formatDateTime(driver.approvedAt) : "—"}</InfoRow>
-              <InfoRow label="Ngày đăng ký">{formatDateTime(driver.createdAt)}</InfoRow>
             </InfoSection>
           </div>
 
@@ -496,6 +505,7 @@ function DriverDetailModal({ driver, onClose, onUpdated, showToast }) {
               rowsClass="grid gap-x-10 sm:grid-cols-2 [&>*]:border-b [&>*]:border-slate-100"
             >
               <InfoRow label="Trạng thái"><StatusBadge tone={vehicle.tone}>{vehicle.label}</StatusBadge></InfoRow>
+              <InfoRow label="Ngày gửi hồ sơ xe">{driver.vehicleSubmittedAt ? formatDateTime(driver.vehicleSubmittedAt) : "—"}</InfoRow>
               <InfoRow label="Ngày duyệt xe">{driver.vehicleApprovedAt ? formatDateTime(driver.vehicleApprovedAt) : "—"}</InfoRow>
               <InfoRow label="Biển số">{driver.plateNumber}</InfoRow>
               <InfoRow label="Hãng xe">{driver.vehicleBrand || "—"}</InfoRow>
@@ -560,7 +570,6 @@ function AdminDriverManagementPage() {
 
   const updateDraft = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
 
-  const updateDateRange = ({ fromDate, toDate }) => setDraft((prev) => ({ ...prev, fromDate, toDate }));
 
   const applyFilters = (event) => {
     event?.preventDefault();
@@ -606,12 +615,17 @@ function AdminDriverManagementPage() {
               className={`${inputClass} mt-1 block`}
             />
           </label>
-          <DateRangeCalendar
-            label="Ngày duyệt"
-            fromDate={draft.fromDate}
-            toDate={draft.toDate}
-            onChange={updateDateRange}
-          />
+          {DATE_FILTERS.map((range) => (
+            <DateRangeCalendar
+              key={range.fromKey}
+              label={range.label}
+              fromDate={draft[range.fromKey]}
+              toDate={draft[range.toKey]}
+              onChange={({ fromDate, toDate }) =>
+                setDraft((prev) => ({ ...prev, [range.fromKey]: fromDate, [range.toKey]: toDate }))
+              }
+            />
+          ))}
           {FILTER_FIELDS.map((field) => (
             <label key={field.key} className="block w-[140px]">
               <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">{field.label}</span>
@@ -654,6 +668,8 @@ function AdminDriverManagementPage() {
                     <th className="py-3 pr-3">Tài xế</th>
                     <th className="py-3 pr-3">Thông tin</th>
                     <th className="py-3 pr-3">Trạng thái</th>
+                    <th className="py-3 pr-3">Ngày gửi hồ sơ</th>
+                    <th className="py-3 pr-3">Ngày duyệt</th>
                     <th className="py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
@@ -685,6 +701,14 @@ function AdminDriverManagementPage() {
                             <StatusBadge tone={vehicle.tone}>{vehicle.label}</StatusBadge>
                             {driver.isLocked ? <StatusBadge tone="red">Bị khóa nhận chuyến</StatusBadge> : null}
                           </div>
+                        </td>
+                        <td className="py-3 pr-3 text-xs text-slate-600">
+                          <p>Hồ sơ: <span className="font-semibold text-slate-800">{driver.submittedAt ? formatDateTime(driver.submittedAt) : "—"}</span></p>
+                          <p className="mt-0.5">Xe: <span className="font-semibold text-slate-800">{driver.vehicleSubmittedAt ? formatDateTime(driver.vehicleSubmittedAt) : "—"}</span></p>
+                        </td>
+                        <td className="py-3 pr-3 text-xs text-slate-600">
+                          <p>Hồ sơ: <span className="font-semibold text-slate-800">{driver.approvedAt ? formatDateTime(driver.approvedAt) : "—"}</span></p>
+                          <p className="mt-0.5">Xe: <span className="font-semibold text-slate-800">{driver.vehicleApprovedAt ? formatDateTime(driver.vehicleApprovedAt) : "—"}</span></p>
                         </td>
                         <td className="py-3 text-right">
                           <Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => setSelectedDriver(driver)}>

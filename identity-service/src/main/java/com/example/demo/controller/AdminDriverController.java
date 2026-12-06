@@ -37,10 +37,16 @@ public class AdminDriverController {
             @RequestParam(required = false, defaultValue = "NEWEST") String sort,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate submittedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate submittedTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vehicleSubmittedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vehicleSubmittedTo,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
+        AdminDriverService.DateFilters dates = new AdminDriverService.DateFilters(
+                fromDate, toDate, submittedFrom, submittedTo, vehicleSubmittedFrom, vehicleSubmittedTo);
         PageResult<DriverResponse> result = adminDriverService.searchDrivers(
-                keyword, status, vehicleStatus, lockStatus, sort, fromDate, toDate, page, size);
+                keyword, status, vehicleStatus, lockStatus, sort, dates, page, size);
         return ApiResponse.<PageResult<DriverResponse>>builder()
                 .result(result)
                 .count(result.getTotalElements())

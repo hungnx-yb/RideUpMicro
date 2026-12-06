@@ -49,12 +49,11 @@ public class AdminDriverService {
      * @param vehicleStatus ALL | VERIFIED | PENDING | REJECTED | NONE
      * @param lockStatus    ALL | LOCKED (nợ >= hạn mức hoặc uy tín < ngưỡng) | ACTIVE
      * @param sort          NEWEST | OLDEST | RATING_DESC | REPUTATION_ASC | DEBT_DESC | RIDES_DESC
-     * @param fromDate      lọc ngày đăng ký từ ngày này (bao gồm), null = không giới hạn
-     * @param toDate        lọc ngày đăng ký đến hết ngày này (bao gồm), null = không giới hạn
+     * @param dates         các khoảng ngày lọc (mỗi đầu mút null = không giới hạn)
      */
     public PageResult<DriverResponse> searchDrivers(String keyword, String status, String vehicleStatus,
-                                                    String lockStatus, String sort, LocalDate fromDate,
-                                                    LocalDate toDate, int page, int size) {
+                                                    String lockStatus, String sort, DateFilters dates,
+                                                    int page, int size) {
         // Đọc ngưỡng khóa trước (có thể khởi tạo cấu hình mặc định lần đầu)
         CommissionConfigResponse config = commissionService.getCommissionConfig();
         BigDecimal creditLimit = config.getCreditLimit() != null
@@ -63,7 +62,7 @@ public class AdminDriverService {
                 ? config.getMinAcceptScore() : CommissionService.DEFAULT_MIN_ACCEPT_SCORE;
 
         Specification<DriverProfile> spec = buildSpec(keyword, status, vehicleStatus, lockStatus,
-                fromDate, toDate, creditLimit, minAcceptScore);
+                dates, creditLimit, minAcceptScore);
 
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Page<DriverProfile> result = driverProfileRepository.findAll(spec,
@@ -86,10 +85,33 @@ public class AdminDriverService {
                 .build();
     }
 
+    /**
+     * Các khoảng ngày lọc danh sách tài xế (đều tính trọn ngày, bao gồm 2 đầu mút).
+     * approvedFrom/To: ngày duyệt hồ sơ; submittedFrom/To: ngày gửi hồ sơ tài xế;
+     * vehicleSubmittedFrom/To: ngày gửi hồ sơ xe.
+     */
+    public record DateFilters(LocalDate approvedFrom, LocalDate approvedTo,
+                              LocalDate submittedFrom, LocalDate submittedTo,
+                              LocalDate vehicleSubmittedFrom, LocalDate vehicleSubmittedTo) {
+        public static final DateFilters NONE = new DateFilters(null, null, null, null, null, null);
+    }
+
+    /** Thêm điều kiện [from 00:00, to + 1 ngày 00:00) cho một cột thời gian. */
+    private static void addDateRange(List<Predicate> predicates, jakarta.persistence.criteria.CriteriaBuilder cb,
+                                     Expression<LocalDateTime> column, LocalDate from, LocalDate to) {
+        if (from != null) {
+            predicates.add(cb.greaterThanOrEqualTo(column, from.atStartOfDay()));
+        }
+        if (to != null) {
+            predicates.add(cb.lessThan(column, to.plusDays(1).atStartOfDay()));
+        }
+    }
+
     // package-private + static: không dùng field nào, tách riêng để kiểm thử được
     static Specification<DriverProfile> buildSpec(String keyword, String status, String vehicleStatus,
-                                                  String lockStatus, LocalDate fromDate, LocalDate toDate,
+                                                  String lockStatus, DateFilters dates,
                                                   BigDecimal creditLimit, int minAcceptScore) {
+        DateFilters d = dates != null ? dates : DateFilters.NONE;
         return (root, query, cb) -> {
             // Truy vấn đếm (count) không được fetch; truy vấn lấy dữ liệu thì fetch luôn user + vehicle để tránh N+1
             boolean isCountQuery = query.getResultType() == Long.class || query.getResultType() == long.class;
@@ -139,13 +161,16 @@ public class AdminDriverService {
                 default -> { /* ALL */ }
             }
 
-            // Lọc theo ngày đăng ký: [fromDate 00:00, toDate + 1 ngày 00:00)
-            if (fromDate != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.<LocalDateTime>get("createdAt"), fromDate.atStartOfDay()));
-            }
-            if (toDate != null) {
-                predicates.add(cb.lessThan(root.<LocalDateTime>get("createdAt"), toDate.plusDays(1).atStartOfDay()));
-            }
+            // Ngày duyệt hồ sơ tài xế
+            addDateRange(predicates, cb, root.<LocalDateTime>get("approvedAt"), d.approvedFrom(), d.approvedTo());
+            // Ngày gửi hồ sơ tài xế (hồ sơ cũ chưa có submittedAt thì dùng createdAt)
+            addDateRange(predicates, cb,
+                    cb.coalesce(root.<LocalDateTime>get("submittedAt"), root.<LocalDateTime>get("createdAt")),
+                    d.submittedFrom(), d.submittedTo());
+            // Ngày gửi hồ sơ xe (xe cũ chưa có submittedAt thì dùng createdAt của xe)
+            addDateRange(predicates, cb,
+                    cb.coalesce(vehicle.<LocalDateTime>get("submittedAt"), vehicle.<LocalDateTime>get("createdAt")),
+                    d.vehicleSubmittedFrom(), d.vehicleSubmittedTo());
 
             // Cùng quy tắc với CommissionService.getDriverEligibility: nợ >= hạn mức hoặc uy tín < ngưỡng => khóa
             Expression<BigDecimal> debt = cb.coalesce(root.<BigDecimal>get("systemDebt"), BigDecimal.ZERO);
