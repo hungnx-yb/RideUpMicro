@@ -162,7 +162,7 @@ const NotificationItem = ({ item, onPress }) => {
           </Text>
           <Text style={[styles.time, !isRead && styles.timeUnread]}>{formatNotificationTime(item.createdAt)}</Text>
         </View>
-        <Text style={[styles.message, !isRead && styles.messageUnread]}>
+        <Text style={[styles.message, !isRead && styles.messageUnread]} numberOfLines={2}>
           {item.content || item.message || ''}
         </Text>
       </View>
@@ -226,9 +226,8 @@ const NotificationsScreen = ({ navigation }) => {
       });
     }
 
-    // 2. Không mở popup chi tiết: có màn liên quan thì chuyển thẳng tới đó, không thì chỉ đánh dấu đã đọc
-    const deeplink = resolveNotificationDeeplink(item);
-    if (deeplink) handleNavigateDeeplink(deeplink);
+    // 2. Mở popup chi tiết thông báo thay vì redirect ngay
+    setSelectedNotification(item);
   };
 
   const handleNavigateDeeplink = async (deeplink) => {
