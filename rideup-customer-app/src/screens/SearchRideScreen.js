@@ -880,10 +880,6 @@ export default function SearchRideScreen({ navigation, route }) {
   const fetchTrips = async (targetPage = 0, autoCollapse = true, overrideFilters = null) => {
     const f = overrideFilters ?? { startProvinceId, startWardId, endProvinceId, endWardId, startDate, endDate };
     setLoading(true);
-    if (autoCollapse) {
-      // Chỉ thu gọn khi bấm nút Tìm kiếm
-      setIsFilterExpanded(false);
-    }
     try {
       const formatLocalDate = (d) => {
         if (!d) return undefined;
@@ -1318,25 +1314,6 @@ export default function SearchRideScreen({ navigation, route }) {
           <View style={{ marginHorizontal: -16 }}>
             {/* Search Filter Card */}
             <View style={styles.filterCard}>
-              <TouchableOpacity
-                style={[styles.filterCardHeader, !isFilterExpanded && { marginBottom: 4 }]}
-                onPress={() => setIsFilterExpanded((prev) => !prev)}
-                activeOpacity={0.75}
-              >
-                <View style={{ flex: 1, paddingRight: 8 }}>
-                  <Text style={styles.cardTitle}>Bộ lọc tìm kiếm</Text>
-                </View>
-                <View style={styles.toggleBtn}>
-                  <Text style={styles.toggleBtnText}>
-                    {isFilterExpanded ? 'Thu gọn' : 'Mở bộ lọc'}
-                  </Text>
-                  <Ionicons
-                    name={isFilterExpanded ? 'chevron-up' : 'chevron-down'}
-                    size={14}
-                    color={COLORS.primary}
-                  />
-                </View>
-              </TouchableOpacity>
               {isFilterExpanded && (
                 <View style={styles.filterBody}>
                   {/* Row 1: Điểm đi */}
