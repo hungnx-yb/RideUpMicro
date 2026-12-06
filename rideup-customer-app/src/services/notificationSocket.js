@@ -8,12 +8,20 @@ class NotificationSocketService {
     this.client = null;
     this.subscribers = new Set();
     this.isConnected = false;
+    this.currentToken = null;
   }
 
   async connect() {
-    if (this.client && this.isConnected) return;
     const token = await AsyncStorage.getItem('accessToken');
     if (!token) return;
+
+    if (this.client && this.client.active && this.currentToken === token) return;
+
+    if (this.client) {
+      this.disconnect();
+    }
+
+    this.currentToken = token;
 
     try {
       const wsUrl = BASE_URL.replace('http://', 'ws://').replace('https://', 'wss://') + '/api/notification/ws/notifications/websocket';
@@ -67,9 +75,19 @@ class NotificationSocketService {
 
   disconnect() {
     if (this.client) {
-      this.client.disconnect();
-      this.client = null;
-      this.isConnected = false;
+      try {
+        if (typeof this.client.deactivate === 'function') {
+          this.client.deactivate();
+        } else if (typeof this.client.disconnect === 'function') {
+          this.client.disconnect();
+        }
+      } catch (e) {
+        console.log('Notification Socket Disconnect Error:', e);
+      } finally {
+        this.client = null;
+        this.isConnected = false;
+        this.currentToken = null;
+      }
     }
   }
 

@@ -7,6 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
+import { notificationSocket } from '../services/notificationSocket';
 import LocationMapPicker from '../components/LocationMapPicker';
 import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
 import { resolveImageUrl } from '../utils/imageUrl';
@@ -45,6 +46,28 @@ const MOD_STATUS_MAP = {
   EXPIRED: { label: 'Hết hạn duyệt', color: '#64748b', bg: '#F1F5F9', icon: 'hourglass-outline' },
 };
 const getModStatus = (s) => MOD_STATUS_MAP[s] || { label: s || 'Chờ duyệt', color: '#64748b', bg: '#F1F5F9', icon: 'ellipse-outline' };
+
+const getModificationChanges = (mod) => {
+  if (!mod) return [];
+  const normalize = (v) => (v == null ? '' : String(v).trim());
+  const fields = [
+    { key: 'pickup', icon: 'location', color: COLORS.primary, label: 'Điểm đón', oldVal: mod.oldPickupAddressText, newVal: mod.newPickupAddressText },
+    { key: 'dropoff', icon: 'flag', color: COLORS.orange, label: 'Điểm trả', oldVal: mod.oldDropoffAddressText, newVal: mod.newDropoffAddressText },
+    { key: 'passengerName', icon: 'person-outline', color: COLORS.primaryDark, label: 'Tên hành khách', oldVal: mod.oldPassengerName, newVal: mod.newPassengerName },
+    { key: 'passengerPhone', icon: 'call-outline', color: COLORS.green, label: 'Số điện thoại', oldVal: mod.oldPassengerPhone, newVal: mod.newPassengerPhone },
+    { key: 'note', icon: 'chatbubble-outline', color: COLORS.textSec, label: 'Ghi chú', oldVal: mod.oldNote, newVal: mod.newNote },
+  ];
+  const changed = fields.filter((f) => {
+    const o = normalize(f.oldVal);
+    const n = normalize(f.newVal);
+    if (f.key === 'note') {
+      return f.newVal != null && n !== o;
+    }
+    return n !== '' && n !== o;
+  });
+  if (changed.length > 0) return changed;
+  return fields.slice(0, 2).filter((f) => normalize(f.newVal) !== '');
+};
 
 // ===== HELPERS =====
 const money = (v) => `${Number(v || 0).toLocaleString('vi-VN')}đ`;
@@ -138,6 +161,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const [existingReview, setExistingReview] = useState(null);
   const [modifications, setModifications] = useState([]);
   const [loadingMods, setLoadingMods] = useState(false);
+  const [showModHistory, setShowModHistory] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submittingMod, setSubmittingMod] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -186,6 +210,27 @@ const BookingDetailScreen = ({ route, navigation }) => {
   useEffect(() => {
     fetchBooking();
   }, [fetchBooking]);
+
+  useEffect(() => {
+    let unsubscribe = null;
+    notificationSocket.connect();
+    unsubscribe = notificationSocket.subscribe((newNoti) => {
+      if (!newNoti) return;
+      let meta = {};
+      if (newNoti.metadata) {
+        try {
+          meta = typeof newNoti.metadata === 'string' ? JSON.parse(newNoti.metadata) : newNoti.metadata;
+        } catch (_) {}
+      }
+      const targetBookingId = meta.bookingId || newNoti.bookingId;
+      if (!targetBookingId || targetBookingId === booking?.id) {
+        fetchBooking();
+      }
+    });
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, [booking?.id, fetchBooking]);
 
   useEffect(() => {
     apiService.getSystemTimeouts()
@@ -463,31 +508,18 @@ const BookingDetailScreen = ({ route, navigation }) => {
             </Text>
 
             <View style={s.modPendingDiff}>
-              <View style={s.modDiffRow}>
-                <Ionicons name="location" size={14} color={COLORS.primary} style={{ marginTop: 2, marginRight: 6 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.modDiffLabel}>Điểm đón đề xuất:</Text>
-                  <Text style={s.modDiffValue}>{pendingMod.newPickupAddressText}</Text>
-                </View>
-              </View>
-
-              <View style={[s.modDiffRow, { marginTop: 8 }]}>
-                <Ionicons name="flag" size={14} color={COLORS.orange} style={{ marginTop: 2, marginRight: 6 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.modDiffLabel}>Điểm đến đề xuất:</Text>
-                  <Text style={s.modDiffValue}>{pendingMod.newDropoffAddressText}</Text>
-                </View>
-              </View>
-
-              {!!pendingMod.newNote && (
-                <View style={[s.modDiffRow, { marginTop: 8 }]}>
-                  <Ionicons name="chatbubble-outline" size={14} color={COLORS.textSec} style={{ marginTop: 2, marginRight: 6 }} />
+              {getModificationChanges(pendingMod).map((change, idx) => (
+                <View key={change.key} style={[s.modDiffRow, idx > 0 && { marginTop: 10 }]}>
+                  <Ionicons name={change.icon} size={14} color={change.color} style={{ marginTop: 2, marginRight: 6 }} />
                   <View style={{ flex: 1 }}>
-                    <Text style={s.modDiffLabel}>Lý do / Ghi chú:</Text>
-                    <Text style={s.modDiffValue}>{pendingMod.newNote}</Text>
+                    <Text style={s.modDiffLabel}>{change.label}:</Text>
+                    {!!change.oldVal && (
+                      <Text style={s.modDiffOldValue}>Cũ: {change.oldVal}</Text>
+                    )}
+                    <Text style={s.modDiffValue}>Mới: {change.newVal || '(Không có)'}</Text>
                   </View>
                 </View>
-              )}
+              ))}
             </View>
 
             <View style={s.modPendingFooter}>
@@ -637,6 +669,12 @@ const BookingDetailScreen = ({ route, navigation }) => {
         <View style={s.card}>
           <Text style={s.sectionTitle}>Thông tin chuyến</Text>
 
+          {!!(booking.passengerName || booking.userName) && (
+            <InfoRow icon="person-outline" label="Tên khách hàng" value={booking.passengerName || booking.userName} />
+          )}
+          {!!(booking.passengerPhone || booking.userPhone) && (
+            <InfoRow icon="call-outline" label="Số điện thoại" value={booking.passengerPhone || booking.userPhone} />
+          )}
           <InfoRow icon="calendar-outline" label="Thời gian đặt" value={`${fTime(booking.createdAt)}, ${fDate(booking.createdAt)}`} />
           {(trip?.departureTime || booking.trip?.departureDate) && (
             <InfoRow icon="airplane-outline" label="Khởi hành" value={`${fTime(trip?.departureTime || booking.trip?.departureDate)}, ${fDate(trip?.departureTime || booking.trip?.departureDate)}`} />
@@ -740,33 +778,64 @@ const BookingDetailScreen = ({ route, navigation }) => {
           })()}
         </View>
 
-        {/* ═══ MODIFICATION HISTORY ═══ */}
+        {/* ═══ MODIFICATION HISTORY (DROPDOWN) ═══ */}
         {pastMods.length > 0 && (
           <View style={s.card}>
-            <Text style={s.sectionTitle}>Lịch sử đổi lộ trình ({pastMods.length})</Text>
-            {pastMods.map((item, idx) => {
-              const mStatus = getModStatus(item.status);
-              return (
-                <View key={item.id || idx} style={[s.modHistoryItem, idx > 0 && s.modHistoryBorder]}>
-                  <View style={s.modHistoryTop}>
-                    <View style={[s.modStatusChip, { backgroundColor: mStatus.bg }]}>
-                      <Ionicons name={mStatus.icon} size={13} color={mStatus.color} style={{ marginRight: 4 }} />
-                      <Text style={[s.modStatusChipText, { color: mStatus.color }]}>{mStatus.label}</Text>
+            <TouchableOpacity
+              style={s.modHistoryHeaderBtn}
+              activeOpacity={0.75}
+              onPress={() => setShowModHistory(prev => !prev)}
+            >
+              <Text style={[s.sectionTitle, { marginBottom: 0 }]}>
+                Lịch sử đổi lộ trình ({pastMods.length})
+              </Text>
+              <View style={s.modHistoryToggleRight}>
+                <Text style={s.modHistoryToggleHint}>
+                  {showModHistory ? 'Thu gọn' : 'Xem chi tiết'}
+                </Text>
+                <Ionicons
+                  name={showModHistory ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={COLORS.primary}
+                />
+              </View>
+            </TouchableOpacity>
+            {showModHistory && (
+              <View style={{ marginTop: 8 }}>
+                {pastMods.map((item, idx) => {
+                  const mStatus = getModStatus(item.status);
+                  const changes = getModificationChanges(item);
+                  return (
+                    <View key={item.id || idx} style={[s.modHistoryItem, idx > 0 && s.modHistoryBorder]}>
+                      <View style={s.modHistoryTop}>
+                        <View style={[s.modStatusChip, { backgroundColor: mStatus.bg }]}>
+                          <Ionicons name={mStatus.icon} size={13} color={mStatus.color} style={{ marginRight: 4 }} />
+                          <Text style={[s.modStatusChipText, { color: mStatus.color }]}>{mStatus.label}</Text>
+                        </View>
+                        <Text style={s.modHistoryTime}>{fTime(item.resolvedAt || item.createdAt)} • {fDate(item.resolvedAt || item.createdAt)}</Text>
+                      </View>
+                      <View style={s.modHistoryChangesWrap}>
+                        {changes.map((change) => (
+                          <View key={change.key} style={s.modHistoryChangeRow}>
+                            <Ionicons name={change.icon} size={13} color={change.color} style={{ marginTop: 2, marginRight: 6 }} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={s.modHistoryChangeLabel}>{change.label}</Text>
+                              {!!change.oldVal && (
+                                <Text style={s.modHistoryOldText}>Cũ: {change.oldVal}</Text>
+                              )}
+                              <Text style={s.modHistoryNewText}>Mới: {change.newVal || '(Không có)'}</Text>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                      {!!item.rejectionReason && (
+                        <Text style={s.modRejectReason}>Lý do từ chối: {item.rejectionReason}</Text>
+                      )}
                     </View>
-                    <Text style={s.modHistoryTime}>{fTime(item.resolvedAt || item.createdAt)} • {fDate(item.resolvedAt || item.createdAt)}</Text>
-                  </View>
-                  <Text style={s.modHistoryRoute} numberOfLines={2}>
-                    <Text style={{ fontWeight: '700' }}>Đón: </Text>{item.newPickupAddressText}
-                  </Text>
-                  <Text style={s.modHistoryRoute} numberOfLines={2}>
-                    <Text style={{ fontWeight: '700' }}>Trả: </Text>{item.newDropoffAddressText}
-                  </Text>
-                  {!!item.rejectionReason && (
-                    <Text style={s.modRejectReason}>Lý do từ chối: {item.rejectionReason}</Text>
-                  )}
-                </View>
-              );
-            })}
+                  );
+                })}
+              </View>
+            )}
           </View>
         )}
 
@@ -1302,19 +1371,27 @@ const s = StyleSheet.create({
   modPendingDiff: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#FDE68A', marginBottom: 10 },
   modDiffRow: { flexDirection: 'row', alignItems: 'flex-start' },
   modDiffLabel: { fontSize: 11, fontWeight: '700', color: COLORS.textSec },
+  modDiffOldValue: { fontSize: 12, color: COLORS.textMuted, textDecorationLine: 'line-through', marginTop: 2, lineHeight: 17 },
   modDiffValue: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 2, lineHeight: 18 },
   modPendingFooter: { flexDirection: 'row', alignItems: 'center' },
   modPendingFooterText: { fontSize: 12, color: '#B45309', fontWeight: '600' },
 
   // Modification History
+  modHistoryHeaderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modHistoryToggleRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  modHistoryToggleHint: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
   modHistoryItem: { paddingVertical: 12 },
   modHistoryBorder: { borderTopWidth: 1, borderTopColor: COLORS.divider },
-  modHistoryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  modHistoryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   modStatusChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   modStatusChipText: { fontSize: 11, fontWeight: '700' },
   modHistoryTime: { fontSize: 11, color: COLORS.textMuted },
-  modHistoryRoute: { fontSize: 13, color: COLORS.textSec, lineHeight: 19, marginTop: 2 },
-  modRejectReason: { fontSize: 12, color: COLORS.red, fontStyle: 'italic', marginTop: 4 },
+  modHistoryChangesWrap: { gap: 8 },
+  modHistoryChangeRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#F8FAFC', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: COLORS.divider },
+  modHistoryChangeLabel: { fontSize: 11, fontWeight: '700', color: COLORS.textSec, marginBottom: 2 },
+  modHistoryOldText: { fontSize: 12, color: COLORS.textMuted, textDecorationLine: 'line-through', lineHeight: 17 },
+  modHistoryNewText: { fontSize: 13, fontWeight: '600', color: COLORS.text, lineHeight: 18, marginTop: 1 },
+  modRejectReason: { fontSize: 12, color: COLORS.red, fontStyle: 'italic', marginTop: 6 },
 
   // Secondary Button
   btnSecondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F0F9FF', paddingVertical: 15, borderRadius: 14, gap: 10, borderWidth: 1.5, borderColor: COLORS.primary },

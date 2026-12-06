@@ -236,17 +236,16 @@ const NotificationsScreen = ({ navigation }) => {
       fetchUnreadCount(); // Đảm bảo số lượng luôn mới nhất khi mở lại tab này
 
       // Lắng nghe socket để update list realtime khi đang mở tab này
-      if (notificationSocket.isConnected) {
-        unsubscribe = notificationSocket.subscribe((newNoti) => {
-          if (!newNoti) return;
-          setNotifications(prev => {
-            if (newNoti.id && prev.some(n => n.id === newNoti.id)) {
-              return prev;
-            }
-            return [newNoti, ...prev];
-          });
+      notificationSocket.connect();
+      unsubscribe = notificationSocket.subscribe((newNoti) => {
+        if (!newNoti) return;
+        setNotifications(prev => {
+          if (newNoti.id && prev.some(n => n.id === newNoti.id)) {
+            return prev;
+          }
+          return [newNoti, ...prev];
         });
-      }
+      });
 
       return () => {
         if (unsubscribe) unsubscribe();

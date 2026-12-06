@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView, FlatList,
@@ -7,6 +7,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { apiService } from '../services/apiService';
+import { notificationSocket } from '../services/notificationSocket';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const COLORS = {
@@ -246,6 +247,27 @@ export default function DriverTripsScreen({ navigation, route }) {
     }, [filters])
   );
 
+  const selectedTripRef = useRef(null);
+  selectedTripRef.current = selectedTrip;
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const refreshBookingsRef = useRef(null);
+
+  useEffect(() => {
+    notificationSocket.connect();
+    const unsubscribe = notificationSocket.subscribe(() => {
+      setTimeout(() => {
+        fetchTrips(0, activeTabRef.current);
+        if (selectedTripRef.current?.id) {
+          refreshBookingsRef.current?.();
+        }
+      }, 400);
+    });
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
   const fetchProvinces = async () => {
     try {
       const res = await apiService.getAllProvinces();
@@ -436,6 +458,7 @@ export default function DriverTripsScreen({ navigation, route }) {
       console.log(e);
     }
   };
+  refreshBookingsRef.current = refreshBookings;
 
   // Approve a booking
   const handleApproveBooking = (bookingId, userName) => {
