@@ -68,7 +68,8 @@ public class TripRequestService {
             throw new AppException(ErrorCode.INVALID_SEAT_COUNT);
         }
         LocalDateTime now = LocalDateTime.now();
-        // ADM-FEAT-03: thời gian tồn tại yêu cầu trên chợ tuân theo cấu hình SLA của Admin (mặc định 1440 phút)
+        // ADM-FEAT-03: thời gian tồn tại yêu cầu trên chợ tuân theo cấu hình SLA của
+        // Admin (mặc định 1440 phút)
         LocalDateTime expiresAt = now.plusMinutes(marketplaceTimeoutReader.getMarketplaceRequestTtlMinutes());
 
         String userId = SecurityUtils.getCurrentUserId();
@@ -209,13 +210,16 @@ public class TripRequestService {
                         .build());
             });
             invitationRepository.saveAll(pendingInvitations);
-            // Lưu ý: Không bắn publishTripRequestCancelledEvent ở đây vì đây là hành vi tự động đóng yêu cầu khi khách đã chốt xe/đặt vé thành công.
-            // Tránh việc notification-service gửi popup thông báo "Bạn đã hủy yêu cầu thành công" gây hiểu lầm cho khách hàng vừa đặt chuyến.
+            // Lưu ý: Không bắn publishTripRequestCancelledEvent ở đây vì đây là hành vi tự
+            // động đóng yêu cầu khi khách đã chốt xe/đặt vé thành công.
+            // Tránh việc notification-service gửi popup thông báo "Bạn đã hủy yêu cầu thành
+            // công" gây hiểu lầm cho khách hàng vừa đặt chuyến.
         }
     }
 
     /**
-     * Khi một chuyến đi bị hủy, tự động từ chối toàn bộ lời mời đang chờ từ chuyến đó.
+     * Khi một chuyến đi bị hủy, tự động từ chối toàn bộ lời mời đang chờ từ chuyến
+     * đó.
      */
     @Transactional
     public void rejectPendingInvitationsByTrip(String tripId) {
@@ -236,7 +240,8 @@ public class TripRequestService {
                         .passengerId(inv.getTripRequest().getPassengerId())
                         .build());
             } catch (Exception ex) {
-                log.warn("Failed to publish InvitationRejectedEvent for invitationId={}: {}", inv.getId(), ex.getMessage());
+                log.warn("Failed to publish InvitationRejectedEvent for invitationId={}: {}", inv.getId(),
+                        ex.getMessage());
             }
         });
         invitationRepository.saveAll(pendingInvitations);
@@ -268,7 +273,8 @@ public class TripRequestService {
                 }
                 if (trip.getPriceVnd() != null && invitation.getTripRequest().getSeatTotal() != null) {
                     response.setPrice(
-                            trip.getPriceVnd().multiply(BigDecimal.valueOf(invitation.getTripRequest().getSeatTotal())));
+                            trip.getPriceVnd()
+                                    .multiply(BigDecimal.valueOf(invitation.getTripRequest().getSeatTotal())));
                 } else if (trip.getPriceVnd() != null) {
                     response.setPrice(trip.getPriceVnd());
                 }
@@ -359,6 +365,7 @@ public class TripRequestService {
                         .tripRequestId(tripRequest.getId())
                         .driverId(acceptedInv.getDriverId())
                         .passengerId(tripRequest.getPassengerId())
+                        .tripId(acceptedInv.getTripId())
                         .build());
 
         // Reject tất cả invitation PENDING còn lại + bắn Kafka báo tài xế trượt

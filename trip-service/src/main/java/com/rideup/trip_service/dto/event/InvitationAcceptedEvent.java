@@ -19,4 +19,5 @@ public class InvitationAcceptedEvent {
     String driverId;
     String passengerId;
     String invitationId;
+    String tripId;
 }

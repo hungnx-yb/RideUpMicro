@@ -105,11 +105,22 @@ const resolveNotificationDeeplink = (item) => {
     return { screen: 'Profile', params: { openVehicleModal: true }, label: 'Cập nhật thông tin xe' };
   }
 
-  // A. Chợ khách (Trip Request, lời mời, từ chối, chấp nhận lời mời)
+  // 0.1. Khách hàng đồng ý lời mời -> mở thẳng chuyến xe được chấp nhận (DriverTrips)
+  if (notiType === 'MARKETPLACE_INVITATION_ACCEPTED' || titleLower.includes('đồng ý lời mời')) {
+    return {
+      screen: 'DriverTrips',
+      params: {
+        tripId: metadata.tripId,
+        openAt: Date.now(),
+      },
+      label: 'Xem chuyến đi',
+    };
+  }
+
+  // A. Chợ khách (Trip Request, lời mời, từ chối lời mời)
   if (
     notiType === 'TRIP_REQUEST_CREATED' ||
     notiType === 'TRIP_REQUEST_INVITATION_REJECTED' ||
-    notiType === 'MARKETPLACE_INVITATION_ACCEPTED' ||
     targetRequestId
   ) {
     return {

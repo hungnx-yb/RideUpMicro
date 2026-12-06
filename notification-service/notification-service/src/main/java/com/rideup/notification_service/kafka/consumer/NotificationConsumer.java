@@ -324,6 +324,7 @@ public class NotificationConsumer {
                 buildMetadata(
                         "tripRequestId", event.get("tripRequestId"),
                         "invitationId", event.get("invitationId"),
+                        "tripId", event.get("tripId"),
                         "type", "MARKETPLACE_INVITATION_ACCEPTED"
                 )
         );

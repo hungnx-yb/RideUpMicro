@@ -59,7 +59,7 @@ public enum ErrorCode {
     // Marketplace errors
     TRIP_REQUEST_NOT_FOUND(5101, "Trip request not found", HttpStatus.NOT_FOUND),
     TRIP_REQUEST_INVITATION_NOT_FOUND(5102, "Invitation not found", HttpStatus.NOT_FOUND),
-    INVITATION_ALREADY_SENT(5103, "You have already sent an invitation for this request", HttpStatus.BAD_REQUEST),
+    INVITATION_ALREADY_SENT(5103, "Bạn đã gửi lời mời cho yêu cầu tìm xe này rồi, không thể gửi trùng.", HttpStatus.BAD_REQUEST),
     REQUEST_NOT_OPEN(5104, "This trip request is no longer open", HttpStatus.BAD_REQUEST),
     NOT_YOUR_REQUEST(5105, "You do not own this trip request", HttpStatus.FORBIDDEN),
     DEPARTURE_TIME_TOO_SOON(5106, "Departure time must be at least 30 minutes from now", HttpStatus.BAD_REQUEST),
