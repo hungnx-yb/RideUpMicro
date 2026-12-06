@@ -22,7 +22,21 @@ public class FileService {
     public String upload(MultipartFile file, String prefix) {
         try {
             String fileName = prefix + "/" + UUID.randomUUID() + "-" + file.getOriginalFilename();
+            return uploadBytes(file.getBytes(), file.getContentType(), fileName);
+        } catch (Exception e) {
+            throw new RuntimeException("Upload failed: " + e.getMessage(), e);
+        }
+    }
 
+    public String uploadBase64(String base64, String prefix) {
+        String data = base64.contains(",") ? base64.substring(base64.indexOf(',') + 1) : base64;
+        byte[] bytes = java.util.Base64.getMimeDecoder().decode(data);
+        String fileName = prefix + "/" + UUID.randomUUID() + "-portrait.jpg";
+        return uploadBytes(bytes, "image/jpeg", fileName);
+    }
+
+    private String uploadBytes(byte[] bytes, String contentType, String fileName) {
+        try {
             String uploadUrl = supabaseConfig.getStorageApiUrl()
                     + "/object/" + supabaseConfig.getBucket() + "/" + fileName;
 
@@ -30,11 +44,11 @@ public class FileService {
             headers.set("Authorization", "Bearer " + supabaseConfig.getApiKey());
             headers.set("apikey", supabaseConfig.getApiKey());
             headers.setContentType(MediaType.parseMediaType(
-                    file.getContentType() != null ? file.getContentType() : "application/octet-stream"
+                    contentType != null ? contentType : "application/octet-stream"
             ));
             headers.set("x-upsert", "true");
 
-            HttpEntity<byte[]> requestEntity = new HttpEntity<>(file.getBytes(), headers);
+            HttpEntity<byte[]> requestEntity = new HttpEntity<>(bytes, headers);
 
             ResponseEntity<String> response = restTemplate.exchange(
                     uploadUrl, HttpMethod.POST, requestEntity, String.class

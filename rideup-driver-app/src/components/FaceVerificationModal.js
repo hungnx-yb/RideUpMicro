@@ -113,7 +113,10 @@ export default function FaceVerificationModal({
   };
 
   const handleClose = () => {
-    resetState();
+    // Đã xác thực thành công -> giữ lại ảnh + kết quả để lần mở sau vẫn xem lại được
+    if (!(isEnrollMode && verificationResult?.success)) {
+      resetState();
+    }
     onClose();
   };
 
@@ -395,7 +398,6 @@ export default function FaceVerificationModal({
                         <ActivityIndicator size="small" color="#FFF" />
                       ) : (
                         <>
-                          <Ionicons name="checkmark-done" size={18} color="#FFF" style={{ marginRight: 6 }} />
                               <Text style={styles.btnConfirmText}>Xác nhận ảnh chụp</Text>
                         </>
                       )}

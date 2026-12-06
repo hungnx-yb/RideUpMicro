@@ -531,6 +531,10 @@ public class DriverService {
                 .toList();
     }
 
+    /**
+     * Bước eKYC: kiểm tra khuôn mặt (người thật + khớp CCCD); thành công thì lưu luôn
+     * dữ liệu khuôn mặt, % khớp CCCD và ảnh chân dung vào hồ sơ.
+     */
     @Transactional
     public DriverResponse enrollFace(DriverFaceEnrollRequest request) {
         User currentUser = userService.getCurrentUser();
@@ -547,10 +551,44 @@ public class DriverService {
                     return driverProfileRepository.save(draft);
                 });
 
+        String cccdBase64 = request.getCccdImageBase64();
+        if ((cccdBase64 == null || cccdBase64.isBlank())
+                && driverProfile.getCccdImageFront() != null && !driverProfile.getCccdImageFront().isBlank()) {
+            cccdBase64 = fileService.downloadAsBase64(driverProfile.getCccdImageFront());
+        }
+
+        FaceAnalysis analysis = analyzeFace(request.getImageBase64(), cccdBase64);
+
+        driverProfile.setFaceEmbedding(analysis.embeddingJson);
+        if (analysis.matchScore != null) {
+            driverProfile.setFaceMatchScore(analysis.matchScore);
+        }
+        driverProfile.setIsFaceEnrolled(true);
+        driverProfile.setLastFaceVerifiedAt(LocalDateTime.now());
+
+        // Lưu ảnh chân dung eKYC
+        String portraitUrl = fileService.uploadBase64(request.getImageBase64(), "drivers/documents");
+        driverProfile.setPortraitImage(portraitUrl);
+        if (currentUser.getAvatarUrl() == null || currentUser.getAvatarUrl().isBlank()) {
+            currentUser.setAvatarUrl(portraitUrl);
+            userRepository.save(currentUser);
+        }
+
+        driverProfile = driverProfileRepository.save(driverProfile);
+        return mapToDriverResponse(driverProfile);
+    }
+
+    private static class FaceAnalysis {
+        String embeddingJson;
+        Double matchScore;
+    }
+
+    /** Gọi AI: trích xuất đặc trưng + kiểm tra người thật + so khớp với ảnh CCCD (nếu có). */
+    private FaceAnalysis analyzeFace(String selfieBase64, String cccdBase64) {
         AiExtractEmbeddingResponse aiResponse;
         try {
             aiResponse = aiServiceClient.extractEmbedding(AiExtractEmbeddingRequest.builder()
-                    .imageBase64(request.getImageBase64())
+                    .imageBase64(selfieBase64)
                     .checkLiveness(true)
                     .build());
         } catch (Exception e) {
@@ -570,23 +608,14 @@ public class DriverService {
             throw new AppException(ErrorCode.FACE_VERIFICATION_FAILED);
         }
 
-        // So sánh khuôn mặt quét eKYC với ảnh chân dung trên thẻ CCCD
-        String cccdBase64 = null;
-        if (request.getCccdImageBase64() != null && !request.getCccdImageBase64().isBlank()) {
-            cccdBase64 = request.getCccdImageBase64();
-        } else if (driverProfile.getCccdImageFront() != null && !driverProfile.getCccdImageFront().isBlank()) {
-            try {
-                cccdBase64 = fileService.downloadAsBase64(driverProfile.getCccdImageFront());
-            } catch (Exception e) {
-                log.warn("Lỗi khi tải ảnh CCCD từ Cloud: {}", e.getMessage());
-            }
-        }
+        FaceAnalysis result = new FaceAnalysis();
 
+        // So sánh khuôn mặt quét eKYC với ảnh chân dung trên thẻ CCCD
         if (cccdBase64 != null && !cccdBase64.isBlank()) {
             try {
                 AiCompareFacesResponse compareRes = aiServiceClient.compareFaces(AiCompareFacesRequest.builder()
                         .image1Base64(cccdBase64)
-                        .image2Base64(request.getImageBase64())
+                        .image2Base64(selfieBase64)
                         .threshold(0.55)
                         .checkLiveness(false)
                         .build());
@@ -597,7 +626,7 @@ public class DriverService {
                 }
 
                 if (compareRes != null && compareRes.getSimilarity() != null) {
-                    driverProfile.setFaceMatchScore(compareRes.getSimilarity());
+                    result.matchScore = compareRes.getSimilarity();
                 }
             } catch (AppException ae) {
                 throw ae;
@@ -608,17 +637,12 @@ public class DriverService {
         }
 
         try {
-            String embeddingJson = objectMapper.writeValueAsString(aiResponse.getEmbedding());
-            driverProfile.setFaceEmbedding(embeddingJson);
-            driverProfile.setIsFaceEnrolled(true);
-            driverProfile.setLastFaceVerifiedAt(LocalDateTime.now());
-            driverProfile = driverProfileRepository.save(driverProfile);
+            result.embeddingJson = objectMapper.writeValueAsString(aiResponse.getEmbedding());
         } catch (JsonProcessingException e) {
             log.error("Failed to serialize face embedding: {}", e.getMessage());
             throw new AppException(ErrorCode.UNCATEGOEIZED_EXCEPTION);
         }
-
-        return mapToDriverResponse(driverProfile);
+        return result;
     }
 
     @Transactional

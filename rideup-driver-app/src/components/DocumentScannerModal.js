@@ -319,6 +319,9 @@ export default function DocumentScannerModal({
     if (cameraRef.current) {
       try {
         setTakingPhoto(true);
+        // Chờ 0,5s cho camera lấy nét ổn định trước khi chụp
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        if (!cameraRef.current) return;
         const photo = await cameraRef.current.takePictureAsync({
           quality: 0.85,
           base64: true,

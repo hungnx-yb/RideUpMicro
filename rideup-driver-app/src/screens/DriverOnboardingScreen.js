@@ -509,11 +509,15 @@ export default function DriverOnboardingScreen({ navigation }) {
   };
 
   // HOÀN TẤT BƯỚC 3 & GỬI TOÀN BỘ HỒ SƠ (Không được để trống bất kỳ trường nào)
-  const handleSubmitAll = async () => {
-    if (!allAgreed) {
-      Alert.alert('Chưa xác nhận điều khoản', 'Vui lòng đọc và tích chọn đầy đủ các ô xác nhận điều khoản trước khi nộp hồ sơ.');
-      return;
+  const handleNextStep3 = () => {
+    if (validateStep3()) {
+      // Mỗi lần vào màn điều khoản đều phải tích lại, không giữ tích sẵn
+      setAgreements({ terms: false, privacy: false, data: false });
+      setCurrentStep(4);
     }
+  };
+
+  const validateStep3 = () => {
     const newErrors = {};
     if (!gplxFront) {
       newErrors.gplxFront = true;
@@ -577,6 +581,18 @@ export default function DriverOnboardingScreen({ navigation }) {
     if (Object.keys(newErrors).length > 0) {
       console.log('[DEBUG SUBMIT] Missing fields in Step 3:', Object.keys(newErrors));
       Alert.alert('Thiếu thông tin', 'Vui lòng cung cấp đầy đủ hình ảnh, thông tin GPLX và thông tin phương tiện.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmitAll = async () => {
+    if (!allAgreed) {
+      Alert.alert('Chưa xác nhận điều khoản', 'Vui lòng đọc và tích chọn đầy đủ các ô xác nhận điều khoản trước khi nộp hồ sơ.');
+      return;
+    }
+    if (!validateStep3()) {
+      setCurrentStep(3);
       return;
     }
 
@@ -936,11 +952,29 @@ export default function DriverOnboardingScreen({ navigation }) {
           <View style={[styles.stepLine, currentStep > 2 && styles.stepLineActive]} />
 
           {/* Bước 3 */}
-          <View style={styles.stepItem}>
-            <View style={[styles.stepCircle, currentStep === 3 && styles.stepCircleActive]}>
-              <Text style={[styles.stepNumber, currentStep === 3 && styles.stepNumberActive]}>3</Text>
+          <TouchableOpacity
+            style={styles.stepItem}
+            onPress={() => currentStep > 3 && setCurrentStep(3)}
+            disabled={currentStep <= 3}
+          >
+            <View style={[styles.stepCircle, currentStep === 3 && styles.stepCircleActive, currentStep > 3 && styles.stepCircleDone]}>
+              {currentStep > 3 ? (
+                <Ionicons name="checkmark" size={16} color="#FFF" />
+              ) : (
+                <Text style={[styles.stepNumber, currentStep === 3 && styles.stepNumberActive]}>3</Text>
+              )}
             </View>
             <Text style={[styles.stepLabel, currentStep === 3 && styles.stepLabelActive]}>GPLX & Xe</Text>
+          </TouchableOpacity>
+
+          <View style={[styles.stepLine, currentStep > 3 && styles.stepLineActive]} />
+
+          {/* Bước 4 */}
+          <View style={styles.stepItem}>
+            <View style={[styles.stepCircle, currentStep === 4 && styles.stepCircleActive]}>
+              <Text style={[styles.stepNumber, currentStep === 4 && styles.stepNumberActive]}>4</Text>
+            </View>
+            <Text style={[styles.stepLabel, currentStep === 4 && styles.stepLabelActive]}>Điều khoản</Text>
           </View>
         </View>
       </View>
@@ -1343,10 +1377,6 @@ export default function DriverOnboardingScreen({ navigation }) {
             {Boolean(gplxBack) && (
               <View style={{ marginTop: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                  <Ionicons name="checkmark-done-circle" size={20} color={COLORS.success} style={{ marginRight: 6 }} />
-                  <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text }}>
-                    Thông tin Giấy phép lái xe
-                  </Text>
                 </View>
 
                 {/* Số GPLX */}
@@ -1512,7 +1542,6 @@ export default function DriverOnboardingScreen({ navigation }) {
 
                 {/* THÔNG TIN PHƯƠNG TIỆN */}
                 <View style={styles.vehicleSectionHeader}>
-                  <Ionicons name="car-sport" size={20} color={COLORS.primary} style={{ marginRight: 6 }} />
                   <Text style={styles.vehicleSectionTitle}>Thông tin phương tiện đăng ký</Text>
                 </View>
 
@@ -1600,7 +1629,6 @@ export default function DriverOnboardingScreen({ navigation }) {
                     onPress={() => setShowVehicleTypePicker(true)}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <Ionicons name="car-sport" size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
                       <Text style={{ fontSize: 14, color: COLORS.text, fontWeight: '600' }}>
                         {VEHICLE_TYPE_OPTIONS.find((v) => v.value === vehicleType)?.label || 'Chọn loại xe'}
                       </Text>
@@ -1836,6 +1864,38 @@ export default function DriverOnboardingScreen({ navigation }) {
                   </View>
                 </View>
 
+                {/* Nút sang bước 4 */}
+                <View style={styles.btnRow}>
+                  <TouchableOpacity style={styles.prevBtn} onPress={() => setCurrentStep(2)}>
+                    <Ionicons name="arrow-back" size={18} color="#475569" style={{ marginRight: 6 }} />
+                    <Text style={styles.prevBtnText}>Quay lại</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={[styles.actionBtn, { flex: 2 }]} onPress={handleNextStep3}>
+                    <Text style={styles.actionBtnText}>Tiếp tục</Text>
+                    <Ionicons name="arrow-forward" size={18} color="#FFF" style={{ marginLeft: 6 }} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {/* Nút quay lại bước 2 khi chưa chụp mặt sau GPLX */}
+            {!Boolean(gplxBack) && (
+              <View style={[styles.btnRow, { marginTop: 24 }]}>
+                <TouchableOpacity style={styles.prevBtn} onPress={() => setCurrentStep(2)}>
+                  <Ionicons name="arrow-back" size={18} color="#475569" style={{ marginRight: 6 }} />
+                  <Text style={styles.prevBtnText}>Quay lại</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* ============================================================================== */}
+        {/* BƯỚC 4: ĐIỀU KHOẢN & NỘP HỒ SƠ */}
+        {/* ============================================================================== */}
+        {currentStep === 4 && (
+          <View style={styles.stepCard}>
                 {/* Điều khoản & chính sách */}
                 <View style={styles.termsBox}>
                   <Text style={styles.termsBoxTitle}>Điều khoản và chính sách</Text>
@@ -1885,7 +1945,7 @@ export default function DriverOnboardingScreen({ navigation }) {
 
                 {/* Nút gửi toàn bộ hồ sơ */}
                 <View style={styles.btnRow}>
-                  <TouchableOpacity style={styles.prevBtn} onPress={() => setCurrentStep(2)}>
+                  <TouchableOpacity style={styles.prevBtn} onPress={() => setCurrentStep(3)}>
                     <Ionicons name="arrow-back" size={18} color="#475569" style={{ marginRight: 6 }} />
                     <Text style={styles.prevBtnText}>Quay lại</Text>
                   </TouchableOpacity>
@@ -1904,18 +1964,6 @@ export default function DriverOnboardingScreen({ navigation }) {
                     )}
                   </TouchableOpacity>
                 </View>
-              </View>
-            )}
-
-            {/* Nút quay lại bước 2 khi chưa chụp mặt sau GPLX */}
-            {!Boolean(gplxBack) && (
-              <View style={[styles.btnRow, { marginTop: 24 }]}>
-                <TouchableOpacity style={styles.prevBtn} onPress={() => setCurrentStep(2)}>
-                  <Ionicons name="arrow-back" size={18} color="#475569" style={{ marginRight: 6 }} />
-                  <Text style={styles.prevBtnText}>Quay lại</Text>
-                </TouchableOpacity>
-              </View>
-            )}
           </View>
         )}
 
@@ -1938,16 +1986,7 @@ export default function DriverOnboardingScreen({ navigation }) {
             setPortraitImage(capturedImg);
           }
           setErrors((prev) => ({ ...prev, ekyc: false }));
-          Alert.alert(
-            'Xác thực thành công',
-            'Khuôn mặt của bạn đã trùng khớp với ảnh chân dung trên thẻ CCCD.',
-            [
-              {
-                text: 'Tiếp tục',
-                onPress: () => setCurrentStep(2),
-              },
-            ]
-          );
+          
         }}
       />
 
@@ -2055,12 +2094,6 @@ export default function DriverOnboardingScreen({ navigation }) {
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <Ionicons
-                        name="car-sport"
-                        size={20}
-                        color={isSelected ? COLORS.primary : COLORS.textMuted}
-                        style={{ marginRight: 12 }}
-                      />
                       <View>
                         <Text
                           style={{
