@@ -1323,7 +1323,7 @@ export default function SearchRideScreen({ navigation, route }) {
                               ? fmtDMY(startDate)
                               : `${fmtDMY(startDate)} - ${fmtDMY(endDate)}`)
                             : startDate
-                              ? `Từ ${fmtDMY(startDate)}`
+                              ? fmtDMY(startDate)
                               : 'Chọn khoảng ngày'}
                         </Text>
                         {(startDate || endDate) && (
