@@ -1710,7 +1710,7 @@ export default function DriverDashboardScreen() {
               <View style={styles.policyCard}>
                 <Text style={styles.policyCardTitle}>1. Quy tắc tính hoa hồng</Text>
                 <Text style={styles.policyBullet}>
-                  • Mức cơ bản của sàn: {(Number(policyInfo.baseRate ?? 0.18) * 100).toFixed(0)}% (dao động từ {(Number(policyInfo.minRate ?? 0.12) * 100).toFixed(0)}% đến {(Number(policyInfo.maxRate ?? 0.25) * 100).toFixed(0)}% tùy cấu hình Admin).
+                  • Mức cơ bản của sàn: {Number((Number(policyInfo.baseRate ?? 0.18) * 100).toFixed(2))}% (dao động từ {Number((Number(policyInfo.minRate ?? 0.12) * 100).toFixed(2))}% đến {Number((Number(policyInfo.maxRate ?? 0.25) * 100).toFixed(2))}% tùy cấu hình Admin).
                 </Text>
                 <Text style={styles.policyBullet}>
                   • Hoa hồng cá nhân hóa = Cơ bản − Ưu đãi Rating − Ưu đãi Uy tín. Tài xế mới chưa có đánh giá được tính mặc định 5.0★ và 80 điểm uy tín.
@@ -1728,6 +1728,9 @@ export default function DriverDashboardScreen() {
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.success }]}>
                   • +1 điểm: Nhận đánh giá trung bình đạt 5.0 sao.
+                </Text>
+                <Text style={[styles.policyBullet, { color: COLORS.success }]}>
+                  • +1 điểm/ngày (00:00): Tự động phục hồi khi điểm uy tín đang dưới ngưỡng tối thiểu ({policyInfo.minAcceptScore} điểm).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
                   • −5 điểm: Chuyến đã có khách đặt nhưng quá {policyInfo.tripUnstartedAutoCancelMinutes} phút sau giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
