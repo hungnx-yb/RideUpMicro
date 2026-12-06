@@ -18,18 +18,24 @@ const SIZES = { base: 8, small: 12, medium: 16, large: 20, extraLarge: 28, title
 
 const RegisterScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({ fullName: '', password: '', email: '' });
+  const [formData, setFormData] = useState({ fullName: '', password: '', email: '', phoneNumber: '' });
 
   const handleRegister = async () => {
     const payload = {
       fullName: formData.fullName.trim(),
       email: formData.email.trim(),
+      phoneNumber: formData.phoneNumber.trim(),
       password: formData.password,
       role: 'CUSTOMER',
     };
 
-    if (!payload.fullName || !payload.password || !payload.email) {
-      alert('Vui lòng nhập đầy đủ Tên, Email và Mật khẩu!');
+    if (!payload.fullName || !payload.password || !payload.email || !payload.phoneNumber) {
+      alert('Vui lòng nhập đầy đủ Tên, Email, Số điện thoại và Mật khẩu!');
+      return;
+    }
+
+    if (!/^0\d{9}$/.test(payload.phoneNumber)) {
+      alert('Số điện thoại không hợp lệ (10 chữ số, bắt đầu bằng 0)!');
       return;
     }
     
@@ -78,6 +84,19 @@ const RegisterScreen = ({ navigation }) => {
               placeholderTextColor={COLORS.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Số điện thoại *</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.phoneNumber}
+              onChangeText={(text) => setFormData({...formData, phoneNumber: text.replace(/[^0-9]/g, '')})}
+              placeholder="VD: 0912345678"
+              placeholderTextColor={COLORS.textMuted}
+              keyboardType="phone-pad"
+              maxLength={10}
             />
           </View>
 
