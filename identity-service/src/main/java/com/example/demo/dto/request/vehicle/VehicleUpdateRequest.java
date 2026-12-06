@@ -33,6 +33,8 @@ public class VehicleUpdateRequest {
     MultipartFile vehicleImage;
     LocalDate registrationExpiryDate;
     MultipartFile registrationImage;
+    MultipartFile registrationImageBack;
+    MultipartFile inspectionImage;
     LocalDate insuranceExpiryDate;
     MultipartFile insuranceImage;
 }

@@ -24,6 +24,12 @@ import { notificationSocket } from '../services/notificationSocket';
 import { BASE_URL } from '../config/api';
 import FaceVerificationModal from '../components/FaceVerificationModal';
 import { resolveImageUrl } from '../utils/imageUrl';
+import CommissionSimulatorModal from '../components/CommissionSimulatorModal';
+import DocumentScannerModal from '../components/DocumentScannerModal';
+import { VEHICLE_TYPE_OPTIONS, getVehicleTypeLabel } from '../constants/vehicleTypes';
+
+const SUPABASE_PUBLIC_URL = 'https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/';
+const toStorageUri = (path) => (path ? (path.startsWith('http') ? path : `${SUPABASE_PUBLIC_URL}${path}`) : null);
 
 const COLORS = { 
   background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
@@ -139,36 +145,82 @@ export default function DriverProfileScreen({ navigation, route }) {
 
   const [isEditVehicleModalVisible, setIsEditVehicleModalVisible] = useState(false);
   const [vehicleSaving, setVehicleSaving] = useState(false);
+  // Ảnh mới (uri) — null nghĩa là giữ ảnh hiện tại
+  const EMPTY_VEHICLE_IMAGES = {
+    vehicleImage: null,
+    registrationImage: null,
+    registrationImageBack: null,
+    inspectionImage: null,
+    insuranceImage: null,
+  };
   const [vehicleEditForm, setVehicleEditForm] = useState({
     plateNumber: '',
     vehicleBrand: '',
     vehicleModel: '',
     vehicleColor: '',
-    vehicleYear: '',
     seatCapacity: '4',
     vehicleType: 'CAR_4_SEAT',
-    vehicleImageUri: null,
-    registrationImageUri: null,
-    insuranceImageUri: null,
-    registrationExpiryDate: '',
-    insuranceExpiryDate: '',
+    ...EMPTY_VEHICLE_IMAGES,
   });
+  const [showEditVehicleTypePicker, setShowEditVehicleTypePicker] = useState(false);
+  const [vehicleScanner, setVehicleScanner] = useState({ visible: false, field: null, title: '', instruction: '' });
+
+  const openVehicleDocScanner = (field, title, instruction) => {
+    setVehicleScanner({ visible: true, field, title, instruction });
+  };
+
+  // Ô ảnh giấy tờ: ảnh mới chụp > ảnh hiện tại trên server > placeholder
+  const renderVehicleDocBox = ({ field, icon, placeholder, onPress, height = 105 }) => {
+    const newUri = vehicleEditForm[field];
+    const currentUri = toStorageUri(vehicle?.[field]);
+    const uri = newUri || currentUri;
+    return (
+      <TouchableOpacity
+        key={field}
+        style={{
+          flex: 1,
+          height,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: newUri ? COLORS.success : COLORS.border,
+          borderStyle: uri ? 'solid' : 'dashed',
+          backgroundColor: COLORS.surface,
+          justifyContent: 'center',
+          alignItems: 'center',
+          overflow: 'hidden',
+        }}
+        onPress={onPress}
+      >
+        {uri ? (
+          <View style={{ width: '100%', height: '100%' }}>
+            <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            {newUri && (
+              <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: '#FFF', borderRadius: 12 }}>
+                <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
+              </View>
+            )}
+          </View>
+        ) : (
+          <View style={{ alignItems: 'center', padding: 6 }}>
+            <Ionicons name={icon} size={26} color={COLORS.primary} />
+            <Text style={{ marginTop: 4, color: COLORS.textMuted, fontSize: 12, textAlign: 'center' }}>{placeholder}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    );
+  };
 
   const openEditVehicleModal = () => {
     if (!vehicle) return;
+    const matchedType = VEHICLE_TYPE_OPTIONS.find(v => v.value === vehicle.vehicleType);
     setVehicleEditForm({
       plateNumber: vehicle.plateNumber || '',
       vehicleBrand: vehicle.vehicleBrand || '',
       vehicleModel: vehicle.vehicleModel || '',
       vehicleColor: vehicle.vehicleColor || '',
-      vehicleYear: vehicle.vehicleYear ? String(vehicle.vehicleYear) : '',
-      seatCapacity: vehicle.seatCapacity ? String(vehicle.seatCapacity) : '4',
-      vehicleType: vehicle.vehicleType || 'CAR_4_SEAT',
-      vehicleImageUri: null,
-      registrationImageUri: null,
-      insuranceImageUri: null,
-      registrationExpiryDate: formatDateToDisplay(vehicle.registrationExpiryDate) || '',
-      insuranceExpiryDate: formatDateToDisplay(vehicle.insuranceExpiryDate) || '',
+      vehicleType: matchedType ? matchedType.value : 'CAR_4_SEAT',
+      seatCapacity: vehicle.seatCapacity ? String(vehicle.seatCapacity) : (matchedType?.seats || '4'),
+      ...EMPTY_VEHICLE_IMAGES,
     });
     // Đóng Modal Thông Tin Xe trước để Form Chỉnh Sửa hiển thị ngay lập tức (không bị đè layer)
     setIsVehicleModalVisible(false);
@@ -185,7 +237,7 @@ export default function DriverProfileScreen({ navigation, route }) {
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images', allowsEditing: true, quality: 0.8,
+        mediaTypes: ['images'], quality: 0.85,
       });
       if (!result.canceled && result.assets?.[0]?.uri) {
         setVehicleEditForm(prev => ({ ...prev, [field]: result.assets[0].uri }));
@@ -208,55 +260,28 @@ export default function DriverProfileScreen({ navigation, route }) {
       Alert.alert('Lỗi', 'Vui lòng nhập dòng xe');
       return;
     }
+    if (!vehicleEditForm.vehicleColor?.trim()) {
+      Alert.alert('Lỗi', 'Vui lòng nhập màu xe');
+      return;
+    }
 
     setVehicleSaving(true);
     try {
       const formData = new FormData();
-      formData.append('plateNumber', vehicleEditForm.plateNumber.trim());
+      formData.append('plateNumber', vehicleEditForm.plateNumber.trim().toUpperCase());
       formData.append('vehicleBrand', vehicleEditForm.vehicleBrand.trim());
       formData.append('vehicleModel', vehicleEditForm.vehicleModel.trim());
-      if (vehicleEditForm.vehicleColor?.trim()) {
-        formData.append('vehicleColor', vehicleEditForm.vehicleColor.trim());
-      }
-      if (vehicleEditForm.vehicleYear) {
-        formData.append('vehicleYear', vehicleEditForm.vehicleYear);
-      }
-      if (vehicleEditForm.seatCapacity) {
-        formData.append('seatCapacity', vehicleEditForm.seatCapacity);
-      }
-      if (vehicleEditForm.vehicleType) {
-        formData.append('vehicleType', vehicleEditForm.vehicleType);
-      }
-      if (vehicleEditForm.registrationExpiryDate) {
-        const regIso = formatDateToIso(vehicleEditForm.registrationExpiryDate);
-        if (regIso) formData.append('registrationExpiryDate', regIso);
-      }
-      if (vehicleEditForm.insuranceExpiryDate) {
-        const insIso = formatDateToIso(vehicleEditForm.insuranceExpiryDate);
-        if (insIso) formData.append('insuranceExpiryDate', insIso);
-      }
+      formData.append('vehicleColor', vehicleEditForm.vehicleColor.trim());
+      formData.append('seatCapacity', vehicleEditForm.seatCapacity || '4');
+      formData.append('vehicleType', vehicleEditForm.vehicleType || 'CAR_4_SEAT');
 
-      if (vehicleEditForm.vehicleImageUri) {
-        formData.append('vehicleImage', {
-          uri: vehicleEditForm.vehicleImageUri,
-          name: 'vehicle.jpg',
-          type: 'image/jpeg',
-        });
-      }
-      if (vehicleEditForm.registrationImageUri) {
-        formData.append('registrationImage', {
-          uri: vehicleEditForm.registrationImageUri,
-          name: 'registration.jpg',
-          type: 'image/jpeg',
-        });
-      }
-      if (vehicleEditForm.insuranceImageUri) {
-        formData.append('insuranceImage', {
-          uri: vehicleEditForm.insuranceImageUri,
-          name: 'insurance.jpg',
-          type: 'image/jpeg',
-        });
-      }
+      // Chỉ gửi những ảnh được chụp lại
+      Object.keys(EMPTY_VEHICLE_IMAGES).forEach((field) => {
+        const uri = vehicleEditForm[field];
+        if (uri) {
+          formData.append(field, { uri, name: `${field}.jpg`, type: 'image/jpeg' });
+        }
+      });
 
       const res = await apiService.updateMyVehicle(formData);
       if (res?.data?.result) {
@@ -264,8 +289,8 @@ export default function DriverProfileScreen({ navigation, route }) {
       }
       setIsEditVehicleModalVisible(false);
       Alert.alert(
-        'Đã gửi cập nhật',
-        'Thông tin phương tiện đã được lưu thành công và chuyển sang trạng thái CHỜ DUYỆT để ban quản trị phê duyệt lại.'
+        'Đã gửi hồ sơ xe',
+        'Thông tin phương tiện đã được gửi đến ban quản trị để phê duyệt lại.'
       );
       fetchProfileData();
     } catch (error) {
@@ -810,7 +835,7 @@ export default function DriverProfileScreen({ navigation, route }) {
                   <View style={styles.divider} />
                   <View style={styles.infoRow}>
                     <Text style={styles.infoLabel}>Loại xe</Text>
-                    <Text style={styles.infoValue}>{vehicle.vehicleType === 'CAR_4_SEAT' ? 'Xe 4 chỗ' : vehicle.vehicleType === 'CAR_7_SEAT' ? 'Xe 7 chỗ' : vehicle.vehicleType}</Text>
+                    <Text style={styles.infoValue}>{getVehicleTypeLabel(vehicle.vehicleType)}</Text>
                   </View>
                   <View style={styles.divider} />
                 
@@ -855,6 +880,25 @@ export default function DriverProfileScreen({ navigation, route }) {
                   </View>
                 ));
               })()}
+
+              {/* Nút cập nhật phương tiện */}
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: COLORS.primary,
+                  borderRadius: 14,
+                  paddingVertical: 15,
+                  marginTop: 16,
+                  marginBottom: Math.max(insets.bottom, 20),
+                }}
+                activeOpacity={0.8}
+                onPress={openEditVehicleModal}
+              >
+                <Ionicons name="create-outline" size={20} color="#FFF" style={{ marginRight: 8 }} />
+                <Text style={{ color: '#FFF', fontWeight: 'bold', fontSize: 15 }}>Cập nhật phương tiện</Text>
+              </TouchableOpacity>
             </ScrollView>
           ) : (
               <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -912,8 +956,8 @@ export default function DriverProfileScreen({ navigation, route }) {
               <View style={styles.formGroup}>
                 <Text style={styles.label}>Biển số xe *</Text>
                 <TextInput
-                  style={[styles.input, { textTransform: 'uppercase', fontWeight: 'bold' }]}
-                  placeholder="VD: 30A-12345"
+                  style={[styles.input, { fontWeight: 'bold' }]}
+                  placeholder="Ví dụ: 29X1-88888"
                   placeholderTextColor={COLORS.textMuted}
                   value={vehicleEditForm.plateNumber}
                   onChangeText={t => setVehicleEditForm(prev => ({ ...prev, plateNumber: t }))}
@@ -921,13 +965,12 @@ export default function DriverProfileScreen({ navigation, route }) {
                 />
               </View>
 
-              {/* Thương hiệu & Dòng xe */}
+              {/* Hãng xe & Dòng xe */}
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={[styles.formGroup, { flex: 1 }]}>
                   <Text style={styles.label}>Hãng xe *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="VD: Toyota"
                     placeholderTextColor={COLORS.textMuted}
                     value={vehicleEditForm.vehicleBrand}
                     onChangeText={t => setVehicleEditForm(prev => ({ ...prev, vehicleBrand: t }))}
@@ -937,7 +980,6 @@ export default function DriverProfileScreen({ navigation, route }) {
                   <Text style={styles.label}>Dòng xe *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="VD: Vios"
                     placeholderTextColor={COLORS.textMuted}
                     value={vehicleEditForm.vehicleModel}
                     onChangeText={t => setVehicleEditForm(prev => ({ ...prev, vehicleModel: t }))}
@@ -945,193 +987,103 @@ export default function DriverProfileScreen({ navigation, route }) {
                 </View>
               </View>
 
-              {/* Màu sắc & Năm sản xuất */}
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={[styles.formGroup, { flex: 1 }]}>
-                  <Text style={styles.label}>Màu xe</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="VD: Trắng"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={vehicleEditForm.vehicleColor}
-                    onChangeText={t => setVehicleEditForm(prev => ({ ...prev, vehicleColor: t }))}
-                  />
-                </View>
-                <View style={[styles.formGroup, { flex: 1 }]}>
-                  <Text style={styles.label}>Năm sản xuất</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="VD: 2022"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={vehicleEditForm.vehicleYear}
-                    keyboardType="numeric"
-                    onChangeText={t => setVehicleEditForm(prev => ({ ...prev, vehicleYear: t }))}
-                  />
-                </View>
-              </View>
-
-              {/* Số ghế đăng ký & Loại xe */}
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={[styles.formGroup, { flex: 1 }]}>
-                  <Text style={styles.label}>Số ghế đăng ký *</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="VD: 4"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={vehicleEditForm.seatCapacity}
-                    keyboardType="numeric"
-                    onChangeText={t => setVehicleEditForm(prev => ({ ...prev, seatCapacity: t }))}
-                  />
-                </View>
-                <View style={[styles.formGroup, { flex: 1 }]}>
-                  <Text style={styles.label}>Loại xe</Text>
-                  <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                    <TouchableOpacity
-                      style={[
-                        styles.genderBtn,
-                        vehicleEditForm.vehicleType === 'CAR_4_SEAT' && styles.genderBtnActive
-                      ]}
-                      onPress={() => setVehicleEditForm(prev => ({ ...prev, vehicleType: 'CAR_4_SEAT' }))}
-                    >
-                      <Text style={[
-                        styles.genderText,
-                        vehicleEditForm.vehicleType === 'CAR_4_SEAT' && styles.genderTextActive
-                      ]}>4 chỗ</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.genderBtn,
-                        vehicleEditForm.vehicleType === 'CAR_7_SEAT' && styles.genderBtnActive
-                      ]}
-                      onPress={() => setVehicleEditForm(prev => ({ ...prev, vehicleType: 'CAR_7_SEAT' }))}
-                    >
-                      <Text style={[
-                        styles.genderText,
-                        vehicleEditForm.vehicleType === 'CAR_7_SEAT' && styles.genderTextActive
-                      ]}>7 chỗ</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-
-              {/* Hạn đăng kiểm & Bảo hiểm */}
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={[styles.formGroup, { flex: 1 }]}>
-                  <Text style={styles.label}>Hạn đăng kiểm</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="DD/MM/YYYY"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={vehicleEditForm.registrationExpiryDate}
-                    onChangeText={t => setVehicleEditForm(prev => ({ ...prev, registrationExpiryDate: t }))}
-                  />
-                </View>
-                <View style={[styles.formGroup, { flex: 1 }]}>
-                  <Text style={styles.label}>Hạn bảo hiểm</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="DD/MM/YYYY"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={vehicleEditForm.insuranceExpiryDate}
-                    onChangeText={t => setVehicleEditForm(prev => ({ ...prev, insuranceExpiryDate: t }))}
-                  />
-                </View>
-              </View>
-
-              {/* Ảnh phương tiện */}
+              {/* Màu xe */}
               <View style={styles.formGroup}>
-                <Text style={styles.label}>Ảnh phương tiện</Text>
-                <TouchableOpacity 
-                  style={{
-                    height: 140,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: COLORS.border,
-                    borderStyle: 'dashed',
-                    backgroundColor: COLORS.surface,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    overflow: 'hidden'
-                  }}
-                  onPress={() => handlePickVehicleImage('vehicleImageUri')}
+                <Text style={styles.label}>Màu xe *</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholderTextColor={COLORS.textMuted}
+                  value={vehicleEditForm.vehicleColor}
+                  onChangeText={t => setVehicleEditForm(prev => ({ ...prev, vehicleColor: t }))}
+                />
+              </View>
+
+              {/* Loại xe ô tô (Dropdown) */}
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Loại xe ô tô</Text>
+                <TouchableOpacity
+                  style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                  activeOpacity={0.7}
+                  onPress={() => setShowEditVehicleTypePicker(true)}
                 >
-                  {vehicleEditForm.vehicleImageUri ? (
-                    <Image source={{ uri: vehicleEditForm.vehicleImageUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                  ) : vehicle?.vehicleImage ? (
-                    <Image 
-                      source={{ uri: vehicle.vehicleImage.startsWith('http') ? vehicle.vehicleImage : `https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/${vehicle.vehicleImage}` }} 
-                      style={{ width: '100%', height: '100%' }} 
-                      resizeMode="cover" 
-                    />
-                  ) : (
-                    <View style={{ alignItems: 'center' }}>
-                      <Ionicons name="camera-outline" size={32} color={COLORS.primary} />
-                      <Text style={{ marginTop: 6, color: COLORS.textMuted, fontSize: 13 }}>Nhấn để chọn ảnh xe mới</Text>
-                    </View>
-                  )}
+                  <Text style={{ fontSize: 14, color: COLORS.text, fontWeight: '600' }}>
+                    {getVehicleTypeLabel(vehicleEditForm.vehicleType)}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 13, color: COLORS.textMuted, marginRight: 6 }}>
+                      {vehicleEditForm.seatCapacity} chỗ
+                    </Text>
+                    <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
+                  </View>
                 </TouchableOpacity>
               </View>
 
-              {/* Ảnh giấy tờ xe */}
-              <View style={styles.formGroup}>
-                <Text style={styles.label}>Ảnh giấy đăng ký / bảo hiểm (nếu muốn cập nhật lại)</Text>
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <TouchableOpacity 
-                    style={{
-                      flex: 1,
-                      height: 100,
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: COLORS.border,
-                      borderStyle: 'dashed',
-                      backgroundColor: COLORS.surface,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      overflow: 'hidden'
-                    }}
-                    onPress={() => handlePickVehicleImage('registrationImageUri')}
-                  >
-                    {vehicleEditForm.registrationImageUri ? (
-                      <Image source={{ uri: vehicleEditForm.registrationImageUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                    ) : (
-                      <View style={{ alignItems: 'center', padding: 6 }}>
-                        <Ionicons name="document-attach-outline" size={24} color={COLORS.primary} />
-                        <Text style={{ marginTop: 4, color: COLORS.textMuted, fontSize: 11, textAlign: 'center' }}>Đăng ký xe</Text>
-                      </View>
-                    )}
-                  </TouchableOpacity>
+              <Text style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 12 }}>
+                Các ảnh bên dưới đang hiển thị ảnh hiện tại. Chạm vào ảnh nào để chụp lại ảnh đó.
+              </Text>
 
-                  <TouchableOpacity 
-                    style={{
-                      flex: 1,
-                      height: 100,
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: COLORS.border,
-                      borderStyle: 'dashed',
-                      backgroundColor: COLORS.surface,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      overflow: 'hidden'
-                    }}
-                    onPress={() => handlePickVehicleImage('insuranceImageUri')}
-                  >
-                    {vehicleEditForm.insuranceImageUri ? (
-                      <Image source={{ uri: vehicleEditForm.insuranceImageUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                    ) : (
-                      <View style={{ alignItems: 'center', padding: 6 }}>
-                        <Ionicons name="shield-checkmark-outline" size={24} color={COLORS.primary} />
-                        <Text style={{ marginTop: 4, color: COLORS.textMuted, fontSize: 11, textAlign: 'center' }}>Bảo hiểm xe</Text>
-                      </View>
-                    )}
-                  </TouchableOpacity>
+              {/* 1. Ảnh xe thực tế */}
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Ảnh xe thực tế</Text>
+                {renderVehicleDocBox({
+                  field: 'vehicleImage',
+                  height: 140,
+                  icon: 'car-sport-outline',
+                  placeholder: 'Chụp ảnh xe thực tế',
+                  onPress: () =>
+                    Alert.alert('Ảnh Xe Thực Tế', 'Bạn muốn chụp ảnh mới hay chọn ảnh có sẵn?', [
+                      {
+                        text: 'Chụp ảnh',
+                        onPress: () => openVehicleDocScanner('vehicleImage', 'Ảnh Xe Thực Tế', 'Hướng camera chụp rõ toàn cảnh phương tiện của bạn'),
+                      },
+                      { text: 'Chọn từ thư viện', onPress: () => handlePickVehicleImage('vehicleImage') },
+                      { text: 'Hủy', style: 'cancel' },
+                    ]),
+                })}
+              </View>
+
+              {/* 2. Giấy đăng ký xe 2 mặt */}
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Giấy đăng ký xe</Text>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  {renderVehicleDocBox({
+                    field: 'registrationImage',
+                    icon: 'document-text-outline',
+                    placeholder: 'Mặt trước',
+                    onPress: () => openVehicleDocScanner('registrationImage', 'Đăng Ký Xe Mặt Trước', 'Hướng camera chụp rõ toàn bộ mặt trước Giấy đăng ký xe'),
+                  })}
+                  {renderVehicleDocBox({
+                    field: 'registrationImageBack',
+                    icon: 'document-text-outline',
+                    placeholder: 'Mặt sau',
+                    onPress: () => openVehicleDocScanner('registrationImageBack', 'Đăng Ký Xe Mặt Sau', 'Hướng camera chụp rõ toàn bộ mặt sau Giấy đăng ký xe'),
+                  })}
+                </View>
+              </View>
+
+              {/* 3. Đăng kiểm & Bảo hiểm */}
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Đăng kiểm & Bảo hiểm</Text>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  {renderVehicleDocBox({
+                    field: 'inspectionImage',
+                    icon: 'clipboard-outline',
+                    placeholder: 'Giấy đăng kiểm',
+                    onPress: () => openVehicleDocScanner('inspectionImage', 'Giấy Chứng Nhận Đăng Kiểm', 'Hướng camera chụp rõ toàn bộ Giấy chứng nhận kiểm định (đăng kiểm) còn hiệu lực'),
+                  })}
+                  {renderVehicleDocBox({
+                    field: 'insuranceImage',
+                    icon: 'shield-checkmark-outline',
+                    placeholder: 'Bảo hiểm xe',
+                    onPress: () => openVehicleDocScanner('insuranceImage', 'Giấy Bảo Hiểm Xe', 'Hướng camera chụp rõ toàn bộ Giấy chứng nhận bảo hiểm xe còn hiệu lực'),
+                  })}
                 </View>
               </View>
 
               {/* Nút lưu thay đổi */}
-              <TouchableOpacity 
-                style={[styles.saveBtn, { marginTop: 12 }]} 
-                onPress={handleUpdateVehicle} 
+              <TouchableOpacity
+                style={[styles.saveBtn, { marginTop: 12 }]}
+                onPress={handleUpdateVehicle}
                 disabled={vehicleSaving}
               >
                 {vehicleSaving ? (
@@ -1146,6 +1098,85 @@ export default function DriverProfileScreen({ navigation, route }) {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+
+        {/* Camera chụp giấy tờ xe (đặt trong Modal chỉnh sửa để hiển thị đè lên trên) */}
+        <DocumentScannerModal
+          visible={vehicleScanner.visible}
+          title={vehicleScanner.title}
+          instruction={vehicleScanner.instruction}
+          scanQr={false}
+          onClose={() => setVehicleScanner(prev => ({ ...prev, visible: false }))}
+          onCapture={(photo) => {
+            if (vehicleScanner.field && photo?.uri) {
+              setVehicleEditForm(prev => ({ ...prev, [vehicleScanner.field]: photo.uri }));
+            }
+          }}
+        />
+
+        {/* Dropdown chọn loại xe */}
+        <Modal
+          visible={showEditVehicleTypePicker}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowEditVehicleTypePicker(false)}
+        >
+          <TouchableOpacity
+            style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }}
+            activeOpacity={1}
+            onPress={() => setShowEditVehicleTypePicker(false)}
+          >
+            <TouchableOpacity
+              activeOpacity={1}
+              style={{
+                backgroundColor: COLORS.surface,
+                borderTopLeftRadius: 20,
+                borderTopRightRadius: 20,
+                maxHeight: '65%',
+                paddingTop: 16,
+                paddingBottom: Math.max(insets.bottom, 20),
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
+                <Text style={{ fontSize: 17, fontWeight: '700', color: COLORS.text }}>Chọn loại xe ô tô</Text>
+                <TouchableOpacity onPress={() => setShowEditVehicleTypePicker(false)}>
+                  <Ionicons name="close" size={22} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+                {VEHICLE_TYPE_OPTIONS.map((opt) => {
+                  const isSelected = vehicleEditForm.vehicleType === opt.value;
+                  return (
+                    <TouchableOpacity
+                      key={opt.value}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        setVehicleEditForm(prev => ({ ...prev, vehicleType: opt.value, seatCapacity: opt.seats }));
+                        setShowEditVehicleTypePicker(false);
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingVertical: 14,
+                        paddingHorizontal: 16,
+                        borderRadius: 12,
+                        marginVertical: 3,
+                        backgroundColor: isSelected ? '#F0F9FF' : 'transparent',
+                        borderWidth: isSelected ? 1.5 : 1,
+                        borderColor: isSelected ? COLORS.primary : '#F1F5F9',
+                      }}
+                    >
+                      <Text style={{ fontSize: 15, fontWeight: isSelected ? '700' : '600', color: isSelected ? COLORS.primary : COLORS.text }}>
+                        {opt.label}
+                      </Text>
+                      {isSelected && <Ionicons name="checkmark-circle" size={22} color={COLORS.primary} />}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </Modal>
       </Modal>
 
       {/* Driver Profile Modal (Full Screen) */}

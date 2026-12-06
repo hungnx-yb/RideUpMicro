@@ -234,6 +234,14 @@ public class VehicleService {
             vehicle.setRegistrationImage(fileService.upload(request.getRegistrationImage(), "vehicles/documents"));
         }
 
+        if (request.getRegistrationImageBack() != null && !request.getRegistrationImageBack().isEmpty()) {
+            vehicle.setRegistrationImageBack(fileService.upload(request.getRegistrationImageBack(), "vehicles/documents"));
+        }
+
+        if (request.getInspectionImage() != null && !request.getInspectionImage().isEmpty()) {
+            vehicle.setInspectionImage(fileService.upload(request.getInspectionImage(), "vehicles/documents"));
+        }
+
         if (request.getRegistrationExpiryDate() != null) {
             if (request.getRegistrationExpiryDate().isBefore(LocalDate.now())) {
                 throw new AppException(ErrorCode.REGISTRATION_EXPIRED);
