@@ -1076,7 +1076,8 @@ export default function DriverDashboardScreen() {
 
             {pendingModifications.map((mod, idx) => {
               const expireDate = mod.expiresAt ? new Date(mod.expiresAt) : null;
-              const expireText = expireDate ? expireDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '15 phút';
+              const fallbackMins = policyInfo?.bookingModificationResponseMinutes || 15;
+              const expireText = expireDate ? expireDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : `${fallbackMins} phút`;
 
               return (
                 <View key={`mod-${mod.id || idx}-${idx}`} style={styles.pendingModCard}>

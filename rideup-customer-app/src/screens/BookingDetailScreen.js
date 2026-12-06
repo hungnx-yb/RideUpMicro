@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView,
   TouchableOpacity, ScrollView, Dimensions, ActivityIndicator,
@@ -232,15 +233,25 @@ const BookingDetailScreen = ({ route, navigation }) => {
     };
   }, [booking?.id, fetchBooking]);
 
-  useEffect(() => {
-    apiService.getSystemTimeouts()
-      .then(res => {
-        if (res?.data?.result) {
-          setTimeoutConfigs(prev => ({ ...prev, ...res.data.result }));
-        }
-      })
-      .catch(err => console.log('Fetch system timeouts error:', err));
+  const fetchSystemTimeouts = useCallback(async () => {
+    try {
+      const res = await apiService.getSystemTimeouts();
+      if (res?.data?.result) {
+        const merged = { ...DEFAULT_TIMEOUT_CONFIGS, ...res.data.result };
+        setTimeoutConfigs(merged);
+        return merged;
+      }
+    } catch (err) {
+      console.log('Fetch system timeouts error:', err);
+    }
+    return null;
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchSystemTimeouts();
+    }, [fetchSystemTimeouts])
+  );
 
   useEffect(() => {
     if (booking?.tripId) {
@@ -348,11 +359,16 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const resolvedPlate = trip?.plateNumber || booking.trip?.vehiclePlate || '';
   const hasDriverInfo = !!(trip?.driverName || booking.trip?.driverName || booking.driverName || trip?.driverId || booking.driverId);
 
-  const handleOpenCancelModal = () => {
-    if (booking.status === 'CONFIRMED' && isPastCutoff) {
+  const handleOpenCancelModal = async () => {
+    const latestConfigs = await fetchSystemTimeouts();
+    const latestCancelCutoff = latestConfigs?.CUSTOMER_CANCEL_CUTOFF ?? cancelCutoffMinutes;
+    const latestCancelCutoffText = formatDurationVi(latestCancelCutoff);
+    const latestIsPastCutoff = tripDepTime && minutesUntilDep < latestCancelCutoff;
+
+    if (booking.status === 'CONFIRMED' && latestIsPastCutoff) {
       Alert.alert(
         'Không thể hủy vé',
-        `Theo chính sách của RideUp, chỉ được phép hủy vé trước giờ khởi hành tối thiểu ${cancelCutoffText}. Hiện chuyến xe đã quá cận giờ chạy.`
+        `Theo chính sách của RideUp, chỉ được phép hủy vé trước giờ khởi hành tối thiểu ${latestCancelCutoffText}. Hiện chuyến xe đã quá cận giờ chạy.`
       );
       return;
     }
@@ -389,7 +405,8 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const pickupWards = trip?.stops?.filter(s => s.stopType === 'PICKUP').map(s => ({ id: String(s.wardId), name: s.addressText })) || [];
   const dropoffWards = trip?.stops?.filter(s => s.stopType === 'DROPOFF').map(s => ({ id: String(s.wardId), name: s.addressText })) || [];
 
-  const handleOpenEditModal = () => {
+  const handleOpenEditModal = async () => {
+    await fetchSystemTimeouts();
     // Chỉ lấy phần số nhà/tên đường vào ô chỉnh sửa chi tiết, loại bỏ phường/tỉnh
     const parsedPickup = parseAddressComponents(booking.pickupAddressText, pickupDisplayWard, pickupDisplayProvince);
     const parsedDropoff = parseAddressComponents(booking.dropoffAddressText, dropoffDisplayWard, dropoffDisplayProvince);
@@ -869,7 +886,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
               onPress={handleOpenEditModal}
             >
               <Ionicons name="create-outline" size={18} color={COLORS.primary} />
-              <Text style={s.btnSecondaryText}>Sửa điểm đón / trả (Còn {2 - approvedCount}/2 lần)</Text>
+              <Text style={s.btnSecondaryText}>Sửa thông tin vé</Text>
             </TouchableOpacity>
           )}
 
@@ -964,7 +981,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
             {/* Header */}
             <View style={s.modalHeader}>
               <View>
-                <Text style={s.modalTitle}>Sửa điểm đón / trả</Text>
+                <Text style={s.modalTitle}>Sửa thông tin vé</Text>
                 <Text style={s.modalSubtitle}>Thay đổi thông tin đón trả có kiểm soát</Text>
               </View>
               <TouchableOpacity

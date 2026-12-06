@@ -843,12 +843,6 @@ export default function DriverTripsScreen({ navigation, route }) {
                   <Text style={styles.bookingSub}>{item.passengerPhone || item.userPhone}</Text>
                 </TouchableOpacity>
               )}
-              {!!item.userEmail && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                  <Ionicons name="mail-outline" size={12} color={COLORS.textMuted} />
-                  <Text style={[styles.bookingSub, { flexShrink: 1 }]} numberOfLines={1}>{item.userEmail}</Text>
-                </View>
-              )}
             </View>
           </View>
           <View style={[styles.bookingStatusBadge, { backgroundColor: bStatus.bg }]}>

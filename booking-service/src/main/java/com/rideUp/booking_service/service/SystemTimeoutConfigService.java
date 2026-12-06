@@ -87,6 +87,9 @@ public class SystemTimeoutConfigService {
             if (cached instanceof Number number) {
                 return resolveMinutes(key, number.intValue());
             }
+            if (cached instanceof String str && !str.isBlank()) {
+                return resolveMinutes(key, Integer.parseInt(str.trim()));
+            }
         } catch (Exception e) {
             log.warn("[TimeoutConfig] Cannot read {} from Redis: {}", key, e.getMessage());
         }
@@ -159,6 +162,7 @@ public class SystemTimeoutConfigService {
             }
         }
         requests.forEach(req -> update(req.getConfigKey(), req.getValueMinutes()));
+        syncAllToRedis();
         return getAll();
     }
 

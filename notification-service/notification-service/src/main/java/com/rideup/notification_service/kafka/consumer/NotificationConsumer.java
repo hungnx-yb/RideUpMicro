@@ -189,8 +189,11 @@ public class NotificationConsumer {
 		}
 
 		String driverId = trip.getDriverId();
+		int approvalMinutes = resolveTimeoutMinutes("BOOKING_DRIVER_APPROVAL_TIMEOUT", 120);
 		String title = "Có yêu cầu đặt xe mới";
-		String message = String.format("Bạn có một yêu cầu đặt xe mới. Hệ thống sẽ tự động hủy sau 15 phút nếu bạn không nhận chuyến.");
+		String message = String.format(
+				"Bạn có một yêu cầu đặt xe mới. Hệ thống sẽ tự động hủy trước giờ khởi hành %s nếu bạn không nhận chuyến.",
+				formatDurationVi(approvalMinutes));
 				
 		notificationService.createNotification(
 				driverId,
@@ -338,8 +341,11 @@ public class NotificationConsumer {
 		}
 
 		if (driverId != null) {
+			int responseMinutes = resolveTimeoutMinutes("BOOKING_MODIFICATION_RESPONSE_TIMEOUT", 15);
 			String title = "Yêu cầu đổi điểm đón/trả";
-			String message = "Khách hàng gửi yêu cầu thay đổi lộ trình chuyến đi. Vui lòng xem và phản hồi trong 15 phút.";
+			String message = String.format(
+					"Khách hàng gửi yêu cầu thay đổi lộ trình chuyến đi. Vui lòng xem và phản hồi trong %s.",
+					formatDurationVi(responseMinutes));
 			notificationService.createNotification(
 					driverId,
 					title,
@@ -564,6 +570,30 @@ public class NotificationConsumer {
 			log.warn("Failed to fetch trip {} for notification: {}", tripId, ex.getMessage());
 			return null;
 		}
+	}
+
+	private int resolveTimeoutMinutes(String key, int defaultMinutes) {
+		try {
+			var response = bookingClient.getPublicTimeouts();
+			if (response != null && response.getResult() != null && response.getResult().containsKey(key)) {
+				Integer val = response.getResult().get(key);
+				if (val != null && val > 0) {
+					return val;
+				}
+			}
+		} catch (Exception ex) {
+			log.warn("Failed to fetch dynamic timeout config {}: {}", key, ex.getMessage());
+		}
+		return defaultMinutes;
+	}
+
+	private static String formatDurationVi(int minutes) {
+		if (minutes >= 60) {
+			int hours = minutes / 60;
+			int rem = minutes % 60;
+			return rem == 0 ? (hours + " tiếng") : (hours + " tiếng " + rem + " phút");
+		}
+		return minutes + " phút";
 	}
 
 	@DltHandler

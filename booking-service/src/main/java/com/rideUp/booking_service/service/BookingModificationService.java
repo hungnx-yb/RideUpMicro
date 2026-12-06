@@ -99,6 +99,7 @@ public class BookingModificationService {
             Booking savedBooking = bookingRepository.save(booking);
 
             // Lưu bản ghi lịch sử với trạng thái APPROVED
+            LocalDateTime now = LocalDateTime.now();
             BookingModification modification = BookingModification.builder()
                     .bookingId(savedBooking.getId())
                     .customerId(savedBooking.getCustomerId())
@@ -116,7 +117,8 @@ public class BookingModificationService {
                     .newPassengerPhone(request.getPassengerPhone())
                     .newNote(request.getNote())
                     .status(ModificationStatus.APPROVED)
-                    .resolvedAt(LocalDateTime.now())
+                    .expiresAt(now)
+                    .resolvedAt(now)
                     .build();
 
             BookingModification saved = bookingModificationRepository.save(modification);
@@ -146,7 +148,10 @@ public class BookingModificationService {
         LocalDateTime now = LocalDateTime.now();
         if (trip != null && trip.getDepartureTime() != null) {
             if (trip.getDepartureTime().isBefore(now.plusMinutes(modificationCutoffMinutes))) {
-                throw new AppException(ErrorCode.MODIFICATION_CUTOFF_EXCEEDED);
+                throw new AppException(
+                        ErrorCode.MODIFICATION_CUTOFF_EXCEEDED,
+                        "Chỉ được phép gửi yêu cầu chỉnh sửa trước giờ khởi hành tối thiểu "
+                                + formatDurationVi(modificationCutoffMinutes));
             }
         }
 
@@ -511,5 +516,14 @@ public class BookingModificationService {
                 .resolvedAt(m.getResolvedAt())
                 .createdAt(m.getCreatedAt())
                 .build();
+    }
+
+    private static String formatDurationVi(int minutes) {
+        if (minutes >= 60) {
+            int hours = minutes / 60;
+            int rem = minutes % 60;
+            return rem == 0 ? (hours + " tiếng") : (hours + " tiếng " + rem + " phút");
+        }
+        return minutes + " phút";
     }
 }
