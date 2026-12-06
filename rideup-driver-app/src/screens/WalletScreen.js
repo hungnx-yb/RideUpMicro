@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStripe } from '@stripe/stripe-react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { apiService } from '../services/apiService';
+import DriverRatingCard from '../components/DriverRatingCard';
 
 const COLORS = {
   background: '#F8FAFC',
@@ -117,6 +118,8 @@ export default function WalletScreen({ navigation }) {
   const [debt, setDebt] = useState(0);
   const [DEBT_LIMIT, setDebtLimit] = useState(DEFAULT_DEBT_LIMIT);
   const WARNING_LIMIT = DEBT_LIMIT * WARNING_RATIO;
+  const [reputation, setReputation] = useState(null);
+  const [driverReviews, setDriverReviews] = useState([]);
   const [stripeStatus, setStripeStatus] = useState(null);
   const [payouts, setPayouts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -134,8 +137,9 @@ export default function WalletScreen({ navigation }) {
 
   const fetchAllData = useCallback(async () => {
     try {
-      const [walletRes, stripeRes, payoutsRes, eligibilityRes] = await Promise.all([
+      const [walletRes, repRes, stripeRes, payoutsRes, eligibilityRes] = await Promise.all([
         apiService.getMyWallet().catch(() => ({ data: { result: 0 } })),
+        apiService.getDriverReputation().catch(() => null),
         apiService.getStripeAccountStatus().catch(() => null),
         apiService.getDriverPayouts().catch(() => null),
         apiService.getMyEligibility().catch(() => null)
@@ -144,9 +148,15 @@ export default function WalletScreen({ navigation }) {
       setDebt(walletRes?.data?.result || 0);
       const creditLimit = Number(eligibilityRes?.data?.result?.creditLimit);
       if (creditLimit > 0) setDebtLimit(creditLimit);
+      if (repRes?.data?.result) setReputation(repRes.data.result);
       if (stripeRes?.data?.result) setStripeStatus(stripeRes.data.result);
       if (payoutsRes?.data?.result) setPayouts(payoutsRes.data.result);
 
+      const driverId = eligibilityRes?.data?.result?.driverId;
+      if (driverId) {
+        const reviewsRes = await apiService.getDriverReviews(driverId).catch(() => null);
+        setDriverReviews(reviewsRes?.data?.result || []);
+      }
     } catch (error) {
       console.log('Lỗi tải dữ liệu tài chính:', error);
     } finally {
@@ -344,6 +354,64 @@ export default function WalletScreen({ navigation }) {
             </TouchableOpacity>
           )}
         </View>
+
+        {/* =========================================================================
+            CARD 2: UY TÍN & PHÍ SÀN (2-COLUMN CLEAN METRICS)
+           ========================================================================= */}
+        <View style={styles.card}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.cardLabel}>UY TÍN & CHIẾT KHẤU</Text>
+            <View style={[styles.statusPill, { backgroundColor: 'rgba(217, 119, 6, 0.12)' }]}>
+              <Text style={[styles.statusPillText, { color: COLORS.gold }]}>
+                {reputation?.reputationScore >= 80 ? 'HẠNG VÀNG' : reputation?.reputationScore >= 60 ? 'HẠNG BẠC' : 'TIÊU CHUẨN'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.metricsSplitRow}>
+            <View style={styles.metricCol}>
+              <Text style={styles.metricBigVal}>
+                {reputation?.reputationScore || 80}
+                <Text style={styles.metricSubVal}> / 100</Text>
+              </Text>
+              <Text style={styles.metricLabel}>Điểm uy tín</Text>
+            </View>
+
+            <View style={styles.metricDivider} />
+
+            <View style={styles.metricCol}>
+              <Text style={styles.metricBigVal}>
+                {reputation?.effectiveRate
+                  ? (Number(reputation.effectiveRate) * 100).toFixed(1)
+                  : reputation?.baseRate
+                    ? (Number(reputation.baseRate) * 100).toFixed(1)
+                    : '18.0'}%
+              </Text>
+              <Text style={styles.metricLabel}>
+                {reputation?.discount && Number(reputation.discount) > 0
+                  ? `Đã giảm ${(Number(reputation.discount) * 100).toFixed(1)}%`
+                  : 'Phí sàn hiện tại'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.progressBarBg}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${reputation?.reputationScore || 80}%`, backgroundColor: COLORS.gold }
+              ]}
+            />
+          </View>
+        </View>
+
+        {/* =========================================================================
+            CARD 2B: THỐNG KÊ ĐÁNH GIÁ SAO (1-5 SAO & SAO TRUNG BÌNH TÍNH HOA HỒNG)
+           ========================================================================= */}
+        <DriverRatingCard
+          averageRating={reputation?.driverRating}
+          reviews={driverReviews}
+        />
 
         {/* =========================================================================
             CARD 3: CỔNG NHẬN TIỀN STRIPE CONNECT EXPRESS (CLEAN SETTINGS STYLE)
