@@ -8,6 +8,7 @@ import com.rideup.notification_service.feignClient.BookingFeignClient;
 import com.rideup.notification_service.feignClient.IdentityFeignClient;
 import com.rideup.notification_service.feignClient.TripFeignClient;
 import com.rideup.notification_service.dto.event.BookingCancelledEvent;
+import com.rideup.notification_service.dto.event.BookingRejectedEvent;
 import com.rideup.notification_service.dto.event.BookingConfirmedEvent;
 import com.rideup.notification_service.dto.response.BookingResponse;
 import com.rideup.notification_service.dto.response.TripResponse;
@@ -127,6 +128,31 @@ public class NotificationConsumer {
 					buildMetadata("bookingId", event.getBookingId(), "tripId", tripId, "type", "BOOKING_CANCELLED")
 			);
 		}
+		ack.acknowledge();
+	}
+
+	@RetryableTopic(exclude = {com.fasterxml.jackson.core.JsonProcessingException.class})
+	@KafkaListener(topics = "${app.kafka.topics.booking-rejected:booking.rejected}", groupId = "${spring.kafka.consumer.group-id}")
+	public void onBookingRejected(String payload, Acknowledgment ack) throws Exception {
+		BookingRejectedEvent event = objectMapper.readValue(payload, BookingRejectedEvent.class);
+		BookingResponse booking = resolveBooking(event.getBookingId());
+		if (booking == null || booking.getCustomerId() == null) {
+			log.warn("Skip booking-rejected notification, booking not found for {}", event.getBookingId());
+			ack.acknowledge();
+			return;
+		}
+
+		String bookingCode = booking.getBookingCode() == null ? event.getBookingId() : booking.getBookingCode();
+		String title = "Yêu cầu đặt chỗ bị từ chối";
+		String message = String.format("Yêu cầu đặt chỗ %s không được tài xế chấp nhận. Nếu bạn đã giữ tiền qua thẻ, hệ thống đã tự động giải phóng/hoàn lại tiền.", bookingCode);
+
+		notificationService.createNotification(
+				booking.getCustomerId(),
+				title,
+				message,
+				NotificationType.BOOKING_CANCELLED,
+				buildMetadata("bookingId", event.getBookingId(), "tripId", booking.getTripId(), "type", "BOOKING_REJECTED")
+		);
 		ack.acknowledge();
 	}
 
