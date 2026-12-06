@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
+import { notificationSocket } from '../services/notificationSocket';
 
 const COLORS = { 
   background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
@@ -240,6 +241,15 @@ const NotificationsScreen = ({ navigation }) => {
     useCallback(() => {
       fetchNotifications(0);
       if (fetchUnreadCount) fetchUnreadCount();
+      notificationSocket.connect();
+
+      const unsubscribe = notificationSocket.subscribe(() => {
+        fetchNotifications(0);
+      });
+
+      return () => {
+        if (unsubscribe) unsubscribe();
+      };
     }, [fetchNotifications, fetchUnreadCount])
   );
 
@@ -323,6 +333,7 @@ const NotificationsScreen = ({ navigation }) => {
       ) : (
         <FlatList
           data={notifications}
+          extraData={notifications}
           keyExtractor={item => String(item.id)}
           renderItem={({ item }) => <NotificationItem item={item} onPress={handlePress} />}
           contentContainerStyle={styles.listContainer}
