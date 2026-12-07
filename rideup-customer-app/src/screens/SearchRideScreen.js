@@ -49,11 +49,9 @@ const removeDiacritics = (str) => {
     .trim();
 };
 
-// ===== COMPONENT: Custom Dropdown =====
-const DropdownSelect = ({ label, placeholder, value, options, onSelect, disabled }) => {
-  const [open, setOpen] = useState(false);
+// ===== COMPONENT: Dropdown Sheet Content =====
+const DropdownSheet = ({ label, value, options, onSelect, onClose, allowAll = true }) => {
   const [keyword, setKeyword] = useState('');
-  const selectedLabel = options.find(o => o.id === value)?.name || '';
 
   const filteredOptions = useMemo(() => {
     if (!keyword.trim()) return options;
@@ -65,21 +63,95 @@ const DropdownSelect = ({ label, placeholder, value, options, onSelect, disabled
     ));
   }, [options, keyword]);
 
+  const handleSelect = (id) => {
+    setKeyword('');
+    onSelect(id);
+    onClose();
+  };
+
+  return (
+    <View style={styles.ddSheet}>
+      <View style={styles.ddHeader}>
+        <Text style={styles.ddTitle}>{label}</Text>
+        <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Ionicons name="close" size={22} color={COLORS.textMuted} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Ô tìm kiếm trên đầu droplist - gõ chữ là lọc ngay */}
+      <View style={styles.ddSearchBox}>
+        <Ionicons name="search" size={18} color={COLORS.textMuted} style={{ marginRight: 8 }} />
+        <TextInput
+          style={styles.ddSearchInput}
+          placeholder="Nhập tên để lọc nhanh..."
+          placeholderTextColor={COLORS.textMuted}
+          value={keyword}
+          onChangeText={setKeyword}
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+        {keyword ? (
+          <TouchableOpacity onPress={() => setKeyword('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Option: Tất cả */}
+      {allowAll && !keyword && (
+        <TouchableOpacity
+          style={styles.ddItem}
+          onPress={() => handleSelect('')}
+        >
+          <Text style={[styles.ddItemText, !value && { color: COLORS.primary, fontWeight: 'bold' }]}>
+            -- Tất cả --
+          </Text>
+          {!value && <Ionicons name="checkmark" size={16} color={COLORS.primary} />}
+        </TouchableOpacity>
+      )}
+
+      <FlatList
+        data={filteredOptions}
+        keyExtractor={item => String(item.id)}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <Text style={styles.ddEmpty}>Không tìm thấy kết quả phù hợp</Text>
+        }
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.ddItem}
+            onPress={() => handleSelect(item.id)}
+          >
+            <Text style={[styles.ddItemText, item.id === value && { color: COLORS.primary, fontWeight: 'bold' }]}
+              numberOfLines={1}
+            >
+              {item.name}
+            </Text>
+            {item.id === value && <Ionicons name="checkmark" size={16} color={COLORS.primary} />}
+          </TouchableOpacity>
+        )}
+        style={{ maxHeight: 340 }}
+      />
+    </View>
+  );
+};
+
+// ===== COMPONENT: Custom Dropdown =====
+const DropdownSelect = ({ label, placeholder, value, options, onSelect, disabled, onOpen }) => {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = options.find(o => o.id === value)?.name || '';
+
   const handleOpen = () => {
-    if (!disabled) {
-      setKeyword('');
-      setOpen(true);
+    if (disabled) return;
+    if (onOpen) {
+      onOpen();
+      return;
     }
+    setOpen(true);
   };
 
   const handleClose = () => {
-    setKeyword('');
     setOpen(false);
-  };
-
-  const handleSelect = (id) => {
-    onSelect(id);
-    handleClose();
   };
 
   return (
@@ -95,77 +167,23 @@ const DropdownSelect = ({ label, placeholder, value, options, onSelect, disabled
         <Ionicons name="chevron-down" size={14} color={disabled ? COLORS.border : COLORS.textMuted} />
       </TouchableOpacity>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={handleClose}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.ddModalContainer}
-        >
-          <TouchableOpacity style={styles.ddOverlay} activeOpacity={1} onPress={handleClose} />
-          <View style={styles.ddSheet}>
-            <View style={styles.ddHeader}>
-              <Text style={styles.ddTitle}>{label}</Text>
-              <TouchableOpacity onPress={handleClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <Ionicons name="close" size={22} color={COLORS.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Ô tìm kiếm trên đầu droplist - gõ chữ là lọc ngay */}
-            <View style={styles.ddSearchBox}>
-              <Ionicons name="search" size={18} color={COLORS.textMuted} style={{ marginRight: 8 }} />
-              <TextInput
-                style={styles.ddSearchInput}
-                placeholder="Nhập tên để lọc nhanh..."
-                placeholderTextColor={COLORS.textMuted}
-                value={keyword}
-                onChangeText={setKeyword}
-                autoCorrect={false}
-                autoCapitalize="none"
-              />
-              {keyword ? (
-                <TouchableOpacity onPress={() => setKeyword('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {/* Option: Tất cả */}
-            {!keyword && (
-              <TouchableOpacity
-                style={styles.ddItem}
-                onPress={() => handleSelect('')}
-              >
-                <Text style={[styles.ddItemText, !value && { color: COLORS.primary, fontWeight: 'bold' }]}>
-                  -- Tất cả --
-                </Text>
-                {!value && <Ionicons name="checkmark" size={16} color={COLORS.primary} />}
-              </TouchableOpacity>
-            )}
-
-            <FlatList
-              data={filteredOptions}
-              keyExtractor={item => String(item.id)}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
-                <Text style={styles.ddEmpty}>Không tìm thấy kết quả phù hợp</Text>
-              }
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.ddItem}
-                  onPress={() => handleSelect(item.id)}
-                >
-                  <Text style={[styles.ddItemText, item.id === value && { color: COLORS.primary, fontWeight: 'bold' }]}
-                    numberOfLines={1}
-                  >
-                    {item.name}
-                  </Text>
-                  {item.id === value && <Ionicons name="checkmark" size={16} color={COLORS.primary} />}
-                </TouchableOpacity>
-              )}
-              style={{ maxHeight: 340 }}
+      {!onOpen && (
+        <Modal visible={open} transparent animationType="slide" onRequestClose={handleClose}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.ddModalContainer}
+          >
+            <TouchableOpacity style={styles.ddOverlay} activeOpacity={1} onPress={handleClose} />
+            <DropdownSheet
+              label={label}
+              value={value}
+              options={options}
+              onSelect={onSelect}
+              onClose={handleClose}
             />
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+          </KeyboardAvoidingView>
+        </Modal>
+      )}
     </>
   );
 };
@@ -479,6 +497,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
   // Marketplace States
   const [isRequestModalVisible, setIsRequestModalVisible] = useState(false);
+  const [reqDropdownField, setReqDropdownField] = useState(null);
   const [isRadarVisible, setIsRadarVisible] = useState(false);
   const [isCreatingRequest, setIsCreatingRequest] = useState(false);
   const [requestSeatCount, setRequestSeatCount] = useState(1);
@@ -493,6 +512,10 @@ export default function SearchRideScreen({ navigation, route }) {
 
   // Mở modal phát tín hiệu: điền sẵn tuyến từ bộ lọc (nếu có), thiếu thì chọn ngay trong modal
   const handleOpenRequestModal = () => {
+    if (provinces.length === 0) {
+      fetchProvinces();
+    }
+    setReqDropdownField(null);
     // Địa chỉ chi tiết để trống để người dùng nhập số nhà / tên đường, không điền tên tỉnh xã vào đây
     setRequestStartAddress('');
     setRequestEndAddress('');
@@ -518,6 +541,66 @@ export default function SearchRideScreen({ navigation, route }) {
     setRequestNote('');
     setIsRequestModalVisible(true);
   };
+
+  const closeRequestModal = () => {
+    setReqDropdownField(null);
+    setIsRequestModalVisible(false);
+  };
+
+  const openReqWardPicker = (type) => {
+    if (type === 'startWard') {
+      if (!startProvinceId) {
+        Alert.alert('Chưa chọn Tỉnh/Thành', 'Vui lòng chọn Tỉnh/Thành đón trước.');
+        return;
+      }
+      setReqDropdownField('startWard');
+    } else {
+      if (!endProvinceId) {
+        Alert.alert('Chưa chọn Tỉnh/Thành', 'Vui lòng chọn Tỉnh/Thành đến trước.');
+        return;
+      }
+      setReqDropdownField('endWard');
+    }
+  };
+
+  const reqDropdownConfig = useMemo(() => {
+    switch (reqDropdownField) {
+      case 'startProvince':
+        return {
+          label: 'Chọn Tỉnh/Thành đón',
+          value: startProvinceId,
+          options: provinces,
+          onSelect: setStartProvinceId,
+          allowAll: false,
+        };
+      case 'startWard':
+        return {
+          label: 'Chọn Phường/Xã đón',
+          value: startWardId,
+          options: startWards,
+          onSelect: setStartWardId,
+          allowAll: false,
+        };
+      case 'endProvince':
+        return {
+          label: 'Chọn Tỉnh/Thành đến',
+          value: endProvinceId,
+          options: provinces,
+          onSelect: setEndProvinceId,
+          allowAll: false,
+        };
+      case 'endWard':
+        return {
+          label: 'Chọn Phường/Xã đến',
+          value: endWardId,
+          options: endWards,
+          onSelect: setEndWardId,
+          allowAll: false,
+        };
+      default:
+        return null;
+    }
+  }, [reqDropdownField, startProvinceId, startWardId, endProvinceId, endWardId, provinces, startWards, endWards]);
 
   const handleCreateTripRequest = async () => {
     if (!startProvinceId) {
@@ -575,7 +658,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
       const res = await apiService.createTripRequest(payload);
       if (res.data.code === 1000) {
-        setIsRequestModalVisible(false);
+        closeRequestModal();
         setIsRadarVisible(true);
       } else {
         Alert.alert('Lỗi', res.data.message || 'Không thể tạo yêu cầu tìm xe.');
@@ -1883,7 +1966,7 @@ export default function SearchRideScreen({ navigation, route }) {
       </Modal>
 
       {/* Create Request Modal - Đồng bộ với thông tin đã tìm kiếm */}
-      <Modal visible={isRequestModalVisible} transparent animationType="slide" onRequestClose={() => setIsRequestModalVisible(false)}>
+      <Modal visible={isRequestModalVisible} transparent animationType="slide" onRequestClose={closeRequestModal}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <View style={styles.reqModalOverlay}>
             <View style={styles.reqModalSheet}>
@@ -1896,7 +1979,7 @@ export default function SearchRideScreen({ navigation, route }) {
                   <Text style={styles.reqModalTitle}>Phát Tín Hiệu Tìm Xe</Text>
                   <Text style={styles.reqModalSub}>Dữ liệu lấy từ tìm kiếm, phát sóng đến các tài xế</Text>
                 </View>
-                <TouchableOpacity onPress={() => setIsRequestModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <TouchableOpacity onPress={closeRequestModal} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                   <Ionicons name="close" size={24} color={COLORS.textMuted} />
                 </TouchableOpacity>
               </View>
@@ -1923,6 +2006,7 @@ export default function SearchRideScreen({ navigation, route }) {
                           value={startProvinceId}
                           options={provinces}
                           onSelect={setStartProvinceId}
+                          onOpen={() => setReqDropdownField('startProvince')}
                         />
                       </View>
                       <View style={styles.filterCol}>
@@ -1934,7 +2018,7 @@ export default function SearchRideScreen({ navigation, route }) {
                             value={startWardId}
                             options={startWards}
                             onSelect={setStartWardId}
-                            disabled={startWards.length === 0}
+                            onOpen={() => openReqWardPicker('startWard')}
                           />}
                       </View>
                     </View>
@@ -1961,6 +2045,7 @@ export default function SearchRideScreen({ navigation, route }) {
                           value={endProvinceId}
                           options={provinces}
                           onSelect={setEndProvinceId}
+                          onOpen={() => setReqDropdownField('endProvince')}
                         />
                       </View>
                       <View style={styles.filterCol}>
@@ -1972,7 +2057,7 @@ export default function SearchRideScreen({ navigation, route }) {
                             value={endWardId}
                             options={endWards}
                             onSelect={setEndWardId}
-                            disabled={endWards.length === 0}
+                            onOpen={() => openReqWardPicker('endWard')}
                           />}
                       </View>
                     </View>
@@ -2127,7 +2212,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
               {/* Action buttons */}
               <View style={styles.reqModalActions}>
-                <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsRequestModalVisible(false)} disabled={isCreatingRequest}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={closeRequestModal} disabled={isCreatingRequest}>
                   <Text style={styles.cancelText}>HỦY</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.confirmBtn} onPress={handleCreateTripRequest} disabled={isCreatingRequest}>
@@ -2233,6 +2318,23 @@ export default function SearchRideScreen({ navigation, route }) {
                 </Modal>
               )}
             </View>
+            {reqDropdownConfig && (
+              <View style={styles.ddInlineOverlay}>
+                <TouchableOpacity
+                  style={styles.ddOverlay}
+                  activeOpacity={1}
+                  onPress={() => setReqDropdownField(null)}
+                />
+                <DropdownSheet
+                  label={reqDropdownConfig.label}
+                  value={reqDropdownConfig.value}
+                  options={reqDropdownConfig.options}
+                  onSelect={reqDropdownConfig.onSelect}
+                  onClose={() => setReqDropdownField(null)}
+                  allowAll={reqDropdownConfig.allowAll}
+                />
+              </View>
+            )}
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -2276,6 +2378,7 @@ const styles = StyleSheet.create({
 
   // Dropdown Modal
   ddModalContainer: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
+  ddInlineOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 50, elevation: 20 },
   ddOverlay: { ...StyleSheet.absoluteFillObject },
   ddSheet: { backgroundColor: COLORS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, maxHeight: '80%' },
   ddHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
