@@ -1,5 +1,6 @@
 package com.rideup.trip_service.controller;
 
+import com.rideup.trip_service.dto.response.AdminTripDailyStatResponse;
 import com.rideup.trip_service.dto.response.AdminTripPageResponse;
 import com.rideup.trip_service.dto.response.ApiResponse;
 import com.rideup.trip_service.service.AdminTripService;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Quản lý chuyến xe cho Web Admin: danh sách toàn bộ chuyến kèm bộ lọc và phân trang.
@@ -46,6 +48,16 @@ public class AdminTripController {
         return ApiResponse.<AdminTripPageResponse>builder()
                 .result(result)
                 .count(result.getTotalElements())
+                .build();
+    }
+
+    /** Thống kê số chuyến theo ngày khởi hành và trạng thái, cho biểu đồ trang Thống kê chuyến đi */
+    @GetMapping("/stats/daily")
+    public ApiResponse<List<AdminTripDailyStatResponse>> dailyStats(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        return ApiResponse.<List<AdminTripDailyStatResponse>>builder()
+                .result(adminTripService.dailyStats(fromDate, toDate))
                 .build();
     }
 }

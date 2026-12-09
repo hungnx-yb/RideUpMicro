@@ -1,5 +1,6 @@
 package com.rideup.trip_service.service;
 
+import com.rideup.trip_service.dto.response.AdminTripDailyStatResponse;
 import com.rideup.trip_service.dto.response.AdminTripPageResponse;
 import com.rideup.trip_service.dto.response.DriverResponse;
 import com.rideup.trip_service.dto.response.TripResponse;
@@ -91,6 +92,58 @@ public class AdminTripService {
                 .totalPages(result.getTotalPages())
                 .statusCounts(statusCounts)
                 .build();
+    }
+
+    /** Số ngày tối đa của một lần thống kê, tránh truy vấn quá rộng */
+    static final int MAX_STAT_DAYS = 366;
+
+    /**
+     * Thống kê số chuyến theo từng ngày khởi hành trong [fromDate, toDate] (bao gồm 2 đầu), mỗi ngày tách theo trạng thái.
+     * Ngày không có chuyến vẫn trả về với số 0 để biểu đồ liền mạch.
+     */
+    public List<AdminTripDailyStatResponse> dailyStats(LocalDate fromDate, LocalDate toDate) {
+        LocalDate to = toDate != null ? toDate : LocalDate.now();
+        LocalDate from = fromDate != null ? fromDate : to.minusDays(29);
+        if (from.isAfter(to)) {
+            LocalDate tmp = from;
+            from = to;
+            to = tmp;
+        }
+        if (from.plusDays(MAX_STAT_DAYS - 1L).isBefore(to)) {
+            from = to.minusDays(MAX_STAT_DAYS - 1L);
+        }
+
+        Map<LocalDate, AdminTripDailyStatResponse> byDay = new LinkedHashMap<>();
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            byDay.put(day, AdminTripDailyStatResponse.builder().date(day).build());
+        }
+
+        List<Object[]> rows = tripRepository.countByDepartureDayAndStatus(from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        for (Object[] row : rows) {
+            AdminTripDailyStatResponse stat = byDay.get(toLocalDate(row[0]));
+            if (stat == null || row[1] == null) {
+                continue;
+            }
+            long count = ((Number) row[2]).longValue();
+            switch (String.valueOf(row[1])) {
+                case "OPEN", "FULL" -> stat.setOpen(stat.getOpen() + count);
+                case "STARTED" -> stat.setStarted(stat.getStarted() + count);
+                case "COMPLETED" -> stat.setCompleted(stat.getCompleted() + count);
+                case "CANCELED" -> stat.setCanceled(stat.getCanceled() + count);
+                default -> log.warn("Bỏ qua trạng thái chuyến không xác định khi thống kê: {}", row[1]);
+            }
+        }
+        return new ArrayList<>(byDay.values());
+    }
+
+    private static LocalDate toLocalDate(Object value) {
+        if (value instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        if (value instanceof LocalDate localDate) {
+            return localDate;
+        }
+        return value == null ? null : LocalDate.parse(value.toString().substring(0, 10));
     }
 
     static Specification<Trip> buildSpec(String keyword, String startProvinceId, String startWardId,
