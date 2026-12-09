@@ -73,6 +73,33 @@ export async function rejectDriverApi(driverId, reason) {
   return unwrapApiResponse(response);
 }
 
+// Admin cập nhật thông tin CCCD / GPLX của tài xế (multipart: chỉ gửi trường có giá trị, ảnh khi có thay)
+export async function updateDriverDocumentsApi(driverId, fields) {
+  const form = new FormData();
+  Object.entries(fields).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === "") return;
+    if (Array.isArray(value)) value.forEach((item) => form.append(key, item));
+    else form.append(key, value);
+  });
+  const response = await axiosClient.put(`/admin/drivers/${driverId}/documents`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return unwrapApiResponse(response);
+}
+
+// Admin tạm khóa tài khoản tài xế (kèm lý do) / mở khóa
+export async function suspendDriverApi(driverId, reason) {
+  const response = await axiosClient.post(`/drivers/admin/${driverId}/suspend`, null, {
+    params: reason ? { reason } : undefined,
+  });
+  return unwrapApiResponse(response);
+}
+
+export async function unsuspendDriverApi(driverId) {
+  const response = await axiosClient.post(`/drivers/admin/${driverId}/unsuspend`);
+  return unwrapApiResponse(response);
+}
+
 export async function getPendingVehiclesApi() {
   return getWithShortCache("/vehicles/admin/pending");
 }
@@ -149,6 +176,8 @@ export async function searchAdminDriversApi({
   submittedTo,
   vehicleSubmittedFrom,
   vehicleSubmittedTo,
+  vehicleApprovedFrom,
+  vehicleApprovedTo,
   page = 0,
   size = 20,
 } = {}) {
@@ -166,6 +195,8 @@ export async function searchAdminDriversApi({
       submittedTo: submittedTo || undefined,
       vehicleSubmittedFrom: vehicleSubmittedFrom || undefined,
       vehicleSubmittedTo: vehicleSubmittedTo || undefined,
+      vehicleApprovedFrom: vehicleApprovedFrom || undefined,
+      vehicleApprovedTo: vehicleApprovedTo || undefined,
       page,
       size,
     },

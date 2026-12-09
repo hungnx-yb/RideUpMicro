@@ -27,7 +27,6 @@ import java.time.LocalDate;
 public class AdminDriverController {
 
     AdminDriverService adminDriverService;
-
     com.example.demo.service.DriverService driverService;
 
     /** Admin cập nhật thông tin CCCD / GPLX (multipart: các trường + ảnh mới nếu thay). */
@@ -56,10 +55,13 @@ public class AdminDriverController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate submittedTo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vehicleSubmittedFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vehicleSubmittedTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vehicleApprovedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vehicleApprovedTo,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
         AdminDriverService.DateFilters dates = new AdminDriverService.DateFilters(
-                fromDate, toDate, submittedFrom, submittedTo, vehicleSubmittedFrom, vehicleSubmittedTo);
+                fromDate, toDate, submittedFrom, submittedTo, vehicleSubmittedFrom, vehicleSubmittedTo,
+                vehicleApprovedFrom, vehicleApprovedTo);
         PageResult<DriverResponse> result = adminDriverService.searchDrivers(
                 keyword, status, vehicleStatus, lockStatus, sort, dates, page, size);
         return ApiResponse.<PageResult<DriverResponse>>builder()

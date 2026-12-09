@@ -88,12 +88,13 @@ public class AdminDriverService {
     /**
      * Các khoảng ngày lọc danh sách tài xế (đều tính trọn ngày, bao gồm 2 đầu mút).
      * approvedFrom/To: ngày duyệt hồ sơ; submittedFrom/To: ngày gửi hồ sơ tài xế;
-     * vehicleSubmittedFrom/To: ngày gửi hồ sơ xe.
+     * vehicleSubmittedFrom/To: ngày gửi hồ sơ xe; vehicleApprovedFrom/To: ngày duyệt xe.
      */
     public record DateFilters(LocalDate approvedFrom, LocalDate approvedTo,
                               LocalDate submittedFrom, LocalDate submittedTo,
-                              LocalDate vehicleSubmittedFrom, LocalDate vehicleSubmittedTo) {
-        public static final DateFilters NONE = new DateFilters(null, null, null, null, null, null);
+                              LocalDate vehicleSubmittedFrom, LocalDate vehicleSubmittedTo,
+                              LocalDate vehicleApprovedFrom, LocalDate vehicleApprovedTo) {
+        public static final DateFilters NONE = new DateFilters(null, null, null, null, null, null, null, null);
     }
 
     /** Thêm điều kiện [from 00:00, to + 1 ngày 00:00) cho một cột thời gian. */
@@ -171,6 +172,9 @@ public class AdminDriverService {
             addDateRange(predicates, cb,
                     cb.coalesce(vehicle.<LocalDateTime>get("submittedAt"), vehicle.<LocalDateTime>get("createdAt")),
                     d.vehicleSubmittedFrom(), d.vehicleSubmittedTo());
+            // Ngày duyệt xe
+            addDateRange(predicates, cb, vehicle.<LocalDateTime>get("approvedAt"),
+                    d.vehicleApprovedFrom(), d.vehicleApprovedTo());
 
             // Cùng quy tắc với CommissionService.getDriverEligibility: nợ >= hạn mức hoặc uy tín < ngưỡng => khóa
             Expression<BigDecimal> debt = cb.coalesce(root.<BigDecimal>get("systemDebt"), BigDecimal.ZERO);
