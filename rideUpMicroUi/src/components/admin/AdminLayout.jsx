@@ -5,6 +5,7 @@ import {
   FaBars,
   FaBroadcastTower,
   FaCarSide,
+  FaChartArea,
   FaChartLine,
   FaClipboardList,
   FaClock,
@@ -32,6 +33,7 @@ export const ADMIN_MENU_GROUPS = [
     title: "Thống kê & Báo cáo",
     items: [
       { label: "Doanh thu", path: "/admin/revenue-analytics", icon: FaChartLine },
+      { label: "Chuyến đi", path: "/admin/trip-stats", icon: FaChartArea },
       { label: "Công nợ", path: "/admin/driver-debts", icon: FaUserLock },
     ],
   },

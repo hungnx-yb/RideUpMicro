@@ -358,3 +358,11 @@ export async function searchTripIdsByCustomerApi(keyword) {
   });
   return unwrapApiResponse(response) || [];
 }
+
+// Thống kê số chuyến theo ngày khởi hành và trạng thái (trip-service)
+export async function getAdminTripDailyStatsApi({ fromDate, toDate } = {}) {
+  const response = await axiosClient.get(`${tripAdminBase}/admin/trips/stats/daily`, {
+    params: { fromDate: fromDate || undefined, toDate: toDate || undefined },
+  });
+  return unwrapApiResponse(response) || [];
+}

@@ -10,6 +10,7 @@ import AdminBroadcastPage from "../pages/admin/AdminBroadcastPage";
 import AdminFareBoundaryPage from "../pages/admin/AdminFareBoundaryPage";
 import AdminDriverManagementPage from "../pages/admin/AdminDriverManagementPage";
 import AdminTripManagementPage from "../pages/admin/AdminTripManagementPage";
+import AdminTripStatsPage from "../pages/admin/AdminTripStatsPage";
 import AdminCustomerManagementPage from "../pages/admin/AdminCustomerManagementPage";
 import ProtectedRoute from "./ProtectedRoute";
 import useAuth from "../hooks/useAuth";
@@ -41,6 +42,7 @@ function AppRouter() {
         <Route path="/admin-dashboard/drivers-approval" element={<Navigate to="/admin/drivers?status=PENDING" replace />} />
         <Route path="/admin-dashboard/vehicles-approval" element={<Navigate to="/admin/drivers?vehicleStatus=PENDING" replace />} />
         <Route path="/admin/revenue-analytics" element={<AdminRevenueAnalyticsPage />} />
+        <Route path="/admin/trip-stats" element={<AdminTripStatsPage />} />
         <Route path="/admin/driver-debts" element={<AdminDriverDebtPage />} />
         <Route path="/admin/commission-config" element={<AdminCommissionConfigPage />} />
         <Route path="/admin/timeout-config" element={<AdminTimeoutConfigPage />} />
