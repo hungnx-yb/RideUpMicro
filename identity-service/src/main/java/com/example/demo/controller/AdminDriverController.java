@@ -28,6 +28,21 @@ public class AdminDriverController {
 
     AdminDriverService adminDriverService;
 
+    com.example.demo.service.DriverService driverService;
+
+    /** Admin cập nhật thông tin CCCD / GPLX (multipart: các trường + ảnh mới nếu thay). */
+    @org.springframework.web.bind.annotation.PutMapping(value = "/{driverId}/documents",
+            consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<DriverResponse> updateDriverDocuments(
+            @org.springframework.web.bind.annotation.PathVariable String driverId,
+            @org.springframework.web.bind.annotation.ModelAttribute
+            com.example.demo.dto.request.admin.AdminDriverDocumentsUpdateRequest request) {
+        return ApiResponse.<DriverResponse>builder()
+                .result(driverService.adminUpdateDriverDocuments(driverId, request))
+                .message("Cập nhật thông tin tài xế thành công")
+                .build();
+    }
+
     @GetMapping
     public ApiResponse<PageResult<DriverResponse>> searchDrivers(
             @RequestParam(required = false) String keyword,

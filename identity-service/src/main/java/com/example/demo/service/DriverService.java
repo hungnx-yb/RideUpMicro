@@ -352,6 +352,138 @@ public class DriverService {
         return modelMapper.map(driverProfile, DriverResponse.class);
     }
 
+    /**
+     * Admin cập nhật thông tin CCCD / GPLX (sau khi đối chiếu giấy tờ gốc tại văn phòng).
+     * Có hiệu lực ngay, không đổi trạng thái duyệt; ghi nhật ký giá trị cũ / mới.
+     */
+    @Transactional
+    public DriverResponse adminUpdateDriverDocuments(String driverId,
+                                                     com.example.demo.dto.request.admin.AdminDriverDocumentsUpdateRequest request) {
+        DriverProfile profile = driverProfileRepository.findById(driverId)
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+        User user = profile.getUser();
+        java.util.Map<String, Object> oldValues = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Object> newValues = new java.util.LinkedHashMap<>();
+
+        // --- Căn cước công dân ---
+        String cccd = trimToNull(request.getCccd());
+        if (cccd != null && !cccd.equals(profile.getCccd())) {
+            if (driverProfileRepository.existsByCccd(cccd)) {
+                throw new AppException(ErrorCode.CCCD_ALREADY_USED, "Số CCCD đã được đăng ký cho tài xế khác");
+            }
+            trackChange(oldValues, newValues, "cccd", profile.getCccd(), cccd);
+            profile.setCccd(cccd);
+        }
+        String fullName = trimToNull(request.getFullName());
+        if (fullName != null && !fullName.equals(user.getFullName())) {
+            trackChange(oldValues, newValues, "fullName", user.getFullName(), fullName);
+            user.setFullName(fullName);
+        }
+        if (request.getDateOfBirth() != null && !request.getDateOfBirth().equals(user.getDateOfBirth())) {
+            trackChange(oldValues, newValues, "dateOfBirth", user.getDateOfBirth(), request.getDateOfBirth());
+            user.setDateOfBirth(request.getDateOfBirth());
+        }
+        if (request.getGender() != null && request.getGender() != user.getGender()) {
+            trackChange(oldValues, newValues, "gender", user.getGender(), request.getGender());
+            user.setGender(request.getGender());
+        }
+        String cccdAddress = trimToNull(request.getCccdAddress());
+        if (cccdAddress != null && !cccdAddress.equals(profile.getCccdAddress())) {
+            trackChange(oldValues, newValues, "cccdAddress", profile.getCccdAddress(), cccdAddress);
+            profile.setCccdAddress(cccdAddress);
+        }
+        if (request.getCccdIssueDate() != null && !request.getCccdIssueDate().equals(profile.getCccdIssueDate())) {
+            trackChange(oldValues, newValues, "cccdIssueDate", profile.getCccdIssueDate(), request.getCccdIssueDate());
+            profile.setCccdIssueDate(request.getCccdIssueDate());
+        }
+        if (hasFile(request.getCccdImageFront())) {
+            String url = fileService.upload(request.getCccdImageFront(), "drivers/documents");
+            trackChange(oldValues, newValues, "cccdImageFront", profile.getCccdImageFront(), url);
+            profile.setCccdImageFront(url);
+        }
+        if (hasFile(request.getCccdImageBack())) {
+            String url = fileService.upload(request.getCccdImageBack(), "drivers/documents");
+            trackChange(oldValues, newValues, "cccdImageBack", profile.getCccdImageBack(), url);
+            profile.setCccdImageBack(url);
+        }
+
+        // --- Giấy phép lái xe ---
+        String gplx = trimToNull(request.getGplx());
+        if (gplx != null && !gplx.equals(profile.getGplx())) {
+            if (driverProfileRepository.existsByGplx(gplx)) {
+                throw new AppException(ErrorCode.GPLX_ALREADY_USED, "Số GPLX đã được đăng ký cho tài xế khác");
+            }
+            trackChange(oldValues, newValues, "gplx", profile.getGplx(), gplx);
+            profile.setGplx(gplx);
+        }
+        if (request.getGplxClasses() != null) {
+            String classes = String.join(", ", request.getGplxClasses().stream()
+                    .map(String::trim).filter(c -> !c.isEmpty()).toList());
+            if (!classes.isEmpty() && !classes.equals(profile.getGplxClasses())) {
+                trackChange(oldValues, newValues, "gplxClasses", profile.getGplxClasses(), classes);
+                profile.setGplxClasses(classes);
+            }
+        }
+        if (request.getGplxIssueDate() != null && !request.getGplxIssueDate().equals(profile.getGplxIssueDate())) {
+            trackChange(oldValues, newValues, "gplxIssueDate", profile.getGplxIssueDate(), request.getGplxIssueDate());
+            profile.setGplxIssueDate(request.getGplxIssueDate());
+        }
+        if (Boolean.TRUE.equals(request.getGplxNoExpiry())) {
+            if (profile.getGplxExpiryDate() != null) {
+                trackChange(oldValues, newValues, "gplxExpiryDate", profile.getGplxExpiryDate(), null);
+                profile.setGplxExpiryDate(null);
+            }
+        } else if (request.getGplxExpiryDate() != null && !request.getGplxExpiryDate().equals(profile.getGplxExpiryDate())) {
+            if (request.getGplxExpiryDate().isBefore(LocalDate.now())) {
+                throw new AppException(ErrorCode.GPLX_EXPIRED, "Ngày hết hạn GPLX phải từ hôm nay trở đi");
+            }
+            trackChange(oldValues, newValues, "gplxExpiryDate", profile.getGplxExpiryDate(), request.getGplxExpiryDate());
+            profile.setGplxExpiryDate(request.getGplxExpiryDate());
+        }
+        String gplxIssuePlace = trimToNull(request.getGplxIssuePlace());
+        if (gplxIssuePlace != null && !gplxIssuePlace.equals(profile.getGplxIssuePlace())) {
+            trackChange(oldValues, newValues, "gplxIssuePlace", profile.getGplxIssuePlace(), gplxIssuePlace);
+            profile.setGplxIssuePlace(gplxIssuePlace);
+        }
+        if (hasFile(request.getGplxImageFront())) {
+            String url = fileService.upload(request.getGplxImageFront(), "drivers/documents");
+            trackChange(oldValues, newValues, "gplxImageFront", profile.getGplxImageFront(), url);
+            profile.setGplxImageFront(url);
+        }
+        if (hasFile(request.getGplxImageBack())) {
+            String url = fileService.upload(request.getGplxImageBack(), "drivers/documents");
+            trackChange(oldValues, newValues, "gplxImageBack", profile.getGplxImageBack(), url);
+            profile.setGplxImageBack(url);
+        }
+
+        if (newValues.isEmpty()) {
+            return mapToDriverResponse(profile);
+        }
+        userRepository.save(user);
+        profile = driverProfileRepository.save(profile);
+        auditLogService.record("UPDATE_DRIVER_DOCUMENTS", "DRIVER_PROFILE", profile.getId(),
+                "Cập nhật thông tin CCCD / GPLX của tài xế: " + String.join(", ", newValues.keySet()),
+                oldValues, newValues);
+        return mapToDriverResponse(profile);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static boolean hasFile(org.springframework.web.multipart.MultipartFile file) {
+        return file != null && !file.isEmpty();
+    }
+
+    // LinkedHashMap chấp nhận null (giá trị cũ có thể chưa có)
+    private static void trackChange(java.util.Map<String, Object> oldValues, java.util.Map<String, Object> newValues,
+                                    String field, Object oldValue, Object newValue) {
+        oldValues.put(field, oldValue != null ? oldValue.toString() : null);
+        newValues.put(field, newValue != null ? newValue.toString() : null);
+    }
+
     /** Admin tạm khóa tài khoản tài xế: lưu lý do vào rejectionReason, thời điểm vào rejectedAt. */
     @Transactional
     public DriverResponse suspendDriver(String driverId, String reason) {
