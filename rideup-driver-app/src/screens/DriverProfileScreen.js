@@ -12,7 +12,8 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
-  Linking
+  Linking,
+  RefreshControl
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -119,6 +120,33 @@ export default function DriverProfileScreen({ navigation, route }) {
   const [datePickerDate, setDatePickerDate] = useState(new Date(2000, 0, 1));
   const [isVehicleModalVisible, setIsVehicleModalVisible] = useState(false);
   const [isDriverModalVisible, setIsDriverModalVisible] = useState(false);
+  // Kéo từ trên xuống để tải lại màn Phương tiện của tôi / Thông tin cá nhân
+  const [isVehicleRefreshing, setIsVehicleRefreshing] = useState(false);
+  const [isDriverRefreshing, setIsDriverRefreshing] = useState(false);
+
+  const refreshVehicle = async () => {
+    setIsVehicleRefreshing(true);
+    try {
+      const res = await apiService.getMyVehicle();
+      if (res?.data?.result) setVehicle(res.data.result);
+    } catch (e) {
+      Alert.alert('Thông báo', 'Không thể tải lại thông tin phương tiện lúc này.');
+    } finally {
+      setIsVehicleRefreshing(false);
+    }
+  };
+
+  const refreshDriver = async () => {
+    setIsDriverRefreshing(true);
+    try {
+      const res = await apiService.getMyDriverProfile();
+      if (res?.data?.result) setDriver(res.data.result);
+    } catch (e) {
+      Alert.alert('Thông báo', 'Không thể tải lại hồ sơ lúc này.');
+    } finally {
+      setIsDriverRefreshing(false);
+    }
+  };
   const [isFaceModalVisible, setIsFaceModalVisible] = useState(false);
   const [faceModalMode, setFaceModalMode] = useState('enroll');
 
@@ -813,7 +841,11 @@ export default function DriverProfileScreen({ navigation, route }) {
           </View>
           
           {vehicle ? (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ padding: 20 }}
+              refreshControl={<RefreshControl refreshing={isVehicleRefreshing} onRefresh={refreshVehicle} colors={[COLORS.primary]} tintColor={COLORS.primary} />}
+            >
                   {/* Ảnh Xe */}
                   {vehicle.vehicleImage && (
                     <View style={styles.vehicleImageContainer}>
@@ -1273,7 +1305,11 @@ export default function DriverProfileScreen({ navigation, route }) {
               </View>
             </ScrollView>
           ) : driver ? (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ padding: 20 }}
+              refreshControl={<RefreshControl refreshing={isDriverRefreshing} onRefresh={refreshDriver} colors={[COLORS.primary]} tintColor={COLORS.primary} />}
+            >
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Trạng thái</Text>
                 <View style={[styles.statusBadge, driver.status === 'APPROVED' ? { backgroundColor: 'rgba(16, 185, 129, 0.1)' } : driver.status === 'REJECTED' ? { backgroundColor: 'rgba(239, 68, 68, 0.1)' } : { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
