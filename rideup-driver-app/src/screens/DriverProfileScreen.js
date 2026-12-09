@@ -156,6 +156,8 @@ export default function DriverProfileScreen({ navigation, route }) {
   });
 
   const [driver, setDriver] = useState(null);
+  // Đã tải xong hồ sơ tài xế lần đầu chưa: chưa xong thì không kết luận trạng thái KYC (tránh nháy "Chưa đăng ký")
+  const [isDriverLoaded, setIsDriverLoaded] = useState(false);
   const [vehicle, setVehicle] = useState(null);
   // Cập nhật hồ sơ tài xế: chỉ SĐT, email
   const [isContactEditing, setIsContactEditing] = useState(false);
@@ -356,6 +358,7 @@ export default function DriverProfileScreen({ navigation, route }) {
         driverData = driverRes?.data?.result;
         if (driverData) setDriver(driverData);
       } catch (e) { console.log('No driver profile yet'); }
+      finally { setIsDriverLoaded(true); }
 
       try {
         const vehicleRes = await apiService.getMyVehicle();
@@ -602,11 +605,17 @@ export default function DriverProfileScreen({ navigation, route }) {
               icon="scan-circle" 
               title="Xác thực khuôn mặt" 
               subtitle={
-                driver?.isFaceEnrolled 
-                  ? "Đã kích hoạt"
-                  : "Chưa đăng ký • Cần chụp ảnh chân dung"
+                !isDriverLoaded && !driver
+                  ? "Đang kiểm tra..."
+                  : driver?.isFaceEnrolled
+                    ? "Đã kích hoạt"
+                    : "Chưa đăng ký • Cần chụp ảnh chân dung"
               }
-              color={driver?.isFaceEnrolled ? COLORS.success : COLORS.warning}
+              color={
+                !isDriverLoaded && !driver
+                  ? COLORS.textMuted
+                  : driver?.isFaceEnrolled ? COLORS.success : COLORS.warning
+              }
             />
             <View style={styles.divider} />
             <MenuItem 
