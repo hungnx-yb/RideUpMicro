@@ -12,6 +12,7 @@ import {
   Alert,
   Modal,
   ScrollView, Image,
+  Linking,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -218,6 +219,26 @@ const LoginScreen = ({ navigation }) => {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {/* Nút hỗ trợ góc trên bên phải, giống màn Hồ sơ */}
+      {!loading ? (
+        <TouchableOpacity
+          style={styles.supportButton}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          onPress={() =>
+            Alert.alert(
+              'Hỗ trợ & Khiếu nại',
+              'Liên hệ tổng đài 1900 1900 hoặc tới văn phòng để được hỗ trợ.',
+              [
+                { text: 'Đóng', style: 'cancel' },
+                { text: 'Gọi 1900 1900', onPress: () => Linking.openURL('tel:19001900') },
+              ]
+            )
+          }
+        >
+          <Ionicons name="headset" size={24} color={COLORS.primary} />
+        </TouchableOpacity>
+      ) : null}
+
       <Modal
         visible={forgotModalVisible}
         transparent
@@ -275,6 +296,7 @@ const LoginScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  supportButton: { position: 'absolute', top: Platform.OS === 'android' ? 44 : 56, right: 20, padding: 6 },
   content: { padding: 24, paddingTop: Platform.OS === 'ios' ? 80 : 100, minHeight: '100%' },
   headerContainer: { alignItems: 'center', marginBottom: 50 },
   logoText: { fontSize: 48, fontWeight: 'bold', color: COLORS.text, letterSpacing: 1 },
