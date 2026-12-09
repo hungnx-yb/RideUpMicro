@@ -1194,7 +1194,7 @@ export default function DriverProfileScreen({ navigation, route }) {
             >
               <Ionicons name="arrow-back" size={28} color={COLORS.text} />
             </TouchableOpacity>
-            <Text style={styles.fullScreenTitle}>{isContactEditing ? 'Cập nhật hồ sơ' : 'Thông tin cá nhân'}</Text>
+            <Text style={styles.fullScreenTitle}>{isContactEditing ? 'Cập nhật SĐT/Email' : 'Thông tin cá nhân'}</Text>
             <View style={{ width: 36 }} />
           </View>
           
@@ -1330,7 +1330,7 @@ export default function DriverProfileScreen({ navigation, route }) {
             ) : (
               <TouchableOpacity style={styles.editButton} onPress={startContactEdit} disabled={!driver}>
                 <Ionicons name="create-outline" size={20} color={COLORS.background} style={{ marginRight: 8 }} />
-                <Text style={styles.editButtonText}>Cập nhật hồ sơ</Text>
+                <Text style={styles.editButtonText}>Cập nhật SĐT/Email</Text>
               </TouchableOpacity>
             )}
           </View>
