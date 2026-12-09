@@ -15,6 +15,8 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DriverResponse {
     String id;
+    // Email mới đang chờ xác nhận qua link (chỉ có trong phản hồi cập nhật liên hệ)
+    String pendingEmail;
     String cccd;
     String cccdAddress;
     LocalDate cccdIssueDate;

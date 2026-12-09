@@ -429,14 +429,19 @@ export default function DriverProfileScreen({ navigation, route }) {
     try {
       const res = await apiService.updateMyDriverContact({ phoneNumber, email });
       const updated = res?.data?.result;
+      // Email chỉ đổi sau khi bấm link xác nhận gửi tới email mới: tạm thời giữ email cũ trên màn hình
+      const pendingEmail = updated?.pendingEmail;
       if (updated) setDriver(updated);
-      setUser(prev => ({ ...prev, phoneNumber, email }));
+      setUser(prev => ({ ...prev, phoneNumber }));
+      setContactForm(prev => ({ ...prev, email: updated?.email || prev.email }));
       setIsContactEditing(false);
       Alert.alert(
         'Thông báo',
-        hasChanges
-          ? 'Đã cập nhật hồ sơ thành công.'
-          : 'Không có thông tin nào thay đổi.'
+        pendingEmail
+          ? `Đã gửi liên kết xác nhận tới ${pendingEmail}. Vui lòng mở email và bấm vào liên kết trong 24 giờ để hoàn tất đổi email.`
+          : hasChanges
+            ? 'Đã cập nhật hồ sơ thành công.'
+            : 'Không có thông tin nào thay đổi.'
       );
     } catch (error) {
       Alert.alert('Thất bại', error.response?.data?.message || 'Vui lòng thử lại sau.');

@@ -30,6 +30,12 @@ export async function registerApi(payload) {
   return unwrapApiResponse(response);
 }
 
+// Xác nhận đổi email từ link gửi tới email mới
+export async function confirmEmailChangeApi(token) {
+  const response = await axiosClient.get("/auth/email-change/confirm", { params: { token } });
+  return response.data;
+}
+
 export async function verifyAccountApi(token) {
   const response = await axiosClient.get("/auth/verification", {
     params: { token },

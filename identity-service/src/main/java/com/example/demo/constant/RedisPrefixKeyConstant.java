@@ -4,6 +4,7 @@ public class RedisPrefixKeyConstant {
     public final static String TOKEN = "TOKEN_";                         // AccessToken
     public final static String OTP_CHANGE_PASSWORD = "OTP_CHANGE_PASSWORD_";
     public final static String ACTIVE_ACCOUNT = "ACTIVE_ACCOUNT_";
+    public final static String CHANGE_EMAIL = "CHANGE_EMAIL_";            // Link xác nhận đổi email, giá trị: userId|emailMới
 
     private RedisPrefixKeyConstant() {
     }

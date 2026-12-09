@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import AuthVerifyAccountPage from "../pages/AuthVerifyAccountPage";
+import AuthConfirmEmailPage from "../pages/AuthConfirmEmailPage";
 import AdminRevenueAnalyticsPage from "../pages/admin/AdminRevenueAnalyticsPage";
 import AdminDriverDebtPage from "../pages/admin/AdminDriverDebtPage";
 import AdminCommissionConfigPage from "../pages/admin/AdminCommissionConfigPage";
@@ -30,6 +31,7 @@ function AppRouter() {
       <Route path="/auth/login" element={<Navigate to="/login" replace />} />
       {/* Link xác thực tài khoản gửi qua email (người dùng app khách hàng / tài xế) */}
       <Route path="/auth/verify" element={<AuthVerifyAccountPage />} />
+      <Route path="/auth/confirm-email" element={<AuthConfirmEmailPage />} />
 
       {/* Tuyến đường quản trị được bảo vệ */}
       <Route element={<ProtectedRoute />}>

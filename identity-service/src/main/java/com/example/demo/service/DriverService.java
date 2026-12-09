@@ -56,6 +56,7 @@ public class DriverService {
     ObjectMapper objectMapper;
     DebtLedgerService debtLedgerService;
     AdminAuditLogService auditLogService;
+    EmailChangeService emailChangeService;
 
     @Transactional
     public DriverResponse registerDriver(DriverRegisterRequest request) {
@@ -194,23 +195,25 @@ public class DriverService {
         }
 
         // Một email được dùng cho tối đa 1 tài khoản tài xế (và 1 tài khoản khách riêng)
+        // Email KHÔNG đổi ngay: gửi link xác nhận tới email mới, bấm link mới đổi
         String email = request.getEmail().trim().toLowerCase();
+        String pendingEmail = null;
         if (!email.equalsIgnoreCase(currentUser.getEmail())) {
             if (userRepository.existsByEmailAndRole(email, com.example.demo.enums.Role.DRIVER)) {
                 throw new AppException(ErrorCode.EMAIL_EXISTED);
             }
-            currentUser.setEmail(email);
-            changed = true;
+            emailChangeService.requestEmailChange(currentUser, email);
+            pendingEmail = email;
         }
 
-        if (!changed) {
-            return mapToDriverResponse(driverProfile);
+        if (changed) {
+            // SĐT chỉ là thông tin liên hệ: giữ nguyên trạng thái duyệt để tài xế vẫn hoạt động bình thường
+            log.info("Tài xế {} cập nhật số điện thoại", currentUser.getId());
+            userRepository.save(currentUser);
         }
-
-        // SĐT / email chỉ là thông tin liên hệ: giữ nguyên trạng thái duyệt để tài xế vẫn hoạt động bình thường
-        log.info("Tài xế {} cập nhật thông tin liên hệ", currentUser.getId());
-        userRepository.save(currentUser);
-        return mapToDriverResponse(driverProfile);
+        DriverResponse response = mapToDriverResponse(driverProfile);
+        response.setPendingEmail(pendingEmail);
+        return response;
     }
 
     @Transactional

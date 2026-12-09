@@ -49,6 +49,23 @@ public class MailService {
         mailSender.send(message);
     }
 
+    /** Gửi link xác nhận tới email MỚI; email chỉ được đổi khi người dùng bấm link. */
+    public void sendChangeEmailConfirmation(String to, String token, String username) throws Exception {
+        String subject = "Xác nhận thay đổi email tài khoản RideUp";
+        String url = resolveBaseUrl() + "/auth/confirm-email?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        String content = "Xin chào <b>" + (username != null ? username : "") + "</b>,<br><br>"
+                + "Bạn vừa yêu cầu đổi email tài khoản RideUp sang địa chỉ này.<br>"
+                + "Nhấn vào <a href=\"" + url + "\">đây</a> để xác nhận thay đổi (liên kết có hiệu lực trong 24 giờ).<br><br>"
+                + "Nếu bạn không yêu cầu thay đổi, hãy bỏ qua email này.";
+
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(content, true);
+        mailSender.send(message);
+    }
+
     private String resolveBaseUrl() {
         if (frontendBaseUrl != null && !frontendBaseUrl.isBlank() && !frontendBaseUrl.contains("localhost")) {
             return frontendBaseUrl.endsWith("/")

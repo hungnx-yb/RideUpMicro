@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthenticationController {
 
     AuthenticationService authenticationService;
+    com.example.demo.service.EmailChangeService emailChangeService;
     RedisTemplate<String, Object> redisTemplate;
 
 
@@ -39,6 +40,15 @@ public class AuthenticationController {
         authenticationService.verifyAccount(token);
         return ApiResponse.<String>builder()
                 .message("Verify account successfully")
+                .build();
+    }
+
+    /** Mở từ link trong email: xác nhận đổi sang email mới. */
+    @GetMapping("/email-change/confirm")
+    public ApiResponse<String> confirmEmailChange(@RequestParam("token") String token) {
+        emailChangeService.confirmEmailChange(token);
+        return ApiResponse.<String>builder()
+                .message("Đổi email thành công")
                 .build();
     }
 
