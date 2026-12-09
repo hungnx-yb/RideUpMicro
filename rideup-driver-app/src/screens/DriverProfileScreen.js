@@ -602,23 +602,6 @@ export default function DriverProfileScreen({ navigation, route }) {
             />
             <View style={styles.divider} />
             <MenuItem 
-              icon="scan-circle" 
-              title="Xác thực khuôn mặt" 
-              subtitle={
-                !isDriverLoaded && !driver
-                  ? "Đang kiểm tra..."
-                  : driver?.isFaceEnrolled
-                    ? "Đã kích hoạt"
-                    : "Chưa đăng ký • Cần chụp ảnh chân dung"
-              }
-              color={
-                !isDriverLoaded && !driver
-                  ? COLORS.textMuted
-                  : driver?.isFaceEnrolled ? COLORS.success : COLORS.warning
-              }
-            />
-            <View style={styles.divider} />
-            <MenuItem 
               icon="card" title="Ví & Quản lý thu nhập" 
               onPress={() => navigation.navigate('Wallet')} 
             />
@@ -1336,6 +1319,13 @@ export default function DriverProfileScreen({ navigation, route }) {
                   </View>
                 </>
               ) : null}
+              <View style={styles.divider} />
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Xác thực khuôn mặt</Text>
+                <Text style={[styles.infoValue, { color: driver.isFaceEnrolled ? COLORS.success : COLORS.warning }]}>
+                  {driver.isFaceEnrolled ? 'Đã kích hoạt' : 'Chưa đăng ký'}
+                </Text>
+              </View>
               <View style={styles.divider} />
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Ngày nộp hồ sơ</Text>
