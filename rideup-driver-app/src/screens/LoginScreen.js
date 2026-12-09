@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -30,6 +30,9 @@ const LoginScreen = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Vị trí logo trên màn đăng nhập: màn chờ bắt đầu từ đây rồi dịch logo xuống giữa màn hình
+  const logoRef = useRef(null);
+  const [logoRect, setLogoRect] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [forgotModalVisible, setForgotModalVisible] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -82,6 +85,11 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
     setErrorMsg('');
+    const rect = await new Promise((resolve) => {
+      if (!logoRef.current?.measureInWindow) return resolve(null);
+      logoRef.current.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
+    });
+    setLogoRect(rect);
     setLoading(true);
     let navigated = false;
     // Màn logo chạy đủ một lượt, kể cả khi server trả về rất nhanh
@@ -156,11 +164,18 @@ const LoginScreen = ({ navigation }) => {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }} enabled={Platform.OS === 'ios'}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.headerContainer}>
-          <Image source={require('../../assets/images/vinflash-logo.png')} style={styles.logoImage} resizeMode="contain" accessibilityLabel="VINFLASH" />
-          <Text style={styles.subText}>Cùng nhau đi muôn nơi</Text>
+          <Image
+            ref={logoRef}
+            source={require('../../assets/images/vinflash-logo.png')}
+            // Ẩn logo gốc khi màn chờ đang hiện (logo đã "bay" sang màn chờ)
+            style={[styles.logoImage, loading && { opacity: 0 }]}
+            resizeMode="contain"
+            accessibilityLabel="VINFLASH"
+          />
+          <Text style={[styles.subText, loading && { opacity: 0 }]}>Cùng nhau đi muôn nơi</Text>
         </View>
 
-        <View style={styles.formContainer}>
+        <View style={[styles.formContainer, loading && { opacity: 0 }]}>
           {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
           
           <View style={styles.inputContainer}>
@@ -193,7 +208,7 @@ const LoginScreen = ({ navigation }) => {
             {loading ? <ActivityIndicator color={COLORS.background} /> : <Text style={styles.loginButtonText}>ĐĂNG NHẬP</Text>}
           </TouchableOpacity>
 
-          <View style={styles.footer}>
+          <View style={[styles.footer, loading && { opacity: 0 }]}>
             <Text style={styles.footerText}>Chưa có tài khoản? </Text>
             <TouchableOpacity onPress={() => navigation.navigate('Register')}>
               <Text style={styles.registerText}>Đăng ký ngay</Text>
@@ -253,7 +268,7 @@ const LoginScreen = ({ navigation }) => {
         </View>
       </Modal>
       {/* Màn chờ logo VINFLASH trong lúc đăng nhập */}
-      <LogoLoadingOverlay visible={loading} />
+      <LogoLoadingOverlay visible={loading} fromRect={logoRect} />
     </SafeAreaView>
   );
 };
