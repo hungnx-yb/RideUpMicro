@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaShieldAlt, FaTaxi } from "react-icons/fa";
+import vinflashLogo from "../assets/vinflash-logo.png";
+import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaShieldAlt } from "react-icons/fa";
 import useAuth from "../hooks/useAuth";
 import { getApiErrorMessage } from "../services/authApi";
 
@@ -67,12 +68,9 @@ function LoginPage() {
       <div className="relative w-full max-w-md">
         {/* Header / Logo */}
         <div className="mb-8 text-center">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-orange-500 to-red-600 shadow-xl shadow-orange-500/20">
-            <FaTaxi className="text-3xl text-white" />
+          <div className="inline-flex rounded-3xl bg-white px-6 py-4 shadow-xl shadow-orange-500/10">
+            <img src={vinflashLogo} alt="VINFLASH" className="h-24 w-auto object-contain" />
           </div>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            Ride<span className="text-orange-500">Up</span>
-          </h1>
         </div>
 
         {/* Card */}
@@ -137,7 +135,7 @@ function LoginPage() {
 
           <div className="mt-6 border-t border-slate-800/80 pt-4 text-center">
             <p className="text-xs text-slate-500">
-              © {new Date().getFullYear()} RideUp Microservices
+              © {new Date().getFullYear()} VINFLASH
             </p>
           </div>
         </div>

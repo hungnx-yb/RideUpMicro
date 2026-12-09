@@ -1,3 +1,4 @@
+import vinflashMark from "../../assets/vinflash-mark.png";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -10,7 +11,6 @@ import {
   FaPercentage,
   FaRoute,
   FaSignOutAlt,
-  FaTaxi,
   FaTimes,
   FaUserFriends,
   FaUserLock,
@@ -121,11 +121,11 @@ function AdminLayout({ title, subtitle, icon: TitleIcon, actions, children }) {
       {/* Mobile Top Bar (chỉ hiện trên màn hình nhỏ < lg) */}
       <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-sm">
-            <FaTaxi className="text-sm" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+            <img src={vinflashMark} alt="VINFLASH" className="h-full w-full object-contain" />
           </span>
           <span className="font-extrabold text-slate-900">
-            Ride<span className="text-orange-500">Up</span>
+            VIN<span className="text-orange-500">FLASH</span>
             <span className="ml-1.5 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">
               Admin
             </span>
@@ -145,13 +145,13 @@ function AdminLayout({ title, subtitle, icon: TitleIcon, actions, children }) {
       <aside className="sticky top-0 hidden h-screen w-48 shrink-0 flex-col border-r border-slate-200/80 bg-white/90 backdrop-blur-md lg:flex">
         {/* Logo & Brand Header */}
         <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-100 px-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-md shadow-orange-500/20">
-            <FaTaxi className="text-lg" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <img src={vinflashMark} alt="VINFLASH" className="h-full w-full object-contain" />
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                Ride<span className="text-orange-500">Up</span>
+                VIN<span className="text-orange-500">FLASH</span>
               </span>
             </div>
             <p className="text-[11px] font-medium text-slate-400">Hệ thống điều hành</p>
@@ -195,11 +195,11 @@ function AdminLayout({ title, subtitle, icon: TitleIcon, actions, children }) {
           <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-white shadow-2xl">
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-5">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-sm">
-                  <FaTaxi className="text-sm" />
-                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+            <img src={vinflashMark} alt="VINFLASH" className="h-full w-full object-contain" />
+          </span>
                 <span className="font-extrabold text-slate-900">
-                  Ride<span className="text-orange-500">Up</span> Admin
+                  VIN<span className="text-orange-500">FLASH</span> Admin
                 </span>
               </div>
               <button

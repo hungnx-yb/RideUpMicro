@@ -1,1 +1,1 @@
-export const APP_NAME = "RideUp Admin Portal";
+export const APP_NAME = "VINFLASH Admin Portal";

@@ -30,7 +30,7 @@ function AuthVerifyAccountPage() {
       try {
         await verifyAccountApi(token);
         setStatus("success");
-        setMessage("Tài khoản của bạn đã được kích hoạt. Hãy quay lại ứng dụng RideUp để đăng nhập.");
+        setMessage("Tài khoản của bạn đã được kích hoạt. Hãy quay lại ứng dụng VINFLASH để đăng nhập.");
       } catch (error) {
         setStatus("error");
         setMessage(getApiErrorMessage(error, "Xác thực thất bại hoặc liên kết đã hết hạn."));
@@ -67,7 +67,7 @@ function AuthVerifyAccountPage() {
 
         {status === "error" && (
           <p className="mt-4 text-sm text-slate-500">
-            Nếu liên kết đã hết hạn, hãy đăng ký lại trên ứng dụng RideUp để nhận email xác thực mới.
+            Nếu liên kết đã hết hạn, hãy đăng ký lại trên ứng dụng VINFLASH để nhận email xác thực mới.
           </p>
         )}
       </main>

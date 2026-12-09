@@ -29,7 +29,7 @@ function AuthConfirmEmailPage() {
       try {
         await confirmEmailChangeApi(token);
         setStatus("success");
-        setMessage("Email của bạn đã được thay đổi. Từ lần sau, hãy đăng nhập ứng dụng RideUp bằng email mới.");
+        setMessage("Email của bạn đã được thay đổi. Từ lần sau, hãy đăng nhập ứng dụng VINFLASH bằng email mới.");
       } catch (error) {
         setStatus("error");
         setMessage(getApiErrorMessage(error, "Xác nhận thất bại hoặc liên kết đã hết hạn."));
@@ -66,7 +66,7 @@ function AuthConfirmEmailPage() {
 
         {status === "error" && (
           <p className="mt-4 text-sm text-slate-500">
-            Nếu liên kết đã hết hạn, hãy đổi email lại trong ứng dụng RideUp để nhận liên kết mới. Email cũ vẫn được giữ nguyên.
+            Nếu liên kết đã hết hạn, hãy đổi email lại trong ứng dụng VINFLASH để nhận liên kết mới. Email cũ vẫn được giữ nguyên.
           </p>
         )}
       </main>
