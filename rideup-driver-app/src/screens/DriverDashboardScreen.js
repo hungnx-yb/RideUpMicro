@@ -789,13 +789,6 @@ export default function DriverDashboardScreen() {
           <Text style={styles.greetingText}>Ngày mới tốt lành,</Text>
           <Text style={styles.nameText}>{driverInfo?.fullName || 'Tài xế'}</Text>
         </View>
-        <TouchableOpacity style={styles.avatarContainer} activeOpacity={0.8} onPress={() => navigation.navigate('Profile')}>
-          {driverInfo?.avatarUrl ? (
-            <Image source={{ uri: resolveImageUrl(driverInfo.avatarUrl) }} style={styles.avatar} />
-          ) : (
-            <Text style={styles.avatarLetter}>{(driverInfo?.fullName || 'T')[0].toUpperCase()}</Text>
-          )}
-        </TouchableOpacity>
       </View>
 
       <ScrollView
