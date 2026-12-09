@@ -523,6 +523,7 @@ export default function DriverProfileScreen({ navigation, route }) {
               onPress={() =>
                 Alert.alert(
                   'Hỗ trợ & Khiếu nại',
+                  'Liên hệ tổng đài 1900 1900 hoặc tới văn phòng để được hỗ trợ.',
                   [
                     { text: 'Đóng', style: 'cancel' },
                     { text: 'Gọi 1900 1900', onPress: () => Linking.openURL('tel:19001900') },
