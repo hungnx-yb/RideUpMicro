@@ -26,6 +26,7 @@ import FaceVerificationModal from '../components/FaceVerificationModal';
 import { resolveImageUrl } from '../utils/imageUrl';
 import CommissionSimulatorModal from '../components/CommissionSimulatorModal';
 import DocumentScannerModal from '../components/DocumentScannerModal';
+import DriverTermsModal from '../components/DriverTermsModal';
 import { VEHICLE_TYPE_OPTIONS, getVehicleTypeLabel } from '../constants/vehicleTypes';
 
 const SUPABASE_PUBLIC_URL = 'https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/';
@@ -163,6 +164,9 @@ export default function DriverProfileScreen({ navigation, route }) {
     ...EMPTY_VEHICLE_IMAGES,
   });
   const [showEditVehicleTypePicker, setShowEditVehicleTypePicker] = useState(false);
+  // Xem lại 3 điều khoản đã đồng ý lúc đăng ký (chỉ đọc)
+  const [isTermsListVisible, setIsTermsListVisible] = useState(false);
+  const [termsPart, setTermsPart] = useState(null); // 'terms' | 'privacy' | 'data' | null
   const [vehicleScanner, setVehicleScanner] = useState({ visible: false, field: null, title: '', instruction: '' });
 
   const openVehicleDocScanner = (field, title, instruction) => {
@@ -587,6 +591,12 @@ export default function DriverProfileScreen({ navigation, route }) {
         <View style={styles.menuSection}>
           <Text style={styles.sectionTitle}>TÀI KHOẢN</Text>
           <View style={styles.menuCard}>
+            <MenuItem
+              icon="reader" title="Điều khoản & chính sách"
+              subtitle="Các nội dung đã đồng ý khi đăng ký"
+              onPress={() => setIsTermsListVisible(true)}
+            />
+            <View style={styles.divider} />
             <MenuItem 
               icon="settings" title="Cài đặt ứng dụng" 
               onPress={() => Alert.alert('Tính năng', 'Cài đặt sắp ra mắt')} 
@@ -599,6 +609,43 @@ export default function DriverProfileScreen({ navigation, route }) {
           </View>
         </View>
       </ScrollView>
+
+      {/* Danh sách 3 điều khoản đã đồng ý khi đăng ký; bấm mục nào mở toàn văn mục đó */}
+      <Modal
+        visible={isTermsListVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsTermsListVisible(false)}
+      >
+        <View style={styles.termsOverlay}>
+          <View style={styles.termsSheet}>
+            <View style={styles.termsHeader}>
+              <Text style={styles.termsHeaderTitle}>Điều khoản & chính sách</Text>
+              <TouchableOpacity onPress={() => setIsTermsListVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <Ionicons name="close" size={24} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.menuCard}>
+              {[
+                { part: 'terms', icon: 'document-text', title: 'Điều khoản sử dụng dành cho tài xế' },
+                { part: 'privacy', icon: 'shield-checkmark', title: 'Chính sách bảo mật và quyền riêng tư' },
+                { part: 'data', icon: 'server', title: 'Thu thập và xử lý dữ liệu cá nhân' },
+              ].map((item, index) => (
+                <React.Fragment key={item.part}>
+                  {index > 0 ? <View style={styles.divider} /> : null}
+                  <MenuItem icon={item.icon} title={item.title} onPress={() => setTermsPart(item.part)} />
+                </React.Fragment>
+              ))}
+            </View>
+          </View>
+        </View>
+        {/* Toàn văn: chỉ đọc (không truyền onAgree) */}
+        <DriverTermsModal
+          visible={Boolean(termsPart)}
+          initialPart={termsPart || 'terms'}
+          onClose={() => setTermsPart(null)}
+        />
+      </Modal>
 
       {/* Edit Profile Modal */}
       <Modal 
@@ -1383,6 +1430,10 @@ const styles = StyleSheet.create({
   sectionTitle: { color: COLORS.textMuted, fontSize: 12, fontWeight: 'bold', marginBottom: 10, letterSpacing: 1 },
   menuCard: { backgroundColor: COLORS.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
   menuItem: { flexDirection: 'row', alignItems: 'center', padding: 16 },
+  termsOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'flex-end' },
+  termsSheet: { backgroundColor: COLORS.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32 },
+  termsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  termsHeaderTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
   menuIconBox: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(14, 165, 233, 0.1)', justifyContent: 'center', alignItems: 'center', marginRight: 16 },
   menuContent: { flex: 1 },
   menuTitle: { fontSize: 16, fontWeight: '600' },
