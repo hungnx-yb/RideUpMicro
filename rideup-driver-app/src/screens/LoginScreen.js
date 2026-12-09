@@ -17,6 +17,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService, isDriverProfileMissing } from '../services/apiService';
 import { chatSocket } from '../services/chatSocket';
+import LogoLoadingOverlay, { LOGO_ANIMATION_MS } from '../components/LogoLoadingOverlay';
+
+// Chờ logo chạy đủ một lượt rồi mới vào app
+const MIN_LOADING_MS = LOGO_ANIMATION_MS;
 
 const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' };
 const SIZES = { base: 8, small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 32 };
@@ -79,6 +83,11 @@ const LoginScreen = ({ navigation }) => {
     }
     setErrorMsg('');
     setLoading(true);
+    let navigated = false;
+    // Màn logo chạy đủ một lượt, kể cả khi server trả về rất nhanh
+    const startedAt = Date.now();
+    const waitMinLoading = () => new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt))));
 
     try {
       const response = await apiService.login(email, password);
@@ -96,13 +105,19 @@ const LoginScreen = ({ navigation }) => {
           const driverData = profileRes?.data?.result;
 
           if (driverData && driverData.status === 'APPROVED' && driverData.isFaceEnrolled) {
+            await waitMinLoading();
+            navigated = true;
             navigation.replace('MainTabs');
           } else {
+            await waitMinLoading();
+            navigated = true;
             navigation.replace('DriverOnboarding');
           }
         } catch (profileErr) {
           if (isDriverProfileMissing(profileErr)) {
             // Chưa có hồ sơ driver -> chuyển ngay vào màn hình Onboarding
+            await waitMinLoading();
+            navigated = true;
             navigation.replace('DriverOnboarding');
           } else {
             // Lỗi mạng/server tạm thời: không đẩy nhầm sang màn đăng ký
@@ -120,12 +135,19 @@ const LoginScreen = ({ navigation }) => {
         setErrorMsg('Tài khoản không tồn tại.');
       } else if (backendCode === 2017) {
         // Tài khoản bị admin tạm khóa: hiện hộp thông báo kèm lý do (nội dung do server trả về)
-        Alert.alert('Tài khoản bị tạm khóa', backendMsg);
+        // Tắt màn chờ logo trước rồi mới hiện thông báo (tránh hộp thoại bị đóng theo màn chờ trên iOS)
+        await waitMinLoading();
+        setLoading(false);
+        setTimeout(() => Alert.alert('Tài khoản bị tạm khóa', backendMsg), 300);
       } else {
         setErrorMsg(backendMsg);
       }
     } finally {
-      setLoading(false);
+      // Đã chuyển màn: giữ màn logo đến khi màn Đăng nhập bị gỡ, tránh lộ màn Đăng nhập trong lúc chuyển trang
+      if (!navigated) {
+        await waitMinLoading();
+        setLoading(false);
+      }
     }
   };
 
@@ -230,6 +252,8 @@ const LoginScreen = ({ navigation }) => {
           </View>
         </View>
       </Modal>
+      {/* Màn chờ logo VINFLASH trong lúc đăng nhập */}
+      <LogoLoadingOverlay visible={loading} />
     </SafeAreaView>
   );
 };
