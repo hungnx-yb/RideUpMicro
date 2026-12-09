@@ -6,5 +6,7 @@ public enum DriverStatus {
     //    DUOC DUYET
     APPROVED,
     //    BI TU CHOI
-    REJECTED
+    REJECTED,
+    //    TAM KHOA (admin khoa tai khoan tai xe, ly do luu o rejectionReason)
+    SUSPENDED
 }

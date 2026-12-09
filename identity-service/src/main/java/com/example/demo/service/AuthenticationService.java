@@ -5,8 +5,10 @@ import com.example.demo.constant.RedisPrefixKeyConstant;
 import com.example.demo.dto.request.auth.*;
 import com.example.demo.dto.response.auth.AuthenticationResponse;
 import com.example.demo.dto.response.user.UserResponse;
+import com.example.demo.entity.DriverProfile;
 import com.example.demo.entity.RefreshToken;
 import com.example.demo.entity.User;
+import com.example.demo.enums.DriverStatus;
 import com.example.demo.enums.Role;
 import com.example.demo.exception.AppException;
 import com.example.demo.exception.ErrorCode;
@@ -105,6 +107,18 @@ public class AuthenticationService {
     }
 
 
+    /** Tài xế bị admin tạm khóa: chặn đăng nhập, báo lý do và hướng dẫn liên hệ. */
+    private void ensureDriverNotSuspended(User user) {
+        if (user.getRoles() == null || !user.getRoles().contains(Role.DRIVER)) return;
+        DriverProfile profile = user.getDriverProfile();
+        if (profile == null || profile.getStatus() != DriverStatus.SUSPENDED) return;
+        String reason = profile.getRejectionReason();
+        String message = "Tài khoản của bạn đang bị tạm khóa"
+                + (reason != null && !reason.isBlank() ? ". Lý do: " + reason.trim() : "")
+                + ".\nVui lòng liên hệ tổng đài 1900 1900 hoặc tới văn phòng để được hỗ trợ.";
+        throw new AppException(ErrorCode.DRIVER_SUSPENDED, message);
+    }
+
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
         List<User> candidates = userRepository.findAllByEmailAndVerifiedIsTrue(request.getEmail());
@@ -136,6 +150,7 @@ public class AuthenticationService {
 
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
         if (!authenticated) throw new AppException(ErrorCode.PASSWORD_NOT_CORRECT);
+        ensureDriverNotSuspended(user);
 
         var token = generateToken(user);
         redisTemplate.opsForValue().set(

@@ -46,7 +46,8 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = exception.getErrorCode();
         ApiResponse<?> apiResponse = new ApiResponse<>();
         apiResponse.setCode(errorCode.getCode());
-        apiResponse.setMessage(errorCode.getMessage());
+        // Dùng thông báo riêng nếu có (vd: tạm khóa kèm lý do), mặc định là thông báo của ErrorCode
+        apiResponse.setMessage(exception.getMessage() != null ? exception.getMessage() : errorCode.getMessage());
         return ResponseEntity.status(errorCode.getHttpStatus()).body(apiResponse);
     }
 

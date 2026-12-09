@@ -153,6 +153,23 @@ public class DriverController {
                 .build();
     }
 
+    @PostMapping("/admin/{driverId}/suspend")
+    public ApiResponse<DriverResponse> suspendDriver(@PathVariable String driverId,
+                                                     @RequestParam(required = false) String reason) {
+        return ApiResponse.<DriverResponse>builder()
+                .result(driverService.suspendDriver(driverId, reason))
+                .message("Driver suspended successfully")
+                .build();
+    }
+
+    @PostMapping("/admin/{driverId}/unsuspend")
+    public ApiResponse<DriverResponse> unsuspendDriver(@PathVariable String driverId) {
+        return ApiResponse.<DriverResponse>builder()
+                .result(driverService.unsuspendDriver(driverId))
+                .message("Driver unsuspended successfully")
+                .build();
+    }
+
     @GetMapping("/admin/count/pending-driver")
     public ApiResponse<Long>  getCountStatusDrivers(@RequestParam String status) {
         return ApiResponse.<Long >builder()

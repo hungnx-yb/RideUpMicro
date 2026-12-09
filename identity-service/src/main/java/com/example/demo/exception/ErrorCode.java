@@ -37,6 +37,8 @@ public enum ErrorCode {
     CUSTOMER_PHONE_ALREADY_USED(1018, "Số điện thoại đã tồn tại", HttpStatus.BAD_REQUEST),
     DRIVER_PHONE_ALREADY_USED(2015, "Số điện thoại đã được dùng cho một tài khoản tài xế khác đang hoạt động", HttpStatus.BAD_REQUEST),
     DRIVER_AVATAR_CHANGE_NOT_ALLOWED(2016, "Tài xế không được tự thay đổi ảnh đại diện", HttpStatus.FORBIDDEN),
+    DRIVER_SUSPENDED(2017, "Tài khoản tài xế đang bị tạm khóa", HttpStatus.FORBIDDEN),
+    DRIVER_NOT_SUSPENDED(2018, "Tài khoản tài xế không ở trạng thái tạm khóa", HttpStatus.BAD_REQUEST),
     FACE_NOT_MATCH_ID_CARD(2014, "Khuôn mặt quét eKYC không khớp với ảnh chân dung trên thẻ CCCD. Vui lòng quét khuôn mặt chính chủ.", HttpStatus.BAD_REQUEST),
     
     // Vehicle related errors

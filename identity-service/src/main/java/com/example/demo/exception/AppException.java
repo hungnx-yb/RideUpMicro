@@ -6,6 +6,12 @@ public class AppException extends RuntimeException{
         this.errorCode = errorCode;
     }
 
+    // Thông báo riêng (vd: kèm lý do tạm khóa) thay cho thông báo mặc định của ErrorCode
+    public AppException(ErrorCode errorCode, String message) {
+        super(message);
+        this.errorCode = errorCode;
+    }
+
     private final ErrorCode errorCode;
 
     public ErrorCode getErrorCode() {

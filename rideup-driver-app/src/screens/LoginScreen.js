@@ -118,6 +118,9 @@ const LoginScreen = ({ navigation }) => {
       const backendCode = error.response?.data?.code;
       if (backendCode === 1007) {
         setErrorMsg('Tài khoản không tồn tại.');
+      } else if (backendCode === 2017) {
+        // Tài khoản bị admin tạm khóa: hiện hộp thông báo kèm lý do (nội dung do server trả về)
+        Alert.alert('Tài khoản bị tạm khóa', backendMsg);
       } else {
         setErrorMsg(backendMsg);
       }

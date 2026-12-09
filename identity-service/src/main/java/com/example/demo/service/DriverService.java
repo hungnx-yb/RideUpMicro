@@ -284,6 +284,9 @@ public class DriverService {
             case APPROVED -> "Congratulations! Your driver account has been approved.";
             case REJECTED -> "Your driver registration has been rejected. Reason: " + 
                            (driverProfile.getRejectionReason() != null ? driverProfile.getRejectionReason() : "Not specified");
+            case SUSPENDED -> "Tài khoản của bạn đang bị tạm khóa"
+                    + (driverProfile.getRejectionReason() != null ? ". Lý do: " + driverProfile.getRejectionReason() : "")
+                    + ".\nVui lòng liên hệ tổng đài 1900 1900 hoặc tới văn phòng để được hỗ trợ.";
         };
         
         DriverStatusResponse driverStatusResponse = modelMapper.map(driverProfile, DriverStatusResponse.class);
@@ -344,6 +347,42 @@ public class DriverService {
                 "Từ chối hồ sơ tài xế" + (reason != null && !reason.isBlank() ? ": " + reason : ""),
                 java.util.Map.of("status", "PENDING"), java.util.Map.of("status", "REJECTED"));
         return modelMapper.map(driverProfile, DriverResponse.class);
+    }
+
+    /** Admin tạm khóa tài khoản tài xế: lưu lý do vào rejectionReason, thời điểm vào rejectedAt. */
+    @Transactional
+    public DriverResponse suspendDriver(String driverId, String reason) {
+        DriverProfile driverProfile = driverProfileRepository.findById(driverId)
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+        if (driverProfile.getStatus() != DriverStatus.APPROVED) {
+            throw new AppException(ErrorCode.DRIVER_NOT_APPROVED, "Chỉ tạm khóa được tài xế đã được duyệt hồ sơ");
+        }
+        driverProfile.setStatus(DriverStatus.SUSPENDED);
+        driverProfile.setRejectedAt(LocalDateTime.now());
+        driverProfile.setRejectionReason(reason);
+        driverProfile = driverProfileRepository.save(driverProfile);
+        auditLogService.record("SUSPEND_DRIVER", "DRIVER_PROFILE", driverProfile.getId(),
+                "Tạm khóa tài khoản tài xế" + (reason != null && !reason.isBlank() ? ": " + reason : ""),
+                java.util.Map.of("status", "APPROVED"), java.util.Map.of("status", "SUSPENDED"));
+        return mapToDriverResponse(driverProfile);
+    }
+
+    /** Admin mở khóa: đưa tài xế về trạng thái đã duyệt, giữ nguyên ngày duyệt cũ. */
+    @Transactional
+    public DriverResponse unsuspendDriver(String driverId) {
+        DriverProfile driverProfile = driverProfileRepository.findById(driverId)
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+        if (driverProfile.getStatus() != DriverStatus.SUSPENDED) {
+            throw new AppException(ErrorCode.DRIVER_NOT_SUSPENDED);
+        }
+        driverProfile.setStatus(DriverStatus.APPROVED);
+        driverProfile.setRejectedAt(null);
+        driverProfile.setRejectionReason(null);
+        driverProfile = driverProfileRepository.save(driverProfile);
+        auditLogService.record("UNSUSPEND_DRIVER", "DRIVER_PROFILE", driverProfile.getId(),
+                "Mở khóa tài khoản tài xế",
+                java.util.Map.of("status", "SUSPENDED"), java.util.Map.of("status", "APPROVED"));
+        return mapToDriverResponse(driverProfile);
     }
 
     public Long countDriverByStatus(String  status) {
