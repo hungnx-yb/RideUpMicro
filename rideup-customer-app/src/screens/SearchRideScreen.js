@@ -1110,7 +1110,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
       // 2. Khởi tạo Stripe PaymentSheet
       const { error: initError } = await initPaymentSheet({
-        merchantDisplayName: 'RideUp',
+        merchantDisplayName: 'VINFLASH',
         paymentIntentClientSecret: intentData.clientSecret,
         returnURL: 'rideup://stripe-redirect',
       });
@@ -1219,7 +1219,7 @@ export default function SearchRideScreen({ navigation, route }) {
         <View style={styles.cardHeader}>
           <View style={styles.driverRow}>
             <View style={styles.driverInfo}>
-              <Text style={styles.driverName} numberOfLines={1}>{item.driverName || 'Tài xế RideUp'}</Text>
+              <Text style={styles.driverName} numberOfLines={1}>{item.driverName || 'Tài xế VINFLASH'}</Text>
               {renderStars(item.driverRating, 12)}
               <Text style={styles.vehicleInfo} numberOfLines={1}>
                 {item.vehicleBrand} {item.vehicleModel}
@@ -1299,7 +1299,6 @@ export default function SearchRideScreen({ navigation, route }) {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSub}>RIDEUP</Text>
           <Text style={styles.headerTitle}>Tìm chuyến đi</Text>
         </View>
       </View>
@@ -1797,7 +1796,7 @@ export default function SearchRideScreen({ navigation, route }) {
                 <View style={{ width: '100%', backgroundColor: '#F8FAFC', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 18 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
                     <Text style={{ color: '#64748B', fontSize: 13 }}>Tài xế:</Text>
-                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: 'bold' }}>{stripeCheckoutData?.trip?.driverName || 'Tài xế RideUp'}</Text>
+                    <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: 'bold' }}>{stripeCheckoutData?.trip?.driverName || 'Tài xế VINFLASH'}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
                     <Text style={{ color: '#64748B', fontSize: 13 }}>Số lượng vé:</Text>

@@ -61,7 +61,7 @@ const RegisterScreen = ({ navigation }) => {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.title}>Đăng Ký</Text>
-          <Text style={styles.subtitle}>Tạo tài khoản RideUp để bắt đầu</Text>
+          <Text style={styles.subtitle}>Tạo tài khoản VINFLASH để bắt đầu</Text>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Họ và Tên *</Text>

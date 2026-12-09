@@ -948,7 +948,7 @@ const MyTripsScreen = ({ navigation, route }) => {
 
         // 2. Khởi tạo Stripe PaymentSheet
         const { error: initError } = await initPaymentSheet({
-          merchantDisplayName: 'RideUp',
+          merchantDisplayName: 'VINFLASH',
           paymentIntentClientSecret: intentData.clientSecret,
           returnURL: 'rideup://stripe-redirect',
         });
@@ -1016,7 +1016,6 @@ const MyTripsScreen = ({ navigation, route }) => {
       {/* ── HEADER ── */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSub}>RIDEUP</Text>
           <Text style={styles.headerTitle}>Lịch sử chuyến</Text>
         </View>
       </View>

@@ -39,7 +39,7 @@ export default function PolicyModal({ visible, onClose }) {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.policyModalTitle}>Chính sách & An toàn</Text>
-              <Text style={styles.policyModalSub}>RideUp cam kết bảo vệ quyền lợi tối đa</Text>
+              <Text style={styles.policyModalSub}>VINFLASH cam kết bảo vệ quyền lợi tối đa</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={COLORS.textMuted} />

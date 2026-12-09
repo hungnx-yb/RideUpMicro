@@ -368,7 +368,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
     if (booking.status === 'CONFIRMED' && latestIsPastCutoff) {
       Alert.alert(
         'Không thể hủy vé',
-        `Theo chính sách của RideUp, chỉ được phép hủy vé trước giờ khởi hành tối thiểu ${latestCancelCutoffText}. Hiện chuyến xe đã quá cận giờ chạy.`
+        `Theo chính sách của VINFLASH, chỉ được phép hủy vé trước giờ khởi hành tối thiểu ${latestCancelCutoffText}. Hiện chuyến xe đã quá cận giờ chạy.`
       );
       return;
     }
@@ -390,7 +390,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
       setIsCancelModalOpen(false);
       Alert.alert(
         'Đã hủy vé thành công',
-        'Vé của bạn đã được hủy. Tiền thanh toán (nếu có) sẽ được xử lý hoàn lại theo chính sách của RideUp.',
+        'Vé của bạn đã được hủy. Tiền thanh toán (nếu có) sẽ được xử lý hoàn lại theo chính sách của VINFLASH.',
         [{ text: 'Đồng ý', onPress: () => fetchBooking() }]
       );
     } catch (err) {
@@ -1218,7 +1218,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
               <View style={s.cancelWarningCard}>
                 <Ionicons name="time-outline" size={18} color="#991B1B" style={{ marginTop: 2 }} />
                 <View style={{ flex: 1, marginLeft: 8 }}>
-                  <Text style={s.cancelWarningTitle}>Quy định hủy chuyến RideUp</Text>
+                  <Text style={s.cancelWarningTitle}>Quy định hủy chuyến VINFLASH</Text>
                   <Text style={s.cancelWarningDesc}>
                     • Chỉ áp dụng hủy vé trước giờ khởi hành tối thiểu {cancelCutoffText}.{"\n"}
                     • Số tiền đã thanh toán/đặt cọc (nếu có) sẽ được xử lý hoàn trả theo chính sách.{"\n"}

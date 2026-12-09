@@ -10,7 +10,7 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
-  Modal
+  Modal, Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiService } from '../services/apiService';
@@ -104,7 +104,7 @@ const LoginScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.content}>
         <View style={styles.headerContainer}>
-          <Text style={styles.logoText}>Ride<Text style={{color: COLORS.primary}}>Up</Text></Text>
+          <Image source={require('../../assets/images/vinflash-logo.png')} style={styles.logoImage} resizeMode="contain" accessibilityLabel="VINFLASH" />
           <Text style={styles.subText}>Cùng nhau đi muôn nơi</Text>
         </View>
 
@@ -203,6 +203,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: 'center', padding: 24 },
   headerContainer: { alignItems: 'center', marginBottom: 50 },
   logoText: { fontSize: 48, fontWeight: 'bold', color: COLORS.text, letterSpacing: 1 },
+  logoImage: { width: 240, height: 120 },
   subText: { fontSize: SIZES.medium, color: COLORS.textMuted, marginTop: 8 },
   formContainer: { width: '100%' },
   inputContainer: { marginBottom: 20 },

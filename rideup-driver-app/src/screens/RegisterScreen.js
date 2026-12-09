@@ -10,7 +10,7 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
-  ScrollView
+  ScrollView, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
@@ -70,7 +70,7 @@ const RegisterScreen = ({ navigation }) => {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
         <View style={styles.headerContainer}>
-          <Text style={styles.logoText}>Ride<Text style={{ color: COLORS.primary }}>Up</Text></Text>
+          <Image source={require('../../assets/images/vinflash-logo.png')} style={styles.logoImage} resizeMode="contain" accessibilityLabel="VINFLASH" />
           <Text style={styles.subText}>Trở thành đối tác tài xế của chúng tôi</Text>
         </View>
 
@@ -156,6 +156,7 @@ const styles = StyleSheet.create({
 
   headerContainer: { alignItems: 'center', marginBottom: 40 },
   logoText: { fontSize: 48, fontWeight: 'bold', color: COLORS.text, letterSpacing: 1 },
+  logoImage: { width: 240, height: 120 },
   subText: { fontSize: SIZES.medium, color: COLORS.textMuted, marginTop: 8, textAlign: 'center' },
 
   formContainer: { width: '100%' },

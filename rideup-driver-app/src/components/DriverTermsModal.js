@@ -262,7 +262,7 @@ export default function DriverTermsModal({ visible, onClose, onAgree, initialPar
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.headerTitle}>{header.title}</Text>
-              <Text style={styles.headerSub}>Áp dụng cho ứng dụng tài xế RideUp</Text>
+              <Text style={styles.headerSub}>Áp dụng cho ứng dụng tài xế VINFLASH</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={24} color={COLORS.textMuted} />

@@ -568,7 +568,6 @@ export default function CreateTripScreen({ navigation }) {
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View>
-            <Text style={styles.headerAppTitle}>RIDEUP</Text>
             <Text style={styles.headerTitle}>Mở chuyến xe</Text>
           </View>
         </View>

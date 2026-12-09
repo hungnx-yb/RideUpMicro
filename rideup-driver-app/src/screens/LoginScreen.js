@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  ScrollView
+  ScrollView, Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -134,7 +134,7 @@ const LoginScreen = ({ navigation }) => {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }} enabled={Platform.OS === 'ios'}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.headerContainer}>
-          <Text style={styles.logoText}>Ride<Text style={{color: COLORS.primary}}>Up</Text></Text>
+          <Image source={require('../../assets/images/vinflash-logo.png')} style={styles.logoImage} resizeMode="contain" accessibilityLabel="VINFLASH" />
           <Text style={styles.subText}>Cùng nhau đi muôn nơi</Text>
         </View>
 
@@ -239,6 +239,7 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingTop: Platform.OS === 'ios' ? 80 : 100, minHeight: '100%' },
   headerContainer: { alignItems: 'center', marginBottom: 50 },
   logoText: { fontSize: 48, fontWeight: 'bold', color: COLORS.text, letterSpacing: 1 },
+  logoImage: { width: 240, height: 120 },
   subText: { fontSize: SIZES.medium, color: COLORS.textMuted, marginTop: 8 },
   formContainer: { width: '100%' },
   inputContainer: { marginBottom: 20 },

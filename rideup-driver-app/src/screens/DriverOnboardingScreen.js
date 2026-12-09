@@ -897,7 +897,7 @@ export default function DriverOnboardingScreen({ navigation }) {
       {/* THANH BƯỚC ĐIỀU HƯỚNG WIZARD (STEP INDICATOR) */}
       <View style={styles.wizardHeader}>
         <View style={styles.headerInfo}>
-          <Text style={styles.logoText}>Ride<Text style={{ color: COLORS.primary }}>Up</Text> Driver</Text>
+          <Text style={styles.logoText}>VIN<Text style={{ color: COLORS.primary }}>FLASH</Text> Driver</Text>
           <Text style={styles.wizardSubtitle}>Đăng Ký Trở Thành Đối Tác Tài Xế</Text>
         </View>
 
@@ -2036,7 +2036,7 @@ export default function DriverOnboardingScreen({ navigation }) {
                   Chọn loại xe ô tô
                 </Text>
                 <Text style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
-                  Danh sách loại xe được hệ thống RideUp hỗ trợ
+                  Danh sách loại xe được hệ thống VINFLASH hỗ trợ
                 </Text>
               </View>
               <TouchableOpacity

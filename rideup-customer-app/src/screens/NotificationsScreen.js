@@ -294,7 +294,6 @@ const NotificationsScreen = ({ navigation }) => {
       {/* HEADER */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSub}>RIDEUP</Text>
           <Text style={styles.headerTitle}>Thông báo</Text>
         </View>
       </View>

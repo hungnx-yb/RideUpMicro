@@ -30,7 +30,7 @@ const MapScreen = ({ route, navigation }) => {
 
       <SafeAreaView style={styles.overlay}>
         <View style={styles.header}>
-          <Text style={styles.title}>RideUp</Text>
+          <Text style={styles.title}>VINFLASH</Text>
           <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
             <Text style={styles.logoutText}>Đăng xuất</Text>
           </TouchableOpacity>

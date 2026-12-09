@@ -53,7 +53,7 @@ class NotificationSocketService {
             try {
               const data = JSON.parse(message.body || '{}');
               if (data.targetRole && !['ALL', 'CUSTOMER', 'DIRECT'].includes(data.targetRole)) return;
-              Alert.alert(data.title || 'Thông báo từ RideUp', data.summary || data.content || '');
+              Alert.alert(data.title || 'Thông báo từ VINFLASH', data.summary || data.content || '');
             } catch (e) { console.error('Parse announcement error', e); }
           };
           this.client.subscribe('/topic/announcements', showAnnouncement);

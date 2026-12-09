@@ -1108,7 +1108,6 @@ export default function DriverTripsScreen({ navigation, route }) {
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <View>
-            <Text style={styles.headerAppTitle}>RIDEUP</Text>
             <Text style={styles.headerTitle}>Quản lý chuyến xe</Text>
           </View>
           <TouchableOpacity style={styles.filterBtnIcon} onPress={() => setShowFilter(true)}>

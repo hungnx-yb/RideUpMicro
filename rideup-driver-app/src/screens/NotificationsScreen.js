@@ -306,7 +306,6 @@ const NotificationsScreen = ({ navigation }) => {
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View>
-            <Text style={styles.headerSub}>RIDEUP</Text>
             <Text style={styles.headerTitle}>Thông báo</Text>
           </View>
         </View>

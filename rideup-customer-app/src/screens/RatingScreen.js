@@ -296,7 +296,7 @@ const RatingScreen = ({ route, navigation }) => {
             <View style={{ flex: 1, marginLeft: 14 }}>
               <Text style={styles.driverNameText}>{driverName || 'Tài xế chuyến xe'}</Text>
               <Text style={styles.driverSubText}>
-                {vehicleInfo ? `${vehicleInfo}` : 'Tài xế đối tác RideUp'}
+                {vehicleInfo ? `${vehicleInfo}` : 'Tài xế đối tác VINFLASH'}
               </Text>
             </View>
             {isAlreadyReviewed && (

@@ -279,7 +279,6 @@ const CustomerProfileScreen = ({ navigation }) => {
       {/* HEADER MAIN */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSub}>RIDEUP</Text>
           <Text style={styles.headerTitle}>Hồ sơ của tôi</Text>
         </View>
       </View>
@@ -305,7 +304,7 @@ const CustomerProfileScreen = ({ navigation }) => {
             <Text style={styles.userName} numberOfLines={1}>{user.fullName || 'Người dùng'}</Text>
             <View style={styles.ratingBadge}>
               <Ionicons name="shield-checkmark" size={14} color={COLORS.primary} />
-              <Text style={styles.ratingText}>Thành viên RideUp</Text>
+              <Text style={styles.ratingText}>Thành viên VINFLASH</Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={20} color={COLORS.textMuted} />

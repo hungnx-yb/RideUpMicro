@@ -187,11 +187,11 @@ export default function WalletScreen({ navigation }) {
       const { paymentUrl, transactionId } = res.data.result;
 
       const { error: initError } = await initPaymentSheet({
-        merchantDisplayName: 'RideUp Driver',
+        merchantDisplayName: 'VINFLASH Driver',
         paymentIntentClientSecret: paymentUrl,
         returnURL: 'rideup://stripe-redirect',
         defaultBillingDetails: {
-          name: 'Tài xế RideUp',
+          name: 'Tài xế VINFLASH',
         }
       });
 

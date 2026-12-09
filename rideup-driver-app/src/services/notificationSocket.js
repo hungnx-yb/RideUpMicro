@@ -56,7 +56,7 @@ class NotificationSocketService {
               const data = JSON.parse(message.body || '{}');
               // App tài xế chỉ hiển thị bản tin gửi cho Tất cả / Tài xế / gửi trực tiếp
               if (data.targetRole && !['ALL', 'DRIVER', 'DIRECT'].includes(data.targetRole)) return;
-              Alert.alert(data.title || 'Thông báo từ RideUp', data.summary || data.content || '');
+              Alert.alert(data.title || 'Thông báo từ VINFLASH', data.summary || data.content || '');
             } catch (e) { console.error('Parse announcement error', e); }
           };
           this.client.subscribe('/topic/announcements', showAnnouncement);
