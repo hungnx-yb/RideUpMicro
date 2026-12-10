@@ -509,7 +509,6 @@ export default function DriverTripsScreen({ navigation, route }) {
     setActionLoading(bookingId);
     try {
       await apiService.completeBooking(bookingId);
-      Alert.alert('Thành công', 'Đã đánh dấu hoàn thành chuyến cho khách!');
       await refreshBookings();
     } catch (e) {
       Alert.alert('Lỗi', e?.response?.data?.message || 'Không thể cập nhật trạng thái.');
@@ -590,7 +589,7 @@ export default function DriverTripsScreen({ navigation, route }) {
       return;
     }
 
-    handleChangeTripStatus('COMPLETED', 'Xác nhận hoàn thành chuyến đi? Toàn bộ khách hàng trên xe đã được trả xong.');
+    handleChangeTripStatus('COMPLETED');
   };
 
   // Huỷ chuyến - Hỏi lý do huỷ và cảnh báo huỷ vé/hoàn tiền
@@ -661,7 +660,6 @@ export default function DriverTripsScreen({ navigation, route }) {
           setActionLoading('trip-status');
           try {
             await apiService.changeTripStatus(selectedTrip.id, newStatus);
-            Alert.alert('Thành công', 'Đã cập nhật trạng thái chuyến!');
             // Refresh trip detail and bookings
             try {
               const res = await apiService.getTripDetail(selectedTrip.id);
