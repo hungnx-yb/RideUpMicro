@@ -1231,7 +1231,7 @@ export default function DriverTripsScreen({ navigation, route }) {
                         <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 }}>
                           <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.primary, marginTop: 4, marginRight: 10, borderWidth: 2, borderColor: 'rgba(14, 165, 233, 0.2)' }} />
                           <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 2 }}>Tỉnh đón: <Text style={{ color: COLORS.text, fontSize: 13 }}>{selectedTrip.startAddressText || selectedTrip.startProvinceName || 'Chưa rõ'}</Text></Text>
+                            <Text style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 'bold', marginBottom: 2 }}>Tỉnh đón: <Text style={{ color: COLORS.text, fontSize: 13 }}>{selectedTrip.startAddressText || selectedTrip.startProvinceName || 'Chưa rõ'}</Text></Text>
                             <Text style={{ fontSize: 13, color: COLORS.text, fontWeight: '600', lineHeight: 20 }}>{pickups}</Text>
                           </View>
                         </View>
@@ -1242,7 +1242,7 @@ export default function DriverTripsScreen({ navigation, route }) {
                         <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 12 }}>
                           <View style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: COLORS.success, marginTop: 4, marginRight: 10 }} />
                           <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 2 }}>Tỉnh trả: <Text style={{ color: COLORS.text, fontSize: 13 }}>{selectedTrip.endAddressText || selectedTrip.endProvinceName || 'Chưa rõ'}</Text></Text>
+                            <Text style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 'bold', marginBottom: 2 }}>Tỉnh trả: <Text style={{ color: COLORS.text, fontSize: 13 }}>{selectedTrip.endAddressText || selectedTrip.endProvinceName || 'Chưa rõ'}</Text></Text>
                             <Text style={{ fontSize: 13, color: COLORS.text, fontWeight: '600', lineHeight: 20 }}>{dropoffs}</Text>
                           </View>
                         </View>
@@ -1252,13 +1252,13 @@ export default function DriverTripsScreen({ navigation, route }) {
                       {/* Stats */}
                       <View style={{ flexDirection: 'row', backgroundColor: COLORS.background, borderRadius: 12, padding: 12, marginBottom: 20 }}>
                         <View style={{ flex: 1, alignItems: 'center', borderRightWidth: 1, borderRightColor: COLORS.border }}>
-                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Số ghế</Text>
+                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 'bold' }}>Số ghế</Text>
                           <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.text }}>
                             {seatsBooked}/{selectedTrip.seatTotal}<Text style={{ fontSize: 12, fontWeight: 'normal', color: COLORS.textMuted }}></Text>
                           </Text>
                         </View>
                         <View style={{ flex: 1, alignItems: 'center' }}>
-                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Doanh thu</Text>
+                          <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 'bold' }}>Doanh thu</Text>
                           <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.text }}>{formatMoney((selectedTrip.priceVnd || 0) * seatsBooked)}</Text>
                         </View>
                       </View>
