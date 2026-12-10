@@ -43,7 +43,7 @@ const getStatusColor = (status) => {
 const BOOKING_STATUS_CONFIG = {
   PENDING_PAYMENT:           { label: 'Chờ thanh toán',    color: COLORS.warning,  bg: 'rgba(245,158,11,0.12)' },
   WAITING_DRIVER_APPROVAL:   { label: 'Chờ duyệt',        color: '#f97316',       bg: 'rgba(249,115,22,0.12)' },
-  CONFIRMED:                 { label: 'Đã xác nhận',      color: COLORS.success,  bg: 'rgba(16,185,129,0.12)' },
+  CONFIRMED:                 { label: 'Đã xác nhận',      color: '#16A34A',       bg: 'rgba(34, 197, 94, 0.15)' }, // cùng màu nhãn MỞ BÁN
   COMPLETED:                 { label: 'Hoàn thành',       color: COLORS.success,  bg: 'rgba(16,185,129,0.12)' },
   REJECTED_BY_DRIVER:        { label: 'Đã từ chối',       color: COLORS.error,    bg: 'rgba(239,68,68,0.12)' },
   CANCELLED_USER:            { label: 'Khách huỷ',        color: COLORS.error,    bg: 'rgba(239,68,68,0.12)' },
@@ -503,41 +503,19 @@ export default function DriverTripsScreen({ navigation, route }) {
   };
 
   // Complete a booking
-  const handleCompleteBooking = (item) => {
+  // Bấm "Hoàn thành" cho khách là đánh dấu trả khách luôn, không hỏi xác nhận
+  const handleCompleteBooking = async (item) => {
     const bookingId = item?.id;
-    const userName = item?.userName || 'Khách hàng';
-    const isStripe = item?.paymentMethod === 'STRIPE' || (item?.paymentMethod !== 'CASH' && item?.paymentStatus === 'HOLDING');
-    const isPaid = item?.paymentStatus === 'PAID';
-    const amountStr = formatMoney(item?.totalAmount);
-
-    let msg = `Xác nhận đã trả khách và hoàn thành chuyến cho "${userName}"?`;
-    let confirmBtnText = 'Hoàn thành';
-
-    if (!isStripe && !isPaid) {
-      msg = `Hành khách ${userName} : ${amountStr}.\n`;
-      confirmBtnText = 'Xác nhận trả khách';
-    } else if (isStripe) {
-      msg = `Hành khách "${userName}" đã thanh toán/cọc qua thẻ Stripe (${amountStr}).\n\nTiền sẽ được tự động quyết toán vào ví của bạn.`;
-      confirmBtnText = 'Xác nhận trả khách';
+    setActionLoading(bookingId);
+    try {
+      await apiService.completeBooking(bookingId);
+      Alert.alert('Thành công', 'Đã đánh dấu hoàn thành chuyến cho khách!');
+      await refreshBookings();
+    } catch (e) {
+      Alert.alert('Lỗi', e?.response?.data?.message || 'Không thể cập nhật trạng thái.');
+    } finally {
+      setActionLoading(null);
     }
-
-    Alert.alert('Hoàn thành chuyến', msg, [
-      { text: 'Huỷ', style: 'cancel' },
-      {
-        text: confirmBtnText, style: 'default', onPress: async () => {
-          setActionLoading(bookingId);
-          try {
-            await apiService.completeBooking(bookingId);
-            Alert.alert('Thành công', 'Đã đánh dấu hoàn thành chuyến cho khách!');
-            await refreshBookings();
-          } catch (e) {
-            Alert.alert('Lỗi', e?.response?.data?.message || 'Không thể cập nhật trạng thái.');
-          } finally {
-            setActionLoading(null);
-          }
-        }
-      }
-    ]);
   };
 
   // Bắt đầu chuyến - Chặn nếu chưa có khách đã duyệt, cảnh báo nếu còn đơn chờ duyệt
@@ -586,7 +564,7 @@ export default function DriverTripsScreen({ navigation, route }) {
         ]
       );
     } else {
-      handleChangeTripStatus('STARTED', 'Bắt đầu chuyến đi? Trạng thái sẽ chuyển sang "Đang chạy" và xe không thể nhận thêm khách mới.');
+      handleChangeTripStatus('STARTED');
     }
   };
 
@@ -677,11 +655,9 @@ export default function DriverTripsScreen({ navigation, route }) {
   };
 
   // Change trip status
+  // confirmMsg rỗng: đổi trạng thái luôn, không hỏi xác nhận
   const handleChangeTripStatus = (newStatus, confirmMsg) => {
-    Alert.alert('Xác nhận', confirmMsg, [
-      { text: 'Huỷ', style: 'cancel' },
-      {
-        text: 'Đồng ý', onPress: async () => {
+    const run = async () => {
           setActionLoading('trip-status');
           try {
             await apiService.changeTripStatus(selectedTrip.id, newStatus);
@@ -700,8 +676,14 @@ export default function DriverTripsScreen({ navigation, route }) {
           } finally {
             setActionLoading(null);
           }
-        }
-      }
+    };
+    if (!confirmMsg) {
+      run();
+      return;
+    }
+    Alert.alert('Xác nhận', confirmMsg, [
+      { text: 'Huỷ', style: 'cancel' },
+      { text: 'Đồng ý', onPress: run },
     ]);
   };
 
@@ -819,6 +801,22 @@ export default function DriverTripsScreen({ navigation, route }) {
     const startProvinceName = selectedTrip?.startAddressText || '';
     const endProvinceName = selectedTrip?.endAddressText || '';
 
+    // Hình thức thanh toán (hiện trong ô điểm đón/trả); vé đã hoàn thành & đã thanh toán thì không cần nhắc
+    const isStripePayment = item.paymentMethod === 'STRIPE' || (item.paymentMethod !== 'CASH' && item.paymentStatus === 'HOLDING');
+    let paymentText = null;
+    let paymentNote = '';
+    if (!(item.status === 'COMPLETED' && item.paymentStatus === 'PAID')) {
+      if (isStripePayment) {
+        if (item.paymentStatus === 'PAID') paymentText = 'Thẻ Stripe • Đã thanh toán';
+        else if (item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'VOIDED') paymentText = 'Thẻ Stripe • Đã hoàn tiền';
+        else if (item.paymentStatus === 'HOLDING') paymentText = 'Thẻ Stripe • Đã cọc giữ tiền';
+        else paymentText = 'Thẻ Stripe • Đang xử lý';
+        if (!['REFUNDED', 'VOIDED'].includes(item.paymentStatus)) paymentNote = 'Không thu tiền mặt';
+      } else {
+        paymentText = item.paymentStatus === 'PAID' ? 'Tiền mặt • Đã thanh toán' : 'Tiền mặt';
+      }
+    }
+
     return (
       <View style={styles.bookingCard}>
         {/* Header Khách hàng */}
@@ -829,18 +827,24 @@ export default function DriverTripsScreen({ navigation, route }) {
             </View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Text style={styles.bookingName} numberOfLines={1}>{item.passengerName || item.userName || 'Khách hàng'}</Text>
+                <Text style={[styles.bookingSub, { color: COLORS.text }]} numberOfLines={1}>{item.passengerName || item.userName || 'Khách hàng'}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                <Text style={styles.bookingSub}>{item.seatCount} ghế</Text>
+                <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.seatCount} ghế</Text>
               </View>
+              {item.totalAmount != null && (
+                <Text style={[styles.bookingSub, { color: COLORS.text, marginTop: 4 }]}>
+                  <Text style={{ color: COLORS.textMuted }}>Tổng tiền: </Text>
+                  {formatMoney(item.totalAmount)}
+                </Text>
+              )}
               {!!(item.passengerPhone || item.userPhone) && (
                 <TouchableOpacity
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
                   onPress={() => Linking.openURL(`tel:${item.passengerPhone || item.userPhone}`)}
                 >
                   <Ionicons name="call-outline" size={12} color={COLORS.textMuted} />
-                  <Text style={styles.bookingSub}>{item.passengerPhone || item.userPhone}</Text>
+                  <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.passengerPhone || item.userPhone}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -854,68 +858,37 @@ export default function DriverTripsScreen({ navigation, route }) {
 
         {/* Điểm Đón & Trả của khách */}
         <View style={{ marginTop: 12, backgroundColor: 'rgba(14, 165, 233, 0.05)', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.1)', gap: 10 }}>
-          {/* Điểm đón */}
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.primary, marginRight: 6 }} />
-              <Text style={{ fontSize: 12, fontWeight: 'bold', color: COLORS.primary }}>ĐIỂM ĐÓN:</Text>
-            </View>
-            <View style={{ paddingLeft: 14 }}>
-              {(startProvinceName || pickupWardName) && (
-                <Text style={{ fontSize: 12, color: COLORS.text, lineHeight: 18 }}>
-                  <Text style={{ fontWeight: 'bold' }}>Khu vực: </Text>
-                  {pickupWardName ? `${pickupWardName}, ` : ''}{startProvinceName}
-                </Text>
-              )}
-              <Text style={{ fontSize: 12, color: COLORS.textMuted, lineHeight: 18 }}>
-                <Text style={{ fontWeight: 'bold', color: COLORS.text }}>Địa chỉ chi tiết: </Text>
-                {item.pickupAddressText || 'Chưa cập nhật'}
-              </Text>
-            </View>
-          </View>
+          {/* Điểm đón / trả: địa chỉ chi tiết, xã/phường, tỉnh gộp một dòng */}
+          {[
+            { label: 'Điểm đón', detail: item.pickupAddressText, ward: pickupWardName, province: startProvinceName },
+            { label: 'Điểm trả', detail: item.dropoffAddressText, ward: dropoffWardName, province: endProvinceName },
+          ].map((point) => (
+            <Text key={point.label} style={{ fontSize: 12, color: COLORS.text, lineHeight: 18 }}>
+              <Text style={{ fontWeight: 'bold', color: COLORS.textMuted }}>{point.label}: </Text>
+              {[point.detail, point.ward, point.province].filter(Boolean).join(', ') || 'Chưa cập nhật'}
+            </Text>
+          ))}
 
-          {/* Điểm trả */}
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: COLORS.success, marginRight: 6 }} />
-              <Text style={{ fontSize: 12, fontWeight: 'bold', color: COLORS.success }}>ĐIỂM TRẢ:</Text>
-            </View>
-            <View style={{ paddingLeft: 14 }}>
-              {(endProvinceName || dropoffWardName) && (
-                <Text style={{ fontSize: 12, color: COLORS.text, lineHeight: 18 }}>
-                  <Text style={{ fontWeight: 'bold' }}>Khu vực: </Text>
-                  {dropoffWardName ? `${dropoffWardName}, ` : ''}{endProvinceName}
+          {/* Hình thức thanh toán */}
+          {paymentText ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 13, color: COLORS.text, lineHeight: 18 }}>
+                  <Text style={{ fontWeight: 'bold', color: COLORS.textMuted }}>Hình thức thanh toán: </Text>
+                  {paymentText}
                 </Text>
-              )}
-              <Text style={{ fontSize: 12, color: COLORS.textMuted, lineHeight: 18 }}>
-                <Text style={{ fontWeight: 'bold', color: COLORS.text }}>Địa chỉ chi tiết: </Text>
-                {item.dropoffAddressText || 'Chưa cập nhật'}
-              </Text>
+                {paymentNote ? <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.textMuted, marginTop: 2 }}>{paymentNote}</Text> : null}
+              </View>
             </View>
-          </View>
+          ) : null}
 
-          {/* Ghi chú của khách (Luôn hiển thị) */}
-          <View style={{
-            backgroundColor: item.note ? '#FFFBEB' : '#F8FAFC',
-            borderRadius: 8,
-            padding: 8,
-            borderWidth: 1,
-            borderColor: item.note ? '#FDE68A' : '#E2E8F0',
-            marginTop: 4,
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
-              <Ionicons name="chatbox-ellipses" size={13} color={item.note ? '#D97706' : COLORS.textMuted} style={{ marginRight: 4 }} />
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: item.note ? '#B45309' : COLORS.textMuted }}>
-                GHI CHÚ CỦA KHÁCH:
-              </Text>
-            </View>
-            <Text style={{
-              fontSize: 12,
-              color: item.note ? '#78350F' : COLORS.textMuted,
-              lineHeight: 17,
-              fontStyle: item.note ? 'normal' : 'italic',
-            }}>
-              {item.note ? item.note : 'Khách không để lại ghi chú'}
+          {/* Ghi chú của khách (luôn hiển thị) — cùng kiểu dòng với hình thức thanh toán */}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <Text style={{ flex: 1, fontSize: 13, color: COLORS.text, lineHeight: 18 }}>
+              <Text style={{ fontWeight: 'bold', color: COLORS.textMuted }}>Ghi chú của khách: </Text>
+              {item.note
+                ? item.note
+                : <Text style={{ fontStyle: 'italic', color: COLORS.textMuted }}>Không có</Text>}
             </Text>
           </View>
           {!!item.cancelReason && (
@@ -925,61 +898,6 @@ export default function DriverTripsScreen({ navigation, route }) {
             </View>
           )}
         </View>
-
-        {/* ── Payment Badge for Driver ── */}
-        {(() => {
-          // Vé đã hoàn thành: không cần nhắc trạng thái "Đã thanh toán" nữa
-          if (item.status === 'COMPLETED' && item.paymentStatus === 'PAID') return null;
-          const isStripe = item.paymentMethod === 'STRIPE' || (item.paymentMethod !== 'CASH' && item.paymentStatus === 'HOLDING');
-          if (isStripe) {
-            const isPaid = item.paymentStatus === 'PAID';
-            const isHolding = item.paymentStatus === 'HOLDING';
-            const isRefunded = item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'VOIDED';
-            let label, subLabel, bg, borderCol, textCol, icon;
-            if (isPaid) {
-              label = 'Thẻ Stripe • Đã thanh toán';
-              subLabel = 'Không thu tiền mặt';
-              bg = '#ECFDF5'; borderCol = '#A7F3D0'; textCol = '#059669'; icon = 'checkmark-circle';
-            } else if (isRefunded) {
-              label = 'Thẻ Stripe • Đã hoàn tiền';
-              subLabel = '';
-              bg = '#F3F4F6'; borderCol = '#E5E7EB'; textCol = '#6B7280'; icon = 'refresh-circle';
-            } else if (isHolding) {
-              label = 'Thẻ Stripe • Đã cọc giữ tiền';
-              subLabel = 'Không thu tiền mặt';
-              bg = '#EFF6FF'; borderCol = '#BFDBFE'; textCol = '#2563EB'; icon = 'shield-checkmark';
-            } else {
-              label = 'Thẻ Stripe • Đang xử lý';
-              subLabel = 'Không thu tiền mặt';
-              bg = '#EFF6FF'; borderCol = '#BFDBFE'; textCol = '#2563EB'; icon = 'time-outline';
-            }
-            return (
-              <View style={{ marginTop: 10, backgroundColor: bg, borderWidth: 1, borderColor: borderCol, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: textCol }}>{label}</Text>
-                  {subLabel ? <Text style={{ fontSize: 11, fontWeight: '800', color: textCol, marginTop: 2 }}>⛔ {subLabel}</Text> : null}
-                </View>
-              </View>
-            );
-          } else {
-            // Cash
-            const isPaid = item.paymentStatus === 'PAID';
-            if (isPaid) {
-              return (
-                <View style={{ marginTop: 10, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}> Đã thanh toán</Text>
-                </View>
-              );
-            }
-            return (
-              <View style={{ marginTop: 10, backgroundColor: '#FFFBEB', borderWidth: 1.5, borderColor: '#F59E0B', borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E' }}>Tiền mặt</Text>
-                </View>
-              </View>
-            );
-          }
-        })()}
 
         {/* ── Action Buttons ── */}
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
@@ -1289,9 +1207,10 @@ export default function DriverTripsScreen({ navigation, route }) {
                     <View style={styles.tripDetailHeader}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
-                          <Text style={{ fontSize: 16, fontWeight: 'bold', color: COLORS.text }}>{time}</Text>
-                          <Text style={{ fontSize: 13, color: COLORS.textMuted }}>•  {date}</Text>
+                          <Text style={{ fontSize: 16, fontWeight: 'bold', color: COLORS.text }}>
+                            <Text style={{ fontSize: 13, fontWeight: 'bold', color: COLORS.textMuted }}>Giờ khởi hành: </Text>
+                            {time} <Text style={{ fontSize: 16, fontWeight: 'bold', color: COLORS.text }}>{date}</Text>
+                          </Text>
                         </View>
                         <View style={[styles.statusBadge, { backgroundColor: sColor.bg }]}>
                           <Text style={[styles.statusText, { color: sColor.text }]}>{sColor.label}</Text>
@@ -1336,13 +1255,13 @@ export default function DriverTripsScreen({ navigation, route }) {
                       <View style={{ flexDirection: 'row', backgroundColor: COLORS.background, borderRadius: 12, padding: 12, marginBottom: 20 }}>
                         <View style={{ flex: 1, alignItems: 'center', borderRightWidth: 1, borderRightColor: COLORS.border }}>
                           <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Số ghế</Text>
-                          <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.primary }}>
+                          <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.text }}>
                             {seatsBooked}/{selectedTrip.seatTotal}<Text style={{ fontSize: 12, fontWeight: 'normal', color: COLORS.textMuted }}></Text>
                           </Text>
                         </View>
                         <View style={{ flex: 1, alignItems: 'center' }}>
                           <Text style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, textTransform: 'uppercase', fontWeight: 'bold' }}>Doanh thu</Text>
-                          <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.success }}>{formatMoney((selectedTrip.priceVnd || 0) * seatsBooked)}</Text>
+                          <Text style={{ fontSize: 16, fontWeight: '900', color: COLORS.text }}>{formatMoney((selectedTrip.priceVnd || 0) * seatsBooked)}</Text>
                         </View>
                       </View>
 
@@ -1885,7 +1804,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.03)', justifyContent: 'center', alignItems: 'center' },
   tripPriceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 12 },
   tripPriceLabel: { fontSize: 13, color: COLORS.textMuted, fontWeight: '700' },
-  tripPriceValue: { fontSize: 17, color: COLORS.primary, fontWeight: '900' },
+  tripPriceValue: { fontSize: 17, color: COLORS.text, fontWeight: '900' },
   tripPriceUnit: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600' },
   tripDetailHeader: { marginBottom: 8, paddingHorizontal: 16, paddingTop: 16 },
 
@@ -1896,7 +1815,7 @@ const styles = StyleSheet.create({
   bookingName: { color: COLORS.text, fontWeight: 'bold', fontSize: 16 },
   bookingSub: { color: COLORS.textMuted, fontSize: 13 },
   bookingStatusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  bookingStatusText: { fontSize: 10, fontWeight: 'bold' },
+  bookingStatusText: { fontSize: 10, fontWeight: '900', letterSpacing: 0.5, textTransform: 'uppercase' },
   chatBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, shadowColor: COLORS.primary, shadowOpacity: 0.3, shadowRadius: 5, elevation: 3 },
   chatBtnText: { color: COLORS.background, fontSize: 13, fontWeight: 'bold' },
 
