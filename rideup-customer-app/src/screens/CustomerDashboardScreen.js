@@ -263,18 +263,6 @@ const CustomerDashboardScreen = ({ navigation }) => {
                 </View>
               )}
             </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.avatarWrap}
-              onPress={() => navigation.navigate('Profile')}
-              activeOpacity={0.8}
-            >
-              {avatar ? (
-                <Image source={{ uri: avatar }} style={styles.avatar} />
-              ) : (
-                <Ionicons name="person" size={20} color={COLORS.primary} />
-              )}
-            </TouchableOpacity>
           </View>
         </View>
 

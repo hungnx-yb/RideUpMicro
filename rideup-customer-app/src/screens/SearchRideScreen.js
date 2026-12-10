@@ -1534,7 +1534,7 @@ export default function SearchRideScreen({ navigation, route }) {
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Text style={styles.modalDriverName} numberOfLines={1}>
-                          <Text style={{ fontWeight: '400', color: '#64748b' }}>Tên tài xế:</Text>
+                          <Text style={{ fontWeight: '400', color: '#64748b' }}>Tên tài xế: </Text>
                           {selectedTrip?.driverName}
                         </Text>
                       </View>
