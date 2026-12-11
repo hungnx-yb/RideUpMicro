@@ -794,11 +794,6 @@ export default function DriverTripsScreen({ navigation, route }) {
     const canApprove = selectedTrip?.status === 'OPEN' || selectedTrip?.status === 'FULL';
     const pendingMod = pendingModificationsByBooking[item.id];
 
-    const pickupWardName = selectedTrip?.stops?.find(s => String(s.wardId) === String(item.pickupWardId))?.addressText || '';
-    const dropoffWardName = selectedTrip?.stops?.find(s => String(s.wardId) === String(item.dropoffWardId))?.addressText || '';
-    const startProvinceName = selectedTrip?.startAddressText || '';
-    const endProvinceName = selectedTrip?.endAddressText || '';
-
     // Hình thức thanh toán (hiện trong ô điểm đón/trả); vé đã hoàn thành & đã thanh toán thì không cần nhắc
     const isStripePayment = item.paymentMethod === 'STRIPE' || (item.paymentMethod !== 'CASH' && item.paymentStatus === 'HOLDING');
     let paymentText = null;
@@ -856,14 +851,14 @@ export default function DriverTripsScreen({ navigation, route }) {
 
         {/* Điểm Đón & Trả của khách */}
         <View style={{ marginTop: 12, backgroundColor: 'rgba(14, 165, 233, 0.05)', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.1)', gap: 10 }}>
-          {/* Điểm đón / trả: địa chỉ chi tiết, xã/phường, tỉnh gộp một dòng */}
+          {/* Điểm đón / trả */}
           {[
-            { label: 'Điểm đón', detail: item.pickupAddressText, ward: pickupWardName, province: startProvinceName },
-            { label: 'Điểm trả', detail: item.dropoffAddressText, ward: dropoffWardName, province: endProvinceName },
+            { label: 'Điểm đón', address: item.pickupAddressText },
+            { label: 'Điểm trả', address: item.dropoffAddressText },
           ].map((point) => (
             <Text key={point.label} style={{ fontSize: 12, color: COLORS.text, lineHeight: 18 }}>
               <Text style={{ fontWeight: 'bold', color: COLORS.textMuted }}>{point.label}: </Text>
-              {[point.detail, point.ward, point.province].filter(Boolean).join(', ') || 'Chưa cập nhật'}
+              {point.address || 'Chưa cập nhật'}
             </Text>
           ))}
 

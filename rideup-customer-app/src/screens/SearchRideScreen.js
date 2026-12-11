@@ -548,6 +548,7 @@ export default function SearchRideScreen({ navigation, route }) {
   };
 
   const openReqWardPicker = (type) => {
+    Keyboard.dismiss();
     if (type === 'startWard') {
       if (!startProvinceId) {
         Alert.alert('Chưa chọn Tỉnh/Thành', 'Vui lòng chọn Tỉnh/Thành đón trước.');
@@ -1921,7 +1922,18 @@ export default function SearchRideScreen({ navigation, route }) {
       </Modal>
 
       {/* Create Request Modal - Đồng bộ với thông tin đã tìm kiếm */}
-      <Modal visible={isRequestModalVisible} transparent animationType="slide" onRequestClose={closeRequestModal}>
+      <Modal
+        visible={isRequestModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (reqDropdownField) {
+            setReqDropdownField(null);
+          } else {
+            closeRequestModal();
+          }
+        }}
+      >
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <View style={styles.reqModalOverlay}>
             <View style={styles.reqModalSheet}>
@@ -1961,7 +1973,7 @@ export default function SearchRideScreen({ navigation, route }) {
                           value={startProvinceId}
                           options={provinces}
                           onSelect={setStartProvinceId}
-                          onOpen={() => setReqDropdownField('startProvince')}
+                          onOpen={() => { Keyboard.dismiss(); setReqDropdownField('startProvince'); }}
                         />
                       </View>
                       <View style={styles.filterCol}>
@@ -2000,7 +2012,7 @@ export default function SearchRideScreen({ navigation, route }) {
                           value={endProvinceId}
                           options={provinces}
                           onSelect={setEndProvinceId}
-                          onOpen={() => setReqDropdownField('endProvince')}
+                          onOpen={() => { Keyboard.dismiss(); setReqDropdownField('endProvince'); }}
                         />
                       </View>
                       <View style={styles.filterCol}>
@@ -2273,25 +2285,29 @@ export default function SearchRideScreen({ navigation, route }) {
                 </Modal>
               )}
             </View>
-            {reqDropdownConfig && (
-              <View style={styles.ddInlineOverlay}>
-                <TouchableOpacity
-                  style={styles.ddOverlay}
-                  activeOpacity={1}
-                  onPress={() => setReqDropdownField(null)}
-                />
-                <DropdownSheet
-                  label={reqDropdownConfig.label}
-                  value={reqDropdownConfig.value}
-                  options={reqDropdownConfig.options}
-                  onSelect={reqDropdownConfig.onSelect}
-                  onClose={() => setReqDropdownField(null)}
-                  allowAll={reqDropdownConfig.allowAll}
-                />
-              </View>
-            )}
           </View>
         </KeyboardAvoidingView>
+        {reqDropdownConfig && (
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.ddInlineOverlay}
+          >
+            <TouchableOpacity
+              style={styles.ddOverlay}
+              activeOpacity={1}
+              onPress={() => setReqDropdownField(null)}
+            />
+            <DropdownSheet
+              key={reqDropdownField}
+              label={reqDropdownConfig.label}
+              value={reqDropdownConfig.value}
+              options={reqDropdownConfig.options}
+              onSelect={reqDropdownConfig.onSelect}
+              onClose={() => setReqDropdownField(null)}
+              allowAll={reqDropdownConfig.allowAll}
+            />
+          </KeyboardAvoidingView>
+        )}
       </Modal>
 
       <RadarSuccessModal
@@ -2333,9 +2349,9 @@ const styles = StyleSheet.create({
 
   // Dropdown Modal
   ddModalContainer: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
-  ddInlineOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 50, elevation: 20 },
+  ddInlineOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 999, elevation: 50 },
   ddOverlay: { ...StyleSheet.absoluteFillObject },
-  ddSheet: { backgroundColor: COLORS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, maxHeight: '80%' },
+  ddSheet: { backgroundColor: COLORS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, maxHeight: '80%', zIndex: 1, elevation: 1 },
   ddHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   ddTitle: { color: COLORS.text, fontSize: SIZES.medium, fontWeight: 'bold' },
   ddSearchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8 },
