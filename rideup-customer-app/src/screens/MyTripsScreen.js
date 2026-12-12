@@ -497,7 +497,7 @@ const BookingCard = ({ item, trip, onPress, onChatPress }) => {
       </View>
 
       {/* ── FOOTER: Chat Action ── */}
-      {(item.status === 'CONFIRMED' || item.status === 'RESERVED' || item.status === 'PENDING_PAYMENT' || item.status === 'WAITING_DRIVER_APPROVAL') && (
+      {(item.status === 'CONFIRMED' || item.status === 'RESERVED' || item.status === 'PENDING_PAYMENT') && (
         <View style={styles.cardFooter}>
           <TouchableOpacity 
             style={styles.chatBtn} 

@@ -319,7 +319,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const dropoffDisplayDetail = rawDropoffParsed.detail;
 
   // ── Context‑aware actions ──
-  const showChat = ['CONFIRMED', 'RESERVED', 'PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL'].includes(booking.status);
+  const showChat = ['CONFIRMED', 'RESERVED', 'PENDING_PAYMENT'].includes(booking.status);
   const showRate = booking.status === 'COMPLETED';
   const showRebook = ['COMPLETED', 'CANCELLED_USER', 'CANCELLED_DRIVER', 'REJECTED_BY_DRIVER', 'EXPIRED', 'CANCELLED_PAYMENT_FAILED'].includes(booking.status);
 
@@ -925,9 +925,8 @@ const BookingDetailScreen = ({ route, navigation }) => {
                 existingReview: existingReview,
               })}
             >
-              <Ionicons name="star" size={18} color={existingReview ? "#f59e0b" : "#fff"} />
               <Text style={existingReview ? s.btnOutlineText : s.btnPrimaryText}>
-                {existingReview ? `Xem đánh giá của bạn (${existingReview.rating}⭐)` : 'Đánh giá chuyến đi'}
+                {existingReview ? `Xem đánh giá của bạn` : 'Đánh giá chuyến đi'}
               </Text>
             </TouchableOpacity>
           )}
