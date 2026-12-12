@@ -831,7 +831,7 @@ export default function DriverTripsScreen({ navigation, route }) {
                   {formatMoney(item.totalAmount)}
                 </Text>
               )}
-              {!!(item.passengerPhone || item.userPhone) && (
+              {!isWaiting && !!(item.passengerPhone || item.userPhone) && (
                 <TouchableOpacity
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
                   onPress={() => Linking.openURL(`tel:${item.passengerPhone || item.userPhone}`)}
@@ -921,18 +921,6 @@ export default function DriverTripsScreen({ navigation, route }) {
             </TouchableOpacity>
           )}
 
-          {/* Nút Gọi nếu có số điện thoại */}
-          {!!item.userPhone && (
-            <TouchableOpacity
-              style={styles.callBtn}
-              onPress={() => Linking.openURL(`tel:${item.userPhone}`)}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="call" size={14} color={COLORS.primary} />
-              <Text style={styles.callBtnText}>Gọi</Text>
-            </TouchableOpacity>
-          )}
-
           {/* Duyệt / Từ chối khi WAITING_DRIVER_APPROVAL */}
           {isWaiting && (
             <>
@@ -989,8 +977,8 @@ export default function DriverTripsScreen({ navigation, route }) {
             </TouchableOpacity>
           )}
 
-          {/* Nhắn tin cho khách đã được duyệt hoặc đang chờ duyệt */}
-          {(isConfirmed || isWaiting) && (
+          {/* Nhắn tin cho khách đã được duyệt */}
+          {isConfirmed && (
             <TouchableOpacity
               style={[styles.chatBtn, { paddingVertical: 8, paddingHorizontal: 14 }]}
               onPress={() => {
