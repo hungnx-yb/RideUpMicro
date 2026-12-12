@@ -98,7 +98,7 @@ public class PayoutService {
         }
 
         DriverFinancialProfileResponse financialProfile = fetchDriverFinancialProfile(driverId);
-        BigDecimal appliedRate = fetchDriverCommissionRate(driverId);
+        BigDecimal appliedRate = fetchDriverCommissionRate(driverId, event.getTripId());
 
         BigDecimal commissionAmount = totalFare.multiply(appliedRate).setScale(0, RoundingMode.HALF_UP);
         BigDecimal netDriverIncome = totalFare.subtract(commissionAmount);
@@ -303,9 +303,9 @@ public class PayoutService {
         return null;
     }
 
-    private BigDecimal fetchDriverCommissionRate(String driverId) {
+    private BigDecimal fetchDriverCommissionRate(String driverId, String tripId) {
         try {
-            ApiResponse<DriverCommissionRateResponse> response = identityServiceClient.getCommissionRateInternal(driverId);
+            ApiResponse<DriverCommissionRateResponse> response = identityServiceClient.getCommissionRateInternal(driverId, tripId);
             if (response != null && response.getResult() != null && response.getResult().getEffectiveRate() != null) {
                 return response.getResult().getEffectiveRate();
             }

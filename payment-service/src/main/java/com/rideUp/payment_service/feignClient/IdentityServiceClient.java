@@ -42,5 +42,7 @@ public interface IdentityServiceClient {
                                          @RequestParam(value = "bookingId", required = false) String bookingId);
 
     @GetMapping("/drivers/internal/{driverId}/commission-rate")
-    ApiResponse<DriverCommissionRateResponse> getCommissionRateInternal(@PathVariable("driverId") String driverId);
+    ApiResponse<DriverCommissionRateResponse> getCommissionRateInternal(
+            @PathVariable("driverId") String driverId,
+            @RequestParam(value = "tripId", required = false) String tripId);
 }

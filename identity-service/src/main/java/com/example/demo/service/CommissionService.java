@@ -53,7 +53,9 @@ public class CommissionService {
 
     private static final String DEFAULT_CONFIG_ID = "DEFAULT";
     private static final String REDIS_KEY_COMMISSION_CONFIG = "config:commission_rate";
+    private static final String REDIS_KEY_TRIP_COMMISSION_PREFIX = "trip:commission_rate:";
     private static final Duration CACHE_TTL = Duration.ofHours(24);
+    private static final Duration TRIP_RATE_TTL = Duration.ofHours(24);
     private static final BigDecimal MAX_ALLOWED_RATE = new BigDecimal("0.50");
 
     // Giá trị mặc định theo tài liệu đặc tả ADM-FEAT-01
@@ -165,6 +167,74 @@ public class CommissionService {
     }
 
     /**
+     * Chốt snapshot tỷ lệ hoa hồng hiện tại theo tripId (nếu chưa có) trước khi cộng/trừ uy tín của chuyến đó.
+     */
+    public void snapshotTripRateIfAbsent(String tripId, String driverId) {
+        if (tripId == null || tripId.isBlank() || driverId == null || driverId.isBlank()) {
+            return;
+        }
+        String key = REDIS_KEY_TRIP_COMMISSION_PREFIX + tripId;
+        try {
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+                return;
+            }
+            DriverProfile profile = driverProfileRepository.findById(driverId)
+                    .or(() -> driverProfileRepository.findByUserId(driverId))
+                    .orElse(null);
+            if (profile == null) {
+                return;
+            }
+            BigDecimal rate = calculateCommissionRate(profile);
+            redisTemplate.opsForValue().setIfAbsent(key, rate.toPlainString(), TRIP_RATE_TTL);
+        } catch (Exception e) {
+            log.warn("[CommissionService] Cannot snapshot commission rate for tripId={}: {}", tripId, e.getMessage());
+        }
+    }
+
+    /**
+     * Lấy tỷ lệ hoa hồng đồng nhất theo tripId (ưu tiên snapshot Redis; chưa có thì SETNX khóa luôn).
+     * Nếu tripId null hoặc Redis lỗi thì fallback tính trực tiếp từ DriverProfile.
+     */
+    public BigDecimal resolveTripCommissionRate(String tripId, DriverProfile driverProfile) {
+        if (tripId == null || tripId.isBlank()) {
+            return calculateCommissionRate(driverProfile);
+        }
+        String key = REDIS_KEY_TRIP_COMMISSION_PREFIX + tripId;
+        try {
+            BigDecimal existing = parseCachedRate(redisTemplate.opsForValue().get(key));
+            if (existing != null) {
+                return existing;
+            }
+            BigDecimal calculated = calculateCommissionRate(driverProfile);
+            Boolean inserted = redisTemplate.opsForValue().setIfAbsent(key, calculated.toPlainString(), TRIP_RATE_TTL);
+            if (Boolean.TRUE.equals(inserted)) {
+                return calculated;
+            }
+            // Thread khác vừa ghi trước đó => đọc lại đúng giá trị thắng cuộc để đồng nhất 2 luồng
+            BigDecimal winner = parseCachedRate(redisTemplate.opsForValue().get(key));
+            return winner != null ? winner : calculated;
+        } catch (Exception e) {
+            log.warn("[CommissionService] Cannot resolve trip commission rate from Redis for tripId={}: {}. Falling back to live calculation.",
+                    tripId, e.getMessage());
+            return calculateCommissionRate(driverProfile);
+        }
+    }
+
+    private BigDecimal parseCachedRate(Object cached) {
+        if (cached == null) {
+            return null;
+        }
+        try {
+            if (cached instanceof BigDecimal bd) {
+                return scaleRate(bd);
+            }
+            return scaleRate(new BigDecimal(cached.toString().trim()));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * Hàm thuần dùng chung cho tính toán thực tế và mô phỏng.
      */
     public static BigDecimal calculateRate(CommissionConfigResponse config, double rating, int reputation) {
@@ -221,9 +291,16 @@ public class CommissionService {
      * Tra cứu chi tiết hoa hồng và mức chiết khấu của một tài xế.
      */
     public DriverCommissionRateResponse getDriverCommissionDetails(String driverId) {
+        return getDriverCommissionDetails(driverId, null);
+    }
+
+    /**
+     * Tra cứu chi tiết hoa hồng của tài xế, có thể truyền tripId để lấy đúng rate snapshot của chuyến.
+     */
+    public DriverCommissionRateResponse getDriverCommissionDetails(String driverId, String tripId) {
         DriverProfile profile = findProfileByUserId(driverId);
         CommissionConfigResponse config = getCommissionConfig();
-        BigDecimal finalRate = calculateCommissionRate(profile);
+        BigDecimal finalRate = resolveTripCommissionRate(tripId, profile);
 
         BigDecimal discountPercent = config.getBaseRate().subtract(finalRate)
                 .multiply(BigDecimal.valueOf(100))

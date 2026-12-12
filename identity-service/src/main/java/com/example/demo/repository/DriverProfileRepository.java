@@ -6,6 +6,7 @@ import com.example.demo.entity.User;
 import com.example.demo.enums.DriverStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -41,6 +42,25 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
     long countByStatusAndCccdIsNotNull(DriverStatus status);
     List<DriverProfile> findAllByStatusAndCccdIsNotNull(DriverStatus status);
     List<DriverProfile> findByStatusAndReputationScoreLessThan(DriverStatus status, Integer reputationScore);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE driver_profile
+            SET reputation_score = LEAST(100, GREATEST(0, COALESCE(reputation_score, 80) + :delta)),
+                updated_at = NOW()
+            WHERE id = :driverId OR user_id = :driverId
+            """, nativeQuery = true)
+    int adjustReputationScore(@Param("driverId") String driverId, @Param("delta") int delta);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE driver_profile
+            SET system_debt = COALESCE(system_debt, 0) + :debtDelta,
+                total_driver_rides = COALESCE(total_driver_rides, 0) + 1,
+                updated_at = NOW()
+            WHERE id = :id
+            """, nativeQuery = true)
+    int recordBookingCompletedStats(@Param("id") String id, @Param("debtDelta") java.math.BigDecimal debtDelta);
 
     @Query(value = """
         SELECT * FROM driver_profile dp 

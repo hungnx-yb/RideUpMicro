@@ -259,9 +259,11 @@ public class DriverController {
     }
 
     @GetMapping("/internal/{driverId}/commission-rate")
-    public ApiResponse<DriverCommissionRateResponse> getCommissionRateInternal(@PathVariable String driverId) {
+    public ApiResponse<DriverCommissionRateResponse> getCommissionRateInternal(
+            @PathVariable String driverId,
+            @RequestParam(value = "tripId", required = false) String tripId) {
         return ApiResponse.<DriverCommissionRateResponse>builder()
-                .result(commissionService.getDriverCommissionDetails(driverId))
+                .result(commissionService.getDriverCommissionDetails(driverId, tripId))
                 .message("Driver commission rate retrieved successfully")
                 .build();
     }
