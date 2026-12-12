@@ -461,24 +461,17 @@ export default function DriverTripsScreen({ navigation, route }) {
   refreshBookingsRef.current = refreshBookings;
 
   // Approve a booking
-  const handleApproveBooking = (bookingId, userName) => {
-    Alert.alert('Xác nhận duyệt', `Bạn muốn duyệt khách "${userName || 'Khách hàng'}"?`, [
-      { text: 'Huỷ', style: 'cancel' },
-      {
-        text: 'Duyệt', style: 'default', onPress: async () => {
-          setActionLoading(bookingId);
-          try {
-            await apiService.approveBooking(bookingId);
-            Alert.alert('Thành công', 'Đã duyệt khách thành công!');
-            await refreshBookings();
-          } catch (e) {
-            Alert.alert('Lỗi', e?.response?.data?.message || 'Không thể duyệt.');
-          } finally {
-            setActionLoading(null);
-          }
-        }
-      }
-    ]);
+  // Duyệt khách ngay, không hỏi xác nhận
+  const handleApproveBooking = async (bookingId) => {
+    setActionLoading(bookingId);
+    try {
+      await apiService.approveBooking(bookingId);
+      await refreshBookings();
+    } catch (e) {
+      Alert.alert('Lỗi', e?.response?.data?.message || 'Không thể duyệt.');
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   // Reject a booking
@@ -825,21 +818,6 @@ export default function DriverTripsScreen({ navigation, route }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                 <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.seatCount} ghế</Text>
               </View>
-              {item.totalAmount != null && (
-                <Text style={[styles.bookingSub, { color: COLORS.text, marginTop: 4 }]}>
-                  <Text style={{ color: COLORS.textMuted }}>Tổng tiền: </Text>
-                  {formatMoney(item.totalAmount)}
-                </Text>
-              )}
-              {!isWaiting && !!(item.passengerPhone || item.userPhone) && (
-                <TouchableOpacity
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
-                  onPress={() => Linking.openURL(`tel:${item.passengerPhone || item.userPhone}`)}
-                >
-                  <Ionicons name="call-outline" size={12} color={COLORS.textMuted} />
-                  <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.passengerPhone || item.userPhone}</Text>
-                </TouchableOpacity>
-              )}
             </View>
           </View>
           <View style={[styles.bookingStatusBadge, { backgroundColor: bStatus.bg }]}>
