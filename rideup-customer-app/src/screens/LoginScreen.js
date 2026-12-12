@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -14,6 +14,10 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiService } from '../services/apiService';
+import LogoLoadingOverlay, { LOGO_ANIMATION_MS } from '../components/LogoLoadingOverlay';
+
+// Màn chờ logo chạy đủ một lượt trước khi chuyển màn
+const MIN_LOADING_MS = LOGO_ANIMATION_MS;
 
 const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' };
 const SIZES = { base: 8, small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 32 };
@@ -22,6 +26,9 @@ const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  // Vị trí logo trên màn đăng nhập: màn chờ bắt đầu từ đây rồi dịch logo xuống giữa màn hình
+  const logoRef = useRef(null);
+  const [logoRect, setLogoRect] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [forgotModalVisible, setForgotModalVisible] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -74,7 +81,16 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
     setErrorMsg('');
+    const rect = await new Promise((resolve) => {
+      if (!logoRef.current?.measureInWindow) return resolve(null);
+      logoRef.current.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
+    });
+    setLogoRect(rect);
     setLoading(true);
+    let navigated = false;
+    const startedAt = Date.now();
+    const waitMinLoading = () => new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt))));
 
     try {
       const response = await apiService.login(email, password);
@@ -82,6 +98,8 @@ const LoginScreen = ({ navigation }) => {
       if (response.data.code === 1000) {
         const token = response.data.result.token;
         await AsyncStorage.setItem('accessToken', token);
+        await waitMinLoading();
+        navigated = true;
         navigation.replace('Main');
       } else {
         setErrorMsg(response.data.message || 'Sai thông tin đăng nhập');
@@ -96,7 +114,11 @@ const LoginScreen = ({ navigation }) => {
         setErrorMsg(backendMsg);
       }
     } finally {
-      setLoading(false);
+      // Đã chuyển màn: giữ màn logo đến khi màn Đăng nhập bị gỡ
+      if (!navigated) {
+        await waitMinLoading();
+        setLoading(false);
+      }
     }
   };
 
@@ -104,11 +126,17 @@ const LoginScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.content}>
         <View style={styles.headerContainer}>
-          <Image source={require('../../assets/images/vinflash-logo.png')} style={styles.logoImage} resizeMode="contain" accessibilityLabel="VINFLASH" />
-          <Text style={styles.subText}>Cùng nhau đi muôn nơi</Text>
+          <Image
+            ref={logoRef}
+            source={require('../../assets/images/vinflash-logo.png')}
+            style={[styles.logoImage, loading && { opacity: 0 }]}
+            resizeMode="contain"
+            accessibilityLabel="VINFLASH"
+          />
+          <Text style={[styles.subText, loading && { opacity: 0 }]}>Cùng nhau đi muôn nơi</Text>
         </View>
 
-        <View style={styles.formContainer}>
+        <View style={[styles.formContainer, loading && { opacity: 0 }]}>
           {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
           
           <View style={styles.inputContainer}>
@@ -194,6 +222,8 @@ const LoginScreen = ({ navigation }) => {
           </View>
         </View>
       </Modal>
+
+      <LogoLoadingOverlay visible={loading} fromRect={logoRect} />
     </SafeAreaView>
   );
 };
