@@ -818,6 +818,16 @@ export default function DriverTripsScreen({ navigation, route }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                 <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.seatCount} ghế</Text>
               </View>
+              {/* Số điện thoại chỉ hiện khi khách đã được duyệt */}
+              {isConfirmed && !!(item.passengerPhone || item.userPhone) && (
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
+                  onPress={() => Linking.openURL(`tel:${item.passengerPhone || item.userPhone}`)}
+                >
+                  <Ionicons name="call-outline" size={12} color={COLORS.textMuted} />
+                  <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.passengerPhone || item.userPhone}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
           <View style={[styles.bookingStatusBadge, { backgroundColor: bStatus.bg }]}>
