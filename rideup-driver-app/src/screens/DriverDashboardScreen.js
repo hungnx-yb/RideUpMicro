@@ -95,9 +95,8 @@ const buildDashboardStats = (statsRes, profitRes, driverRating) => {
   const totalRevenue = Number(profit?.grossRevenue) || 0;
   const totalCommission = Number(profit?.totalCommission) || 0;
   const totalOffset = Number(profit?.totalOffset) || 0;
-  const netProfit = profit?.netProfit != null
-    ? Math.max(0, Number(profit.netProfit) || 0)
-    : Math.max(0, totalRevenue - totalCommission - totalOffset);
+  // Lợi nhuận = Doanh thu - Hoa hồng (cấn trừ bản chất là thu hoa hồng, không trừ lần nữa)
+  const netProfit = Math.max(0, totalRevenue - totalCommission);
 
 return {
   totalRevenue,
@@ -481,7 +480,7 @@ export default function DriverDashboardScreen() {
           else if (dc < 0) debtReduced += Math.abs(dc);
         });
 
-        const netTotal = Math.max(0, grossTotal - commissionTotal - offsetTotal);
+        const netTotal = Math.max(0, grossTotal - commissionTotal);
         return {
           ...trip,
           startProvinceName: currentProvinceMap[trip.startProvinceId] || trip.startAddressText || 'Điểm đón',
@@ -874,13 +873,6 @@ export default function DriverDashboardScreen() {
             <View style={styles.revenueBreakdownItem}>
               <Text style={styles.revenueBreakdownLabel}>Hoa hồng</Text>
               <Text style={styles.revenueBreakdownVal}>−{formatMoney(stats.totalCommission)}</Text>
-            </View>
-            <View style={styles.revenueBreakdownDivider} />
-            <View style={styles.revenueBreakdownItem}>
-              <Text style={styles.revenueBreakdownLabel}>Cấn trừ</Text>
-              <Text style={styles.revenueBreakdownVal}>
-                {stats.totalOffset > 0 ? `−${formatMoney(stats.totalOffset)}` : '0 đ'}
-              </Text>
             </View>
           </View>
 
@@ -1846,12 +1838,6 @@ export default function DriverDashboardScreen() {
                             <Text style={styles.historyMetricLabel}>Hoa hồng</Text>
                             <Text style={[styles.historyMetricVal, { color: '#D97706' }]}>
                               −{formatMoney(trip.commissionTotal)}
-                            </Text>
-                          </View>
-                          <View style={styles.historyMetricBox}>
-                            <Text style={styles.historyMetricLabel}>Cấn trừ</Text>
-                            <Text style={[styles.historyMetricVal, { color: '#059669' }]}>
-                              {trip.offsetTotal > 0 ? `−${formatMoney(trip.offsetTotal)}` : '0 đ'}
                             </Text>
                           </View>
                           <View style={styles.historyMetricBox}>

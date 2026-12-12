@@ -115,7 +115,8 @@ public class DebtLedgerService {
         if (gross == null) gross = BigDecimal.ZERO;
         if (commission == null) commission = BigDecimal.ZERO;
         if (offset == null) offset = BigDecimal.ZERO;
-        BigDecimal net = gross.subtract(commission).subtract(offset).max(BigDecimal.ZERO);
+        // Cấn trừ bản chất là thu hoa hồng nên lợi nhuận chỉ = doanh thu - hoa hồng
+        BigDecimal net = gross.subtract(commission).max(BigDecimal.ZERO);
 
         return DriverProfitSummaryResponse.builder()
                 .grossRevenue(gross)
