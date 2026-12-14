@@ -51,17 +51,6 @@ public class IdentityServiceConsumer {
 
             if (driverProfile != null) {
                 driverProfile.setDriverRating(event.getAverageRating());
-
-                // Thưởng +1 điểm uy tín nếu đánh giá đạt 5 sao (tối đa 100)
-                if (event.getAverageRating() >= 5.0) {
-                    int currentRep = driverProfile.getReputationScore();
-                    if (currentRep < 100) {
-                        driverProfile.setReputationScore(currentRep + 1);
-                        log.info("[Kafka][Reputation] Rewarded +1 reputation for 5-star rating to driver {}. New score: {}",
-                                event.getDriverId(), driverProfile.getReputationScore());
-                    }
-                }
-
                 driverProfileRepository.save(driverProfile);
                 log.info("[Kafka] Updated driver rating to {} for driverId: {}",
                         event.getAverageRating(), event.getDriverId());

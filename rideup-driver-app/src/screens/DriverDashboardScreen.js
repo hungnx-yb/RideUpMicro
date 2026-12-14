@@ -1713,9 +1713,6 @@ export default function DriverDashboardScreen() {
                   • +1 điểm: Hoàn thành chuyến đi (tối đa 100 điểm).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.success }]}>
-                  • +1 điểm: Nhận đánh giá trung bình đạt 5.0 sao.
-                </Text>
-                <Text style={[styles.policyBullet, { color: COLORS.success }]}>
                   • +1 điểm/ngày (00:00): Tự động phục hồi khi điểm uy tín đang dưới ngưỡng tối thiểu ({policyInfo.minAcceptScore} điểm).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
@@ -1851,16 +1848,6 @@ export default function DriverDashboardScreen() {
 
                       {isExpanded && (
                         <View style={styles.historyExpandBox}>
-                          <View style={styles.historyExpandSummary}>
-                            <Text style={styles.historyExpandSummaryText}>
-                              Cộng nợ: <Text style={{ color: '#DC2626', fontWeight: '800' }}>+{formatMoney(trip.debtAdded)}</Text>
-                              {'  •  '}
-                              Trừ nợ: <Text style={{ color: '#059669', fontWeight: '800' }}>−{formatMoney(trip.debtReduced)}</Text>
-                              {'  •  '}
-                              Được: <Text style={{ color: COLORS.primary, fontWeight: '800' }}>{formatMoney(trip.netTotal)}</Text>
-                            </Text>
-                          </View>
-
                           {trip.transactions.length === 0 ? (
                             <Text style={{ fontSize: 12, color: COLORS.textMuted, fontStyle: 'italic', paddingVertical: 6 }}>
                               Chuyến này chưa có biến động công nợ nào được ghi nhận.
@@ -1881,18 +1868,23 @@ export default function DriverDashboardScreen() {
                                   </View>
 
                                   {tx.grossAmount != null && (
-                                    <Text style={{ fontSize: 12, color: COLORS.text, marginBottom: 2 }}>
-                                      Giá vé: <Text style={{ fontWeight: '700' }}>{formatMoney(tx.grossAmount)}</Text>
-                                      {tx.commissionAmount != null
-                                        ? `  •  Hoa hồng (${(Number(tx.commissionRate || 0) * 100).toFixed(1)}%): ${formatMoney(tx.commissionAmount)}`
-                                        : ''}
-                                    </Text>
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                                      <Text style={{ fontSize: 12, color: COLORS.textMuted }}>Giá vé</Text>
+                                      <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{formatMoney(tx.grossAmount)}</Text>
+                                    </View>
+                                  )}
+
+                                  {tx.commissionAmount != null && (
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                                      <Text style={{ fontSize: 12, color: COLORS.textMuted }}>
+                                        Hoa hồng ({(Number(tx.commissionRate || 0) * 100).toFixed(1)}%)
+                                      </Text>
+                                      <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{formatMoney(tx.commissionAmount)}</Text>
+                                    </View>
                                   )}
 
                                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
-                                    <Text style={{ fontSize: 12, color: COLORS.textMuted }}>
-                                      Nợ: {formatMoney(tx.debtBefore)} → <Text style={{ fontWeight: '700', color: COLORS.text }}>{formatMoney(tx.debtAfter)}</Text>
-                                    </Text>
+                                    <Text style={{ fontSize: 12, color: COLORS.textMuted }}>Biến động nợ</Text>
                                     <Text style={{
                                       fontSize: 13,
                                       fontWeight: '800',
