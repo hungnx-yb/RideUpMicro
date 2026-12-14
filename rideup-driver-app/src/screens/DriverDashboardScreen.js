@@ -615,36 +615,24 @@ export default function DriverDashboardScreen() {
 
       setUpcomingTrips(validUpcomingTrips);
 
-      // 2. Gọi song song các request booking và modification cho tất cả chuyến xe đang mở
+      // 2. Gọi song song các request booking cho tất cả chuyến xe đang mở
       const activeTripsList = uniqueTrips.filter(t => t.status === 'OPEN' || t.status === 'FULL');
       if (activeTripsList.length > 0) {
         const tripBookedSeatsMap = {};
-        const [bookingResponses, modResponses] = await Promise.all([
-          Promise.all(
-            activeTripsList.map(trip =>
-              apiService.getBookingsByTripId(trip.id)
-                .then(bookingRes => {
-                  const bookings = bookingRes?.data?.result || [];
-                  const approved = bookings.filter(b => ['CONFIRMED', 'COMPLETED'].includes(b.status));
-                  const bookedSeats = approved.reduce((sum, b) => sum + (b.seatCount || 1), 0);
-                  tripBookedSeatsMap[trip.id] = bookedSeats;
-                  const waiting = bookings.filter(b => b.status === 'WAITING_DRIVER_APPROVAL');
-                  return waiting.map(b => ({ ...b, tripDetails: trip }));
-                })
-                .catch(() => [])
-            )
-          ),
-          Promise.all(
-            activeTripsList.map(trip =>
-              apiService.getPendingModificationsByTrip(trip.id)
-                .then(modRes => {
-                  const mods = modRes?.data?.result || [];
-                  return mods.map(m => ({ ...m, tripDetails: trip }));
-                })
-                .catch(() => [])
-            )
+        const bookingResponses = await Promise.all(
+          activeTripsList.map(trip =>
+            apiService.getBookingsByTripId(trip.id)
+              .then(bookingRes => {
+                const bookings = bookingRes?.data?.result || [];
+                const approved = bookings.filter(b => ['CONFIRMED', 'COMPLETED'].includes(b.status));
+                const bookedSeats = approved.reduce((sum, b) => sum + (b.seatCount || 1), 0);
+                tripBookedSeatsMap[trip.id] = bookedSeats;
+                const waiting = bookings.filter(b => b.status === 'WAITING_DRIVER_APPROVAL');
+                return waiting.map(b => ({ ...b, tripDetails: trip }));
+              })
+              .catch(() => [])
           )
-        ]);
+        );
         setDashboardTripSeats(tripBookedSeatsMap);
 
         // De-duplicate bookings list by id
@@ -657,21 +645,9 @@ export default function DriverDashboardScreen() {
           }
         }
         setPendingRequests(uniqueBookings);
-
-        // De-duplicate modifications list by id
-        const uniqueMods = [];
-        const seenModIds = new Set();
-        for (const m of modResponses.flat()) {
-          if (m && m.id && !seenModIds.has(String(m.id))) {
-            seenModIds.add(String(m.id));
-            uniqueMods.push(m);
-          }
-        }
-        setPendingModifications(uniqueMods);
       } else {
         setDashboardTripSeats({});
         setPendingRequests([]);
-        setPendingModifications([]);
       }
 
     } catch (error) {
@@ -1047,125 +1023,6 @@ export default function DriverDashboardScreen() {
             <Text style={styles.emptyTicketTitle}>Chưa có chuyến đi nào</Text>
             <Text style={styles.emptyTicketSub}>Tạo ngay chuyến đi mới để bắt đầu nhận khách</Text>
           </TouchableOpacity>
-        )}
-
-        {/* CẢNH BÁO YÊU CẦU ĐỔI LỘ TRÌNH TỪ KHÁCH HÀNG */}
-        {pendingModifications.length > 0 && (
-          <View style={[styles.pendingSection, { marginTop: 24 }]}>
-            <View style={styles.modSectionHeaderRow}>
-              <View style={styles.modSectionBadge}>
-                <Ionicons name="swap-horizontal" size={16} color="#B45309" />
-              </View>
-              <Text style={styles.pendingModTitle}>YÊU CẦU ĐỔI LỘ TRÌNH ({pendingModifications.length})</Text>
-            </View>
-
-            {pendingModifications.map((mod, idx) => {
-              const expireDate = mod.expiresAt ? new Date(mod.expiresAt) : null;
-              const fallbackMins = policyInfo?.bookingModificationResponseMinutes || 15;
-              const expireText = expireDate ? expireDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : `${fallbackMins} phút`;
-
-              return (
-                <View key={`mod-${mod.id || idx}-${idx}`} style={styles.pendingModCard}>
-                  {/* Header */}
-                  <View style={styles.pendingModHeader}>
-                    <View style={styles.modTimerRow}>
-                      <Ionicons name="time" size={14} color="#D97706" />
-                      <Text style={styles.pendingModTimer}>Chờ duyệt (Hết hạn lúc {expireText})</Text>
-                    </View>
-                    <View style={styles.modCodeBadge}>
-                      <Text style={styles.modCodeBadgeText}>MÃ: {(mod.bookingId || '').substring(0, 8).toUpperCase()}</Text>
-                    </View>
-                  </View>
-
-                  {/* Body: Before vs After Comparison */}
-                  <View style={styles.pendingModBody}>
-                    {(mod.newPassengerName || mod.newPassengerPhone) && (
-                      <View style={styles.modPassengerInfo}>
-                        <Ionicons name="person-circle-outline" size={16} color={COLORS.primary} />
-                        <Text style={styles.modPassengerName}>{mod.newPassengerName || 'Hành khách'}</Text>
-                        {!!mod.newPassengerPhone && (
-                          <Text style={styles.modPassengerPhone}> • {mod.newPassengerPhone}</Text>
-                        )}
-                      </View>
-                    )}
-
-                    {/* Diff: Pickup Comparison */}
-                    <View style={styles.diffBox}>
-                      <View style={styles.diffHeaderRow}>
-                        <Ionicons name="location" size={15} color={COLORS.primary} />
-                        <Text style={styles.diffSectionTitle}>ĐIỂM ĐÓN</Text>
-                      </View>
-                      <View style={styles.diffItemOld}>
-                        <Text style={styles.diffLabelOld}>Cũ:</Text>
-                        <Text style={styles.diffTextOld} numberOfLines={2}>
-                          {mod.oldPickupAddressText || 'Địa chỉ cũ'}
-                        </Text>
-                      </View>
-                      <View style={styles.diffItemNew}>
-                        <Ionicons name="arrow-forward" size={14} color={COLORS.success} style={{ marginTop: 2, marginRight: 4 }} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.diffLabelNew}>Mới đề xuất:</Text>
-                          <Text style={styles.diffTextNew} numberOfLines={2}>
-                            {mod.newPickupAddressText}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Diff: Dropoff Comparison */}
-                    <View style={[styles.diffBox, { marginTop: 10 }]}>
-                      <View style={styles.diffHeaderRow}>
-                        <Ionicons name="flag" size={15} color={COLORS.warning} />
-                        <Text style={[styles.diffSectionTitle, { color: COLORS.warning }]}>ĐIỂM TRẢ</Text>
-                      </View>
-                      <View style={styles.diffItemOld}>
-                        <Text style={styles.diffLabelOld}>Cũ:</Text>
-                        <Text style={styles.diffTextOld} numberOfLines={2}>
-                          {mod.oldDropoffAddressText || 'Địa chỉ cũ'}
-                        </Text>
-                      </View>
-                      <View style={styles.diffItemNew}>
-                        <Ionicons name="arrow-forward" size={14} color={COLORS.success} style={{ marginTop: 2, marginRight: 4 }} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.diffLabelNew}>Mới đề xuất:</Text>
-                          <Text style={styles.diffTextNew} numberOfLines={2}>
-                            {mod.newDropoffAddressText}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Customer note / reason */}
-                    {!!mod.newNote && (
-                      <View style={styles.modNoteBox}>
-                        <Ionicons name="chatbubble-ellipses-outline" size={14} color="#64748B" />
-                        <Text style={styles.modNoteText}>Khách nhắn: "{mod.newNote}"</Text>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* Actions */}
-                  <View style={styles.pendingModActions}>
-                    <TouchableOpacity
-                      style={styles.btnModReject}
-                      onPress={() => handleOpenRejectModification(mod)}
-                      disabled={actionLoading}
-                    >
-                      <Text style={styles.btnModRejectText}>TỪ CHỐI</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.btnModApprove}
-                      onPress={() => handleApproveModification(mod.id)}
-                      disabled={actionLoading}
-                    >
-                      <Ionicons name="checkmark" size={16} color="#fff" />
-                      <Text style={styles.btnModApproveText}>ĐỒNG Ý ĐỔI</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
         )}
 
         {/* CẢNH BÁO YÊU CẦU CHỜ DUYỆT (DI CHUYỂN XUỐNG DƯỚI) */}

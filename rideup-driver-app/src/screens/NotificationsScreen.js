@@ -134,14 +134,27 @@ const resolveNotificationDeeplink = (item) => {
     };
   }
 
-  // B. Yêu cầu đặt chỗ mới hoặc đổi lộ trình chờ duyệt -> Màn hình Dashboard
+  // B1. Yêu cầu đổi lộ trình / sửa vé -> Mở thẳng chi tiết chuyến tương ứng (DriverTrips)
   if (
-    notiType === 'BOOKING_WAITING_APPROVAL' ||
     notiType === 'BOOKING_MODIFICATION_REQUESTED' ||
-    titleLower.includes('yêu cầu đặt xe') ||
-    titleLower.includes('chờ duyệt') ||
     titleLower.includes('đổi điểm đón') ||
     titleLower.includes('lộ trình')
+  ) {
+    return {
+      screen: 'DriverTrips',
+      params: {
+        tripId: metadata.tripId,
+        openAt: Date.now(),
+      },
+      label: 'Xem chi tiết chuyến',
+    };
+  }
+
+  // B2. Yêu cầu đặt chỗ mới chờ duyệt -> Màn hình Dashboard
+  if (
+    notiType === 'BOOKING_WAITING_APPROVAL' ||
+    titleLower.includes('yêu cầu đặt xe') ||
+    titleLower.includes('chờ duyệt')
   ) {
     return { screen: 'Dashboard', label: 'Xem trên Trang chủ' };
   }
