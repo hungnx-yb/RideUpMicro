@@ -134,11 +134,14 @@ const resolveNotificationDeeplink = (item) => {
     };
   }
 
-  // B1. Yêu cầu đổi lộ trình / sửa vé -> Mở thẳng chi tiết chuyến tương ứng (DriverTrips)
+  // B. Yêu cầu đặt xe mới hoặc đổi lộ trình / sửa vé -> Mở thẳng chi tiết chuyến tương ứng (DriverTrips)
   if (
     notiType === 'BOOKING_MODIFICATION_REQUESTED' ||
+    notiType === 'BOOKING_WAITING_APPROVAL' ||
     titleLower.includes('đổi điểm đón') ||
-    titleLower.includes('lộ trình')
+    titleLower.includes('lộ trình') ||
+    titleLower.includes('yêu cầu đặt xe') ||
+    titleLower.includes('chờ duyệt')
   ) {
     return {
       screen: 'DriverTrips',
@@ -148,15 +151,6 @@ const resolveNotificationDeeplink = (item) => {
       },
       label: 'Xem chi tiết chuyến',
     };
-  }
-
-  // B2. Yêu cầu đặt chỗ mới chờ duyệt -> Màn hình Dashboard
-  if (
-    notiType === 'BOOKING_WAITING_APPROVAL' ||
-    titleLower.includes('yêu cầu đặt xe') ||
-    titleLower.includes('chờ duyệt')
-  ) {
-    return { screen: 'Dashboard', label: 'Xem trên Trang chủ' };
   }
 
   // C. Đặt chỗ xác nhận, hoàn thành, hủy -> Màn Quản lý chuyến xe (DriverTrips)
