@@ -882,8 +882,8 @@ export default function DriverTripsScreen({ navigation, route }) {
 
         {/* ── Action Buttons ── */}
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-          {/* Nút xem & duyệt yêu cầu chỉnh sửa booking */}
-          {!!pendingMod && (
+          {/* Nút xem & duyệt yêu cầu chỉnh sửa booking (chỉ hiện khi chuyến còn OPEN/FULL) */}
+          {!!pendingMod && canApprove && (
             <TouchableOpacity
               style={{
                 flexDirection: 'row',
