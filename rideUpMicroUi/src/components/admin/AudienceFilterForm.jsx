@@ -4,8 +4,8 @@ import { inputClass } from "./AdminUi";
 
 const ROLE_OPTIONS = [
   { value: "ALL", label: "Tất cả người dùng" },
-  { value: "DRIVER", label: "Chỉ Tài xế" },
-  { value: "CUSTOMER", label: "Chỉ Hành khách" },
+  { value: "DRIVER", label: "Tài xế" },
+  { value: "CUSTOMER", label: "Hành khách" },
 ];
 
 /**
