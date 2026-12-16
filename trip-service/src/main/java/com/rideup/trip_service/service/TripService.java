@@ -29,6 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
+import com.rideup.trip_service.dto.event.DriverReputationPenaltyEvent;
 import com.rideup.trip_service.dto.event.TripCancelledEvent;
 import com.rideup.trip_service.kafka.producer.TripServicePublisher;
 import java.time.LocalDateTime;
@@ -39,6 +40,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TripService {
+
+    static final int PENALTY_DRIVER_CANCEL_WITH_PASSENGERS = 5;
 
     TripRepository tripRepository;
     ModelMapper modelMapper;
@@ -156,6 +159,9 @@ public class TripService {
             if (trip.getStatus() == TripStatus.COMPLETED) {
                 throw new AppException(ErrorCode.CANNOT_CANCEL_STARTED_TRIP);
             }
+            if (trip.getStatus() == TripStatus.CANCELED) {
+                return modelMapper.map(trip, TripResponse.class);
+            }
             trip.setStatus(TripStatus.CANCELED);
             trip.setCancelReason(request.getCancelReason() != null && !request.getCancelReason().isBlank()
                     ? request.getCancelReason()
@@ -174,6 +180,21 @@ public class TripService {
                     .build();
             tripServicePublisher.publishTripCancelled(event);
             applicationContext.getBean(TripRequestService.class).rejectPendingInvitationsByTrip(saved.getId());
+
+            boolean hasPassengers = saved.getSeatAvailable() != null
+                    && saved.getSeatTotal() != null
+                    && saved.getSeatAvailable() < saved.getSeatTotal();
+            if (hasPassengers && saved.getDriverId() != null) {
+                tripServicePublisher.publishDriverReputationPenalty(DriverReputationPenaltyEvent.builder()
+                        .eventId(UUID.randomUUID().toString())
+                        .correlationId(event.getCorrelationId())
+                        .driverId(saved.getDriverId())
+                        .tripId(saved.getId())
+                        .penaltyPoints(PENALTY_DRIVER_CANCEL_WITH_PASSENGERS)
+                        .reason(saved.getCancelReason())
+                        .createdAt(LocalDateTime.now())
+                        .build());
+            }
 
             return modelMapper.map(saved, TripResponse.class);
         }

@@ -712,6 +712,19 @@ export default function SearchRideScreen({ navigation, route }) {
       .catch(e => console.log('Fetch user info error:', e));
   }, []);
 
+  // Điền bù tên & SĐT khi getMyUserInfo() tải xong sau lúc modal đặt xe/đăng tin đã mở (vd: từ Dashboard directTrip)
+  useEffect(() => {
+    if (!currentUserInfo) return;
+    if (selectedTrip) {
+      setBookingPassengerName(prev => prev || currentUserInfo.fullName || '');
+      setBookingPassengerPhone(prev => prev || currentUserInfo.phoneNumber || '');
+    }
+    if (isRequestModalVisible) {
+      setRequestPassengerName(prev => prev || currentUserInfo.fullName || '');
+      setRequestPassengerPhone(prev => prev || currentUserInfo.phoneNumber || '');
+    }
+  }, [currentUserInfo, selectedTrip, isRequestModalVisible]);
+
   useEffect(() => {
     if (route?.params?.prefillInvitation && route?.params?.tripRequest) {
       const { prefillInvitation, tripRequest } = route.params;

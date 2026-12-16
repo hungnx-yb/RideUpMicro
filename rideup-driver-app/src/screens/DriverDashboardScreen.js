@@ -1573,6 +1573,9 @@ export default function DriverDashboardScreen() {
                   • +1 điểm/ngày (00:00): Tự động phục hồi khi điểm uy tín đang dưới ngưỡng tối thiểu ({policyInfo.minAcceptScore} điểm).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
+                  • −5 điểm: Tài xế chủ động hủy chuyến khi đã có khách đặt (chuyến chưa có khách đặt không bị trừ điểm).
+                </Text>
+                <Text style={[styles.policyBullet, { color: COLORS.error }]}>
                   • −5 điểm: Chuyến đã có khách đặt nhưng quá {policyInfo.tripUnstartedAutoCancelMinutes} phút sau giờ khởi hành vẫn chưa bấm "Bắt đầu" (hệ thống tự hủy chuyến).
                 </Text>
                 <Text style={[styles.policyBullet, { color: COLORS.error }]}>
