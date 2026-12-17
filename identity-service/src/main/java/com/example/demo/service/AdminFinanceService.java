@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.request.admin.AdjustDriverDebtRequest;
 import com.example.demo.dto.request.admin.BroadcastAudienceRequest;
 import com.example.demo.dto.response.admin.BroadcastAudienceResponse;
 import com.example.demo.dto.response.admin.DebtTransactionResponse;
@@ -14,6 +15,7 @@ import com.example.demo.enums.DriverStatus;
 import com.example.demo.enums.Role;
 import com.example.demo.exception.AppException;
 import com.example.demo.exception.ErrorCode;
+import com.example.demo.kafka.producer.DebtReminderEventPublisher;
 import com.example.demo.repository.DebtTransactionRepository;
 import com.example.demo.repository.DriverProfileRepository;
 import com.example.demo.repository.UserRepository;
@@ -47,6 +49,8 @@ public class AdminFinanceService {
     DebtTransactionRepository debtTransactionRepository;
     UserRepository userRepository;
     CommissionService commissionService;
+    DebtLedgerService debtLedgerService;
+    DebtReminderEventPublisher debtReminderEventPublisher;
 
     @Transactional(readOnly = true)
     public FinanceSummaryResponse getFinanceSummary(LocalDate fromDate, LocalDate toDate, String paymentMethod) {
@@ -146,6 +150,61 @@ public class AdminFinanceService {
         return debtTransactionRepository.findTop100ByDriverUserIdOrderByCreatedAtDesc(driverUserId).stream()
                 .map(this::toTransactionResponse)
                 .toList();
+    }
+
+    /**
+     * ADM-FEAT-02: Admin điều chỉnh công nợ thủ công (cộng phạt vi phạm hoặc trừ bù khách bùng chuyến)
+     * và bắn Kafka event gửi thông báo tới tài xế.
+     */
+    @Transactional
+    public DriverDebtResponse adjustDriverDebt(String driverUserId, AdjustDriverDebtRequest request) {
+        if (request == null || request.getAmount() == null || request.getAmount().signum() == 0
+                || request.getReason() == null || request.getReason().isBlank()) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+
+        DriverProfile profile = driverProfileRepository.findByUserId(driverUserId)
+                .or(() -> driverProfileRepository.findById(driverUserId))
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+
+        BigDecimal debtBefore = profile.getSystemDebt() != null ? profile.getSystemDebt() : BigDecimal.ZERO;
+        BigDecimal debtAfter = debtBefore.add(request.getAmount());
+        if (debtAfter.compareTo(BigDecimal.ZERO) < 0) {
+            debtAfter = BigDecimal.ZERO;
+        }
+        BigDecimal actualDelta = debtAfter.subtract(debtBefore);
+
+        profile.setSystemDebt(debtAfter);
+        driverProfileRepository.save(profile);
+
+        String trimmedReason = request.getReason().trim();
+        String bookingId = request.getBookingId() != null && !request.getBookingId().isBlank()
+                ? request.getBookingId().trim()
+                : null;
+        String resolvedUserId = profile.getUser() != null ? profile.getUser().getId() : driverUserId;
+        BigDecimal creditLimit = resolveCreditLimit();
+
+        if (actualDelta.signum() != 0) {
+            debtLedgerService.recordDebtChange(
+                    profile,
+                    DebtTransactionType.ADJUSTMENT,
+                    bookingId,
+                    debtBefore,
+                    debtAfter,
+                    trimmedReason
+            );
+            debtReminderEventPublisher.publishDebtAdjusted(
+                    resolvedUserId,
+                    actualDelta,
+                    debtBefore,
+                    debtAfter,
+                    trimmedReason,
+                    bookingId
+            );
+            debtReminderEventPublisher.publishIfThresholdCrossed(resolvedUserId, debtBefore, debtAfter, creditLimit);
+        }
+
+        return toDebtResponse(profile, creditLimit);
     }
 
     /**

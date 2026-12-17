@@ -528,6 +528,56 @@ public class NotificationConsumer {
 		ack.acknowledge();
 	}
 
+	/**
+	 * Thông báo khi Admin điều chỉnh công nợ thủ công (trừ nợ bù khách bùng / cộng nợ phạt vi phạm).
+	 */
+	@RetryableTopic(exclude = {com.fasterxml.jackson.core.JsonProcessingException.class})
+	@KafkaListener(
+			topics = "${app.kafka.topics.driver-debt-adjusted:driver.debt.adjusted}",
+			groupId = "${spring.kafka.consumer.group-id}"
+	)
+	public void onDriverDebtAdjusted(String payload, Acknowledgment ack) throws Exception {
+		Map<String, String> event = objectMapper.readValue(payload, new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+		String driverUserId = event.get("driverUserId");
+		if (driverUserId != null && !driverUserId.isBlank()) {
+			java.math.BigDecimal delta = java.math.BigDecimal.ZERO;
+			try {
+				delta = new java.math.BigDecimal(event.getOrDefault("delta", "0"));
+			} catch (Exception ignored) {
+			}
+			boolean isDecrease = delta.signum() < 0;
+			String absDelta = formatVnd(delta.abs().toPlainString());
+			String debtAfter = formatVnd(event.getOrDefault("debtAfter", "0"));
+			String reason = event.getOrDefault("reason", "");
+			String bookingId = event.get("bookingId");
+
+			String title = isDecrease ? "Công nợ đã được điều chỉnh giảm" : "Công nợ đã được điều chỉnh tăng";
+			StringBuilder msg = new StringBuilder();
+			if (isDecrease) {
+				msg.append("Quản trị viên đã điều chỉnh giảm ").append(absDelta)
+						.append(" công nợ cho bạn (công nợ còn ").append(debtAfter).append(").");
+			} else {
+				msg.append("Quản trị viên đã điều chỉnh tăng ").append(absDelta)
+						.append(" vào công nợ của bạn (công nợ hiện tại ").append(debtAfter).append(").");
+			}
+			if (reason != null && !reason.isBlank()) {
+				msg.append(" Lý do: ").append(reason).append(".");
+			}
+			if (bookingId != null && !bookingId.isBlank()) {
+				msg.append(" Mã vé: ").append(bookingId).append(".");
+			}
+
+			notificationService.createNotification(
+					driverUserId,
+					title,
+					msg.toString(),
+					NotificationType.SYSTEM,
+					buildMetadata("type", "DEBT_ADJUSTMENT", "bookingId", bookingId, "debtAfter", event.get("debtAfter"))
+			);
+		}
+		ack.acknowledge();
+	}
+
 	private static String formatVnd(String amount) {
 		try {
 			java.text.NumberFormat nf = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));

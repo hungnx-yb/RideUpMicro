@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.request.admin.AdjustDriverDebtRequest;
 import com.example.demo.dto.request.admin.BroadcastAudienceRequest;
 import com.example.demo.dto.response.ApiResponse;
 import com.example.demo.dto.response.admin.BroadcastAudienceResponse;
@@ -56,6 +57,15 @@ public class AdminFinanceController {
     public ApiResponse<List<DebtTransactionResponse>> getDriverDebtTransactions(@PathVariable String driverUserId) {
         return ApiResponse.<List<DebtTransactionResponse>>builder()
                 .result(adminFinanceService.getDriverDebtTransactions(driverUserId))
+                .build();
+    }
+
+    @PostMapping("/finance/driver-debts/{driverUserId}/adjust")
+    public ApiResponse<DriverDebtResponse> adjustDriverDebt(
+            @PathVariable String driverUserId,
+            @RequestBody AdjustDriverDebtRequest request) {
+        return ApiResponse.<DriverDebtResponse>builder()
+                .result(adminFinanceService.adjustDriverDebt(driverUserId, request))
                 .build();
     }
 

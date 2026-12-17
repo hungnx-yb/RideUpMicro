@@ -37,6 +37,10 @@ public class DebtReminderEventPublisher {
     @Value("${app.kafka.topics.driver-debt-reminder:driver.debt.reminder}")
     String topic;
 
+    @NonFinal
+    @Value("${app.kafka.topics.driver-debt-adjusted:driver.debt.adjusted}")
+    String adjustedTopic;
+
     /**
      * Chỉ gửi khi nợ VỪA vượt ngưỡng (trước < ngưỡng <= sau) để không nhắc lặp mỗi cuốc.
      */
@@ -61,19 +65,41 @@ public class DebtReminderEventPublisher {
         event.put("creditLimit", creditLimit.toPlainString());
         event.put("createdAt", LocalDateTime.now().toString());
 
-        runAfterCommit(() -> send(driverUserId, event));
+        runAfterCommit(() -> send(topic, driverUserId, event));
+    }
+
+    /**
+     * Gửi thông báo khi Admin điều chỉnh công nợ thủ công (cộng phạt hoặc trừ bù khách bùng).
+     */
+    public void publishDebtAdjusted(String driverUserId, BigDecimal delta, BigDecimal debtBefore,
+                                    BigDecimal debtAfter, String reason, String bookingId) {
+        if (driverUserId == null || delta == null || delta.signum() == 0) {
+            return;
+        }
+        Map<String, String> event = new HashMap<>();
+        event.put("driverUserId", driverUserId);
+        event.put("delta", delta.toPlainString());
+        event.put("debtBefore", debtBefore != null ? debtBefore.toPlainString() : "0");
+        event.put("debtAfter", debtAfter != null ? debtAfter.toPlainString() : "0");
+        event.put("reason", reason != null ? reason : "");
+        if (bookingId != null && !bookingId.isBlank()) {
+            event.put("bookingId", bookingId.trim());
+        }
+        event.put("createdAt", LocalDateTime.now().toString());
+
+        runAfterCommit(() -> send(adjustedTopic, driverUserId, event));
     }
 
     private static boolean crossed(BigDecimal before, BigDecimal after, BigDecimal threshold) {
         return before.compareTo(threshold) < 0 && after.compareTo(threshold) >= 0;
     }
 
-    private void send(String key, Map<String, String> event) {
+    private void send(String targetTopic, String key, Map<String, String> event) {
         try {
-            kafkaTemplate.send(topic, key, objectMapper.writeValueAsString(event));
-            log.info("[Kafka] Published {} ({}) for user {}", topic, event.get("level"), key);
+            kafkaTemplate.send(targetTopic, key, objectMapper.writeValueAsString(event));
+            log.info("[Kafka] Published {} for user {}", targetTopic, key);
         } catch (Exception e) {
-            log.warn("[Kafka] Failed to publish {} for user {}: {}", topic, key, e.getMessage());
+            log.warn("[Kafka] Failed to publish {} for user {}: {}", targetTopic, key, e.getMessage());
         }
     }
 

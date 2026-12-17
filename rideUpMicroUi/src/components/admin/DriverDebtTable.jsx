@@ -1,4 +1,4 @@
-import { FaHistory } from "react-icons/fa";
+import { FaEdit, FaHistory } from "react-icons/fa";
 import { EmptyState, StatusBadge, formatVnd } from "./AdminUi";
 
 const STATUS_META = {
@@ -10,7 +10,7 @@ const STATUS_META = {
 /**
  * Sổ công nợ tài xế (Driver Debt Ledger).
  */
-function DriverDebtTable({ rows, onViewHistory }) {
+function DriverDebtTable({ rows, onViewHistory, onAdjustDebt }) {
   if (!rows.length) {
     return <EmptyState>Không có tài xế nào phù hợp bộ lọc.</EmptyState>;
   }
@@ -51,6 +51,13 @@ function DriverDebtTable({ rows, onViewHistory }) {
                 <td className="py-3 pr-3"><StatusBadge tone={meta.tone}>{meta.label}</StatusBadge></td>
                 <td className="py-3">
                   <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onAdjustDebt?.(row)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-2.5 py-1.5 text-xs font-bold text-orange-700 hover:bg-orange-100"
+                    >
+                      <FaEdit /> Điều chỉnh
+                    </button>
                     <button
                       type="button"
                       onClick={() => onViewHistory(row)}

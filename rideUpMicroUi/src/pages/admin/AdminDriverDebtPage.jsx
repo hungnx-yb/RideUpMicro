@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaExclamationTriangle, FaSearch, FaShieldAlt, FaUserLock } from "react-icons/fa";
 import AdminLayout from "../../components/admin/AdminLayout";
 import {
+  Button,
   Card,
   EmptyState,
   KpiCard,
@@ -14,6 +15,7 @@ import {
 } from "../../components/admin/AdminUi";
 import DriverDebtTable from "../../components/admin/DriverDebtTable";
 import {
+  adjustDriverDebtApi,
   getDriverDebtTransactionsApi,
   getDriverDebtsApi,
 } from "../../services/adminApi";
@@ -35,6 +37,12 @@ function AdminDriverDebtPage() {
   const [historyDriver, setHistoryDriver] = useState(null);
   const [historyRows, setHistoryRows] = useState([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [adjustDriver, setAdjustDriver] = useState(null);
+  const [adjustType, setAdjustType] = useState("DECREASE");
+  const [adjustAmount, setAdjustAmount] = useState("");
+  const [adjustBookingId, setAdjustBookingId] = useState("");
+  const [adjustReason, setAdjustReason] = useState("");
+  const [isAdjusting, setIsAdjusting] = useState(false);
   const { showToast, toastElement } = useToast();
 
   const loadDebts = useCallback(async () => {
@@ -86,6 +94,44 @@ function AdminDriverDebtPage() {
     }
   };
 
+
+  const openAdjustModal = (row) => {
+    setAdjustDriver(row);
+    setAdjustType("DECREASE");
+    setAdjustAmount("");
+    setAdjustBookingId("");
+    setAdjustReason("");
+  };
+
+  const handleAdjustSubmit = async (e) => {
+    e.preventDefault();
+    if (!adjustDriver?.userId) return;
+    const rawAmount = Number(String(adjustAmount).replace(/[^\d]/g, ""));
+    if (!rawAmount || rawAmount <= 0) {
+      showToast("Vui lòng nhập số tiền điều chỉnh lớn hơn 0", "error");
+      return;
+    }
+    if (!adjustReason.trim()) {
+      showToast("Vui lòng nhập lý do điều chỉnh công nợ", "error");
+      return;
+    }
+    const signedAmount = adjustType === "DECREASE" ? -rawAmount : rawAmount;
+    try {
+      setIsAdjusting(true);
+      await adjustDriverDebtApi(adjustDriver.userId, {
+        amount: signedAmount,
+        reason: adjustReason.trim(),
+        bookingId: adjustBookingId.trim() || null,
+      });
+      showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
+      setAdjustDriver(null);
+      await loadDebts();
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Không thể điều chỉnh công nợ"), "error");
+    } finally {
+      setIsAdjusting(false);
+    }
+  };
 
   return (
     <AdminLayout
@@ -144,6 +190,7 @@ function AdminDriverDebtPage() {
           <DriverDebtTable
             rows={filteredDebts}
             onViewHistory={openHistory}
+            onAdjustDebt={openAdjustModal}
           />
         )}
       </Card>
@@ -161,6 +208,7 @@ function AdminDriverDebtPage() {
                   <tr className="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
                     <th className="py-2 pr-3">Thời gian</th>
                     <th className="py-2 pr-3">Loại thanh toán</th>
+                    <th className="py-2 pr-3">Ghi chú</th>
                     <th className="py-2 pr-3 text-right">Giá trị vé</th>
                     <th className="py-2 pr-3 text-center">Hoa hồng</th>
                     <th className="py-2 pr-3 text-right">Biến động nợ</th>
@@ -171,10 +219,49 @@ function AdminDriverDebtPage() {
                   {historyRows.map((tx) => {
                     const meta = TX_TYPE_LABEL[tx.type] || { label: tx.type, tone: "slate" };
                     const change = Number(tx.debtChange || 0);
-                    return (
+                    const openAdjustModal = (row) => {
+    setAdjustDriver(row);
+    setAdjustType("DECREASE");
+    setAdjustAmount("");
+    setAdjustBookingId("");
+    setAdjustReason("");
+  };
+
+  const handleAdjustSubmit = async (e) => {
+    e.preventDefault();
+    if (!adjustDriver?.userId) return;
+    const rawAmount = Number(String(adjustAmount).replace(/[^\d]/g, ""));
+    if (!rawAmount || rawAmount <= 0) {
+      showToast("Vui lòng nhập số tiền điều chỉnh lớn hơn 0", "error");
+      return;
+    }
+    if (!adjustReason.trim()) {
+      showToast("Vui lòng nhập lý do điều chỉnh công nợ", "error");
+      return;
+    }
+    const signedAmount = adjustType === "DECREASE" ? -rawAmount : rawAmount;
+    try {
+      setIsAdjusting(true);
+      await adjustDriverDebtApi(adjustDriver.userId, {
+        amount: signedAmount,
+        reason: adjustReason.trim(),
+        bookingId: adjustBookingId.trim() || null,
+      });
+      showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
+      setAdjustDriver(null);
+      await loadDebts();
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Không thể điều chỉnh công nợ"), "error");
+    } finally {
+      setIsAdjusting(false);
+    }
+  };
+
+  return (
                       <tr key={tx.id} className="border-b border-slate-100">
                         <td className="py-2 pr-3 text-slate-600">{formatDateTime(tx.createdAt)}</td>
                         <td className="py-2 pr-3"><StatusBadge tone={meta.tone}>{meta.label}</StatusBadge></td>
+                        <td className="py-2 pr-3 text-xs text-slate-600">{tx.note || "—"}</td>
                         <td className="py-2 pr-3 text-right">{tx.grossAmount != null ? formatVnd(tx.grossAmount) : "—"}</td>
                         <td className="py-2 pr-3 text-right">
                           {tx.commissionAmount != null ? `${formatVnd(tx.commissionAmount)} (${(Number(tx.commissionRate) * 100).toFixed(1)}%)` : "—"}
@@ -190,6 +277,105 @@ function AdminDriverDebtPage() {
               </table>
             </div>
           )}
+        </ModalShell>
+      ) : null}
+
+      {adjustDriver ? (
+        <ModalShell
+          title={`Điều chỉnh công nợ - ${adjustDriver.fullName || adjustDriver.email}`}
+          onClose={() => !isAdjusting && setAdjustDriver(null)}
+          maxWidth="max-w-lg"
+        >
+          <form onSubmit={handleAdjustSubmit} className="space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+              <p className="text-slate-500">
+                Công nợ hiện tại:{" "}
+                <span className="font-extrabold text-slate-900">{formatVnd(adjustDriver.systemDebt)}</span>
+              </p>
+            </div>
+
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Loại điều chỉnh</span>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAdjustType("DECREASE")}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    adjustType === "DECREASE"
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  − Trừ nợ (Bù khách bùng)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdjustType("INCREASE")}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    adjustType === "INCREASE"
+                      ? "border-red-500 bg-red-50 text-red-700"
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  + Cộng nợ (Phạt vi phạm)
+                </button>
+              </div>
+            </div>
+
+            <label className="block">
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Số tiền điều chỉnh (VNĐ)</span>
+              <input
+                type="number"
+                min="1000"
+                step="1000"
+                required
+                value={adjustAmount}
+                onChange={(e) => setAdjustAmount(e.target.value)}
+                placeholder="Ví dụ: 50000"
+                className={`${inputClass} mt-1 w-full`}
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Mã đặt chỗ liên quan (tùy chọn)</span>
+              <input
+                value={adjustBookingId}
+                onChange={(e) => setAdjustBookingId(e.target.value)}
+                placeholder="Nhập bookingId nếu có"
+                className={`${inputClass} mt-1 w-full`}
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Lý do (sẽ gửi thông báo cho tài xế)</span>
+              <textarea
+                rows={3}
+                required
+                value={adjustReason}
+                onChange={(e) => setAdjustReason(e.target.value)}
+                placeholder={
+                  adjustType === "DECREASE"
+                    ? "VD: Hoàn trừ hoa hồng do khách đặt tiền mặt không lên xe"
+                    : "VD: Phạt vi phạm bấm hoàn thành chuyến nhưng không đón khách"
+                }
+                className={`${inputClass} mt-1 w-full`}
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isAdjusting}
+                onClick={() => setAdjustDriver(null)}
+              >
+                Hủy
+              </Button>
+              <Button type="submit" disabled={isAdjusting}>
+                {isAdjusting ? "Đang xử lý…" : "Xác nhận điều chỉnh"}
+              </Button>
+            </div>
+          </form>
         </ModalShell>
       ) : null}
       {toastElement}

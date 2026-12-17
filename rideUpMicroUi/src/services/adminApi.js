@@ -243,6 +243,11 @@ export async function getDriverDebtTransactionsApi(driverUserId) {
   return unwrapApiResponse(response) || [];
 }
 
+export async function adjustDriverDebtApi(driverUserId, payload) {
+  const response = await axiosClient.post(`/admin/finance/driver-debts/${driverUserId}/adjust`, payload);
+  return unwrapApiResponse(response);
+}
+
 // ---------- ADM-FEAT-02: Doanh thu (booking-service) ----------
 export async function getRevenueKpisApi({ fromDate, toDate, paymentMethod, driverCccd } = {}) {
   const response = await axiosClient.get(`${bookingAdminBase}/admin/analytics/revenue-kpis`, {
