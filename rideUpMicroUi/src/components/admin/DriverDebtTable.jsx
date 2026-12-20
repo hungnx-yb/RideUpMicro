@@ -31,7 +31,8 @@ function DriverDebtTable({ rows, onViewHistory, onAdjustDebt }) {
         <tbody>
           {rows.map((row) => {
             const meta = STATUS_META[row.debtStatus] || STATUS_META.NORMAL;
-            const ratio = row.creditLimit > 0 ? Math.min(100, (Number(row.systemDebt) / Number(row.creditLimit)) * 100) : 0;
+            const debtVal = Number(row.systemDebt || 0);
+            const ratio = row.creditLimit > 0 ? Math.max(0, Math.min(100, (debtVal / Number(row.creditLimit)) * 100)) : 0;
             return (
               <tr key={row.driverProfileId} className="border-b border-slate-100 align-top">
                 <td className="py-3 pr-3">
@@ -40,7 +41,11 @@ function DriverDebtTable({ rows, onViewHistory, onAdjustDebt }) {
                 <td className="py-3 pr-3 text-slate-600">{row.email || "—"}</td>
                 <td className="py-3 pr-3 text-slate-600">{row.phoneNumber || "—"}</td>
                 <td className="py-3 pr-3 text-right">
-                  <p className="font-extrabold text-slate-900">{formatVnd(row.systemDebt)}</p>
+                  {debtVal < 0 ? (
+                    <p className="font-extrabold text-emerald-600">Dư cấn trừ: {formatVnd(Math.abs(debtVal))}</p>
+                  ) : (
+                    <p className="font-extrabold text-slate-900">{formatVnd(debtVal)}</p>
+                  )}
                   <div className="ml-auto mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
                     <div
                       className={`h-full rounded-full ${ratio >= 100 ? "bg-red-500" : ratio >= 80 ? "bg-amber-500" : "bg-emerald-500"}`}

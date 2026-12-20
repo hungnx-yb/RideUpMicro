@@ -316,8 +316,8 @@ export default function WalletScreen({ navigation }) {
             </View>
           </View>
 
-          <Text style={[styles.debtAmount, { color: debt > 0 ? COLORS.danger : COLORS.text }]}>
-            {formatMoney(debt)}
+          <Text style={[styles.debtAmount, { color: debt > 0 ? COLORS.danger : debt < 0 ? COLORS.success : COLORS.text }]}>
+            {debt < 0 ? `Dư cấn trừ ${formatMoney(Math.abs(debt))}` : formatMoney(debt)}
           </Text>
 
           <View style={styles.progressSection}>
@@ -339,20 +339,23 @@ export default function WalletScreen({ navigation }) {
             Tự động cấn trừ khi khách thanh toán qua Stripe.
           </Text>
 
-          {debt > 0 && (
-            <TouchableOpacity
-              style={styles.primaryBtn}
-              onPress={handleDeposit}
-              disabled={processing}
-              activeOpacity={0.85}
-            >
-              {processing ? (
-                <ActivityIndicator color="#FFF" />
-              ) : (
-                <Text style={styles.primaryBtnText}>Thanh toán dư nợ ngay</Text>
-              )}
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={[
+              styles.primaryBtn,
+              (debt <= 0 || processing) && { backgroundColor: '#CBD5E1', shadowOpacity: 0, elevation: 0 },
+            ]}
+            onPress={handleDeposit}
+            disabled={debt <= 0 || processing}
+            activeOpacity={0.85}
+          >
+            {processing ? (
+              <ActivityIndicator color="#FFF" />
+            ) : (
+              <Text style={[styles.primaryBtnText, debt <= 0 && { color: '#64748B' }]}>
+                Thanh toán dư nợ ngay
+              </Text>
+            )}
+          </TouchableOpacity>
         </View>
 
         {/* =========================================================================

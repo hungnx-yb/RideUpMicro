@@ -95,7 +95,7 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
     List<DriverResponse> getDriverDetailList(@Param("driverIds") List<String> driverIds);
 
     // ===== ADM-FEAT-02: Thống kê công nợ =====
-    @Query("SELECT COALESCE(SUM(d.systemDebt), 0) FROM DriverProfile d")
+    @Query("SELECT COALESCE(SUM(d.systemDebt), 0) FROM DriverProfile d WHERE d.systemDebt > 0")
     java.math.BigDecimal sumOutstandingDebt();
 
     @Query("SELECT COUNT(d) FROM DriverProfile d WHERE d.systemDebt > 0")

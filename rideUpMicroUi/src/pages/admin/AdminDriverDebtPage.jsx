@@ -240,64 +240,7 @@ function AdminDriverDebtPage() {
                   {historyRows.map((tx) => {
                     const meta = TX_TYPE_LABEL[tx.type] || { label: tx.type, tone: "slate" };
                     const change = Number(tx.debtChange || 0);
-                    const openAdjustModal = (row) => {
-    setAdjustDriver(row);
-    setAdjustType("DECREASE");
-    setAdjustBookingCode("");
-    setAdjustReason("");
-    setAdjustPreview(null);
-  };
-
-  const handlePreviewAdjust = async (nextType = adjustType, nextCode = adjustBookingCode) => {
-    if (!adjustDriver?.userId || !nextCode.trim()) {
-      showToast("Vui lòng nhập mã đặt chỗ (bookingCode)", "error");
-      return;
-    }
-    try {
-      setIsPreviewingAdjust(true);
-      const preview = await previewAdjustDriverDebtApi(adjustDriver.userId, {
-        bookingCode: nextCode.trim(),
-        adjustmentType: nextType,
-      });
-      setAdjustPreview(preview);
-    } catch (error) {
-      setAdjustPreview(null);
-      showToast(getApiErrorMessage(error, "Không tìm thấy giao dịch hoa hồng phù hợp"), "error");
-    } finally {
-      setIsPreviewingAdjust(false);
-    }
-  };
-
-  const handleAdjustSubmit = async (e) => {
-    e.preventDefault();
-    if (!adjustDriver?.userId) return;
-    if (!adjustBookingCode.trim()) {
-      showToast("Vui lòng nhập mã đặt chỗ (bookingCode)", "error");
-      return;
-    }
-    if (!adjustReason.trim()) {
-      showToast("Vui lòng nhập lý do điều chỉnh công nợ", "error");
-      return;
-    }
-    try {
-      setIsAdjusting(true);
-      await adjustDriverDebtApi(adjustDriver.userId, {
-        adjustmentType: adjustType,
-        reason: adjustReason.trim(),
-        bookingCode: adjustBookingCode.trim(),
-      });
-      showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
-      setAdjustDriver(null);
-      setAdjustPreview(null);
-      await loadDebts();
-    } catch (error) {
-      showToast(getApiErrorMessage(error, "Không thể điều chỉnh công nợ"), "error");
-    } finally {
-      setIsAdjusting(false);
-    }
-  };
-
-  return (
+                    return (
                       <tr key={tx.id} className="border-b border-slate-100">
                         <td className="py-2 pr-3 text-slate-600">{formatDateTime(tx.createdAt)}</td>
                         <td className="py-2 pr-3"><StatusBadge tone={meta.tone}>{meta.label}</StatusBadge></td>
@@ -330,7 +273,11 @@ function AdminDriverDebtPage() {
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
               <p className="text-slate-500">
                 Công nợ hiện tại:{" "}
-                <span className="font-extrabold text-slate-900">{formatVnd(adjustDriver.systemDebt)}</span>
+                <span className="font-extrabold text-slate-900">
+                  {Number(adjustDriver.systemDebt || 0) < 0
+                    ? `Dư cấn trừ: ${formatVnd(Math.abs(Number(adjustDriver.systemDebt || 0)))}`
+                    : formatVnd(adjustDriver.systemDebt)}
+                </span>
               </p>
             </div>
 

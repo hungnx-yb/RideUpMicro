@@ -334,8 +334,8 @@ public class AdminFinanceService {
 
         BigDecimal debtAfter;
         if (isDecrease) {
-            // Khách bùng tiền mặt: hoàn trừ lại đúng phần hoa hồng đã cộng nợ sai
-            debtAfter = debtBefore.subtract(commission).max(BigDecimal.ZERO);
+            // Khách bùng tiền mặt: hoàn trừ lại đúng phần hoa hồng đã cộng nợ sai (cho phép âm làm số dư cấn trừ cuốc sau)
+            debtAfter = debtBefore.subtract(commission);
         } else {
             // Không đón khách Stripe nhưng vẫn nhận payout: thu hồi phần thực nhận (gross - commission)
             BigDecimal driverNet = gross.subtract(commission).max(BigDecimal.ZERO);
