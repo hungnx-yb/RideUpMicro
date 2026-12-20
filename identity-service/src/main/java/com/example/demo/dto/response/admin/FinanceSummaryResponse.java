@@ -18,6 +18,9 @@ public class FinanceSummaryResponse {
     BigDecimal commissionRevenue;
     BigDecimal cashCommission;
     BigDecimal stripeCommission;
+    /** Tổng điều chỉnh GMV (giá trị âm) theo phương thức thanh toán từ sổ cái ADJUSTMENT */
+    BigDecimal cashGrossAdjustment;
+    BigDecimal stripeGrossAdjustment;
     /** Tổng công nợ đang treo hiện tại của toàn bộ tài xế (không phụ thuộc kỳ lọc) */
     BigDecimal outstandingDebt;
     /** Nợ đã thu hồi qua cơ chế cấn trừ tiền Stripe trong kỳ */

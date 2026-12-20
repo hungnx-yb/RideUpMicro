@@ -243,6 +243,13 @@ export async function getDriverDebtTransactionsApi(driverUserId) {
   return unwrapApiResponse(response) || [];
 }
 
+export async function previewAdjustDriverDebtApi(driverUserId, { bookingCode, adjustmentType }) {
+  const response = await axiosClient.get(`/admin/finance/driver-debts/${driverUserId}/adjust-preview`, {
+    params: { bookingCode, adjustmentType },
+  });
+  return unwrapApiResponse(response);
+}
+
 export async function adjustDriverDebtApi(driverUserId, payload) {
   const response = await axiosClient.post(`/admin/finance/driver-debts/${driverUserId}/adjust`, payload);
   return unwrapApiResponse(response);

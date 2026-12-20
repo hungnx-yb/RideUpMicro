@@ -787,20 +787,20 @@ export default function DriverTripsScreen({ navigation, route }) {
     const canApprove = selectedTrip?.status === 'OPEN' || selectedTrip?.status === 'FULL';
     const pendingMod = pendingModificationsByBooking[item.id];
 
-    // Hình thức thanh toán (hiện trong ô điểm đón/trả); vé đã hoàn thành & đã thanh toán thì không cần nhắc
+    // Hình thức thanh toán (luôn hiển thị trong ô điểm đón/trả để tài xế dễ đối soát)
     const isStripePayment = item.paymentMethod === 'STRIPE' || (item.paymentMethod !== 'CASH' && item.paymentStatus === 'HOLDING');
     let paymentText = null;
     let paymentNote = '';
-    if (!(item.status === 'COMPLETED' && item.paymentStatus === 'PAID')) {
-      if (isStripePayment) {
-        if (item.paymentStatus === 'PAID') paymentText = 'Thẻ Stripe • Đã thanh toán';
-        else if (item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'VOIDED') paymentText = 'Thẻ Stripe • Đã hoàn tiền';
-        else if (item.paymentStatus === 'HOLDING') paymentText = 'Thẻ Stripe • Đã cọc giữ tiền';
-        else paymentText = 'Thẻ Stripe • Đang xử lý';
-        if (!['REFUNDED', 'VOIDED'].includes(item.paymentStatus)) paymentNote = 'Không thu tiền mặt';
-      } else {
-        paymentText = item.paymentStatus === 'PAID' ? 'Tiền mặt • Đã thanh toán' : 'Tiền mặt';
+    if (isStripePayment) {
+      if (item.paymentStatus === 'PAID') paymentText = 'Thẻ • Đã thanh toán';
+      else if (item.paymentStatus === 'REFUNDED' || item.paymentStatus === 'VOIDED') paymentText = 'Thẻ • Đã hoàn tiền';
+      else if (item.paymentStatus === 'HOLDING') paymentText = 'Thẻ • Đã cọc giữ tiền';
+      else paymentText = 'Thẻ • Đang xử lý';
+      if (item.status !== 'COMPLETED' && !['REFUNDED', 'VOIDED'].includes(item.paymentStatus)) {
+        paymentNote = 'Không thu tiền mặt';
       }
+    } else {
+      paymentText = item.paymentStatus === 'PAID' ? 'Tiền mặt • Đã thanh toán' : 'Tiền mặt';
     }
 
     return (

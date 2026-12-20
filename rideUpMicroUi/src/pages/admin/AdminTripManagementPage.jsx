@@ -173,6 +173,7 @@ function TripDetailModal({ trip, provinceName, onClose }) {
                   <th className="w-10 py-2 pr-3 text-center">STT</th>
                   <th className="py-2 pr-3">Mã booking</th>
                   <th className="py-2 pr-3">Khách hàng</th>
+                  <th className="py-2 pr-3">Thanh toán</th>
                   <th className="py-2 pr-3">Điểm đón / trả</th>
                   <th className="py-2 pr-3">Ghi chú</th>
                   <th className="py-2 pr-3">Đánh giá</th>
@@ -196,6 +197,17 @@ function TripDetailModal({ trip, provinceName, onClose }) {
                       </p>
                       <p className="text-xs text-slate-500">{customer.customerPhone || "—"}</p>
                       <p className="break-all text-xs text-slate-500">{customer.customerEmail || "—"}</p>
+                    </td>
+                    <td className="py-2 pr-3 whitespace-nowrap">
+                      {customer.paymentMethod === "STRIPE" ? (
+                        <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                          Thẻ
+                        </span>
+                      ) : (
+                        <span className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                          Tiền mặt
+                        </span>
+                      )}
                     </td>
                     <td className="min-w-[220px] py-2 pr-3 text-slate-700">
                       <p className="flex items-start gap-1.5">

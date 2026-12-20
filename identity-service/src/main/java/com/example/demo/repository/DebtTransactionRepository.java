@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DebtTransactionRepository extends JpaRepository<DebtTransaction, String> {
@@ -21,6 +22,55 @@ public interface DebtTransactionRepository extends JpaRepository<DebtTransaction
             String driverUserId, Collection<String> bookingIds);
 
     boolean existsByBookingIdAndTypeIn(String bookingId, Collection<DebtTransactionType> types);
+
+    Optional<DebtTransaction> findTopByDriverUserIdAndBookingIdAndTypeOrderByCreatedAtDesc(
+            String driverUserId, String bookingId, DebtTransactionType type);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.commissionAmount), 0) FROM DebtTransaction t
+            WHERE (t.type = :primaryType
+                   OR (t.type = com.example.demo.enums.DebtTransactionType.ADJUSTMENT AND t.paymentMethod = :paymentMethod))
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumCommissionByMethod(@Param("primaryType") DebtTransactionType primaryType,
+                                     @Param("paymentMethod") String paymentMethod,
+                                     @Param("from") LocalDateTime from,
+                                     @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.grossAmount), 0) FROM DebtTransaction t
+            WHERE t.type = com.example.demo.enums.DebtTransactionType.ADJUSTMENT
+              AND t.paymentMethod = :paymentMethod
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumGrossAdjustmentByMethod(@Param("paymentMethod") String paymentMethod,
+                                          @Param("from") LocalDateTime from,
+                                          @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.commissionAmount), 0) FROM DebtTransaction t
+            WHERE t.driverUserId = :driverUserId
+              AND (t.type = :primaryType
+                   OR (t.type = com.example.demo.enums.DebtTransactionType.ADJUSTMENT AND t.paymentMethod = :paymentMethod))
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumDriverCommissionByMethod(@Param("driverUserId") String driverUserId,
+                                           @Param("primaryType") DebtTransactionType primaryType,
+                                           @Param("paymentMethod") String paymentMethod,
+                                           @Param("from") LocalDateTime from,
+                                           @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.grossAmount), 0) FROM DebtTransaction t
+            WHERE t.driverUserId = :driverUserId
+              AND t.type = com.example.demo.enums.DebtTransactionType.ADJUSTMENT
+              AND t.paymentMethod = :paymentMethod
+              AND t.createdAt >= :from AND t.createdAt < :to
+            """)
+    BigDecimal sumDriverGrossAdjustmentByMethod(@Param("driverUserId") String driverUserId,
+                                                @Param("paymentMethod") String paymentMethod,
+                                                @Param("from") LocalDateTime from,
+                                                @Param("to") LocalDateTime to);
 
     @Query("""
             SELECT COALESCE(SUM(t.commissionAmount), 0) FROM DebtTransaction t

@@ -18,6 +18,8 @@ public class AdjustDriverDebtRequest {
     /**
      * Số tiền điều chỉnh: dương = cộng thêm công nợ (phạt vi phạm), âm = trừ bớt công nợ (bù khách bùng chuyến).
      */
+    /** DECREASE (khách bùng tiền mặt) | INCREASE (tài xế không đón khách Stripe) */
+    String adjustmentType;
     BigDecimal amount;
     String reason;
     String bookingCode;

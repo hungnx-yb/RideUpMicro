@@ -60,6 +60,8 @@ public class AdminTripCustomerService {
                     .customerPhone(firstNonBlank(booking.getPassengerPhone(), user != null ? user.getPhoneNumber() : null))
                     .customerEmail(user != null ? user.getEmail() : null)
                     .seatCount(booking.getSeatCount())
+                    .paymentMethod(booking.getPaymentMethod() != null ? booking.getPaymentMethod().name() : "CASH")
+                    .paymentStatus(booking.getPaymentStatus() != null ? booking.getPaymentStatus().name() : null)
                     .pickupAddressText(booking.getPickupAddressText())
                     .dropoffAddressText(booking.getDropoffAddressText())
                     .note(booking.getNote())

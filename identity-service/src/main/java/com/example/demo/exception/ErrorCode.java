@@ -53,7 +53,9 @@ public enum ErrorCode {
 
     // Commission Configuration
     INVALID_COMMISSION_CONFIG(4001, "Invalid commission rate configuration. Conditions: 0 < minRate <= baseRate <= maxRate <= 0.5 (50%)", HttpStatus.BAD_REQUEST),
-    BOOKING_NOT_FOUND(4002, "Booking not found with the provided code", HttpStatus.NOT_FOUND);
+    BOOKING_NOT_FOUND(4002, "Booking not found with the provided code", HttpStatus.NOT_FOUND),
+    BOOKING_COMMISSION_NOT_FOUND(4003, "Không tìm thấy giao dịch hoa hồng phù hợp với tài xế và mã đặt chỗ này", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_ADJUSTED(4004, "Mã đặt chỗ này đã được điều chỉnh công nợ trước đó", HttpStatus.BAD_REQUEST);
 
     private Integer code;
     private String message;

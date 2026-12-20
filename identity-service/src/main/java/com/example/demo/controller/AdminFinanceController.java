@@ -4,6 +4,7 @@ import com.example.demo.dto.request.admin.AdjustDriverDebtRequest;
 import com.example.demo.dto.request.admin.BroadcastAudienceRequest;
 import com.example.demo.dto.response.ApiResponse;
 import com.example.demo.dto.response.admin.BroadcastAudienceResponse;
+import com.example.demo.dto.response.admin.DebtAdjustmentPreviewResponse;
 import com.example.demo.dto.response.admin.DebtTransactionResponse;
 import com.example.demo.dto.response.admin.DriverDebtResponse;
 import com.example.demo.dto.response.admin.FinanceSummaryResponse;
@@ -57,6 +58,16 @@ public class AdminFinanceController {
     public ApiResponse<List<DebtTransactionResponse>> getDriverDebtTransactions(@PathVariable String driverUserId) {
         return ApiResponse.<List<DebtTransactionResponse>>builder()
                 .result(adminFinanceService.getDriverDebtTransactions(driverUserId))
+                .build();
+    }
+
+    @GetMapping("/finance/driver-debts/{driverUserId}/adjust-preview")
+    public ApiResponse<DebtAdjustmentPreviewResponse> previewAdjustDriverDebt(
+            @PathVariable String driverUserId,
+            @RequestParam String bookingCode,
+            @RequestParam String adjustmentType) {
+        return ApiResponse.<DebtAdjustmentPreviewResponse>builder()
+                .result(adminFinanceService.previewAdjustDriverDebt(driverUserId, bookingCode, adjustmentType))
                 .build();
     }
 

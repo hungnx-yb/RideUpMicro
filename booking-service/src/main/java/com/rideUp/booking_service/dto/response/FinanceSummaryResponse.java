@@ -18,6 +18,8 @@ public class FinanceSummaryResponse {
     BigDecimal commissionRevenue;
     BigDecimal cashCommission;
     BigDecimal stripeCommission;
+    BigDecimal cashGrossAdjustment;
+    BigDecimal stripeGrossAdjustment;
     /** Tổng công nợ đang treo hiện tại của toàn bộ tài xế (không phụ thuộc kỳ lọc) */
     BigDecimal outstandingDebt;
     /** Nợ đã thu hồi qua cơ chế cấn trừ tiền Stripe trong kỳ */

@@ -468,7 +468,7 @@ export default function DriverDashboardScreen() {
         let debtReduced = 0;
 
         txs.forEach(tx => {
-          if (tx.type === 'CASH_COMMISSION' || tx.type === 'STRIPE_COMMISSION') {
+          if (tx.type === 'CASH_COMMISSION' || tx.type === 'STRIPE_COMMISSION' || tx.type === 'ADJUSTMENT') {
             grossTotal += Number(tx.grossAmount) || 0;
             commissionTotal += Number(tx.commissionAmount) || 0;
           }

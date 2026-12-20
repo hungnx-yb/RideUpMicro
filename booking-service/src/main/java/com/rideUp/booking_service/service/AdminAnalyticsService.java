@@ -119,6 +119,14 @@ public class AdminAnalyticsService {
             }
         }
 
+        if (finance != null) {
+            if (finance.getCashGrossAdjustment() != null) {
+                cashGmv = cashGmv.add(finance.getCashGrossAdjustment()).max(BigDecimal.ZERO);
+            }
+            if (finance.getStripeGrossAdjustment() != null) {
+                stripeGmv = stripeGmv.add(finance.getStripeGrossAdjustment()).max(BigDecimal.ZERO);
+            }
+        }
         BigDecimal totalGmv = cashGmv.add(stripeGmv);
         long cancelled;
         if (cccd == null) {

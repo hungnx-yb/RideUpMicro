@@ -6,6 +6,7 @@ import com.example.demo.dto.request.admin.AdjustDriverDebtRequest;
 import com.example.demo.dto.response.ApiResponse;
 import com.example.demo.dto.request.admin.BroadcastAudienceRequest;
 import com.example.demo.dto.response.admin.BroadcastAudienceResponse;
+import com.example.demo.dto.response.admin.DebtAdjustmentPreviewResponse;
 import com.example.demo.dto.response.admin.DebtTransactionResponse;
 import com.example.demo.dto.response.admin.DriverDebtResponse;
 import com.example.demo.dto.response.admin.FinanceSummaryResponse;
@@ -79,15 +80,23 @@ public class AdminFinanceService {
         }
 
         BigDecimal cashCommission = "STRIPE".equals(method) ? BigDecimal.ZERO
-                : debtTransactionRepository.sumCommission(EnumSet.of(DebtTransactionType.CASH_COMMISSION), from, to);
+                : debtTransactionRepository.sumCommissionByMethod(
+                        DebtTransactionType.CASH_COMMISSION, "CASH", from, to);
         BigDecimal stripeCommission = "CASH".equals(method) ? BigDecimal.ZERO
-                : debtTransactionRepository.sumCommission(EnumSet.of(DebtTransactionType.STRIPE_COMMISSION), from, to);
+                : debtTransactionRepository.sumCommissionByMethod(
+                        DebtTransactionType.STRIPE_COMMISSION, "STRIPE", from, to);
+        BigDecimal cashGrossAdj = "STRIPE".equals(method) ? BigDecimal.ZERO
+                : debtTransactionRepository.sumGrossAdjustmentByMethod("CASH", from, to);
+        BigDecimal stripeGrossAdj = "CASH".equals(method) ? BigDecimal.ZERO
+                : debtTransactionRepository.sumGrossAdjustmentByMethod("STRIPE", from, to);
 
         BigDecimal creditLimit = resolveCreditLimit();
 
         return FinanceSummaryResponse.builder()
                 .cashCommission(cashCommission)
                 .stripeCommission(stripeCommission)
+                .cashGrossAdjustment(cashGrossAdj)
+                .stripeGrossAdjustment(stripeGrossAdj)
                 .commissionRevenue(cashCommission.add(stripeCommission))
                 .outstandingDebt(driverProfileRepository.sumOutstandingDebt())
                 .stripeOffsetRecovered(debtTransactionRepository.sumDebtReduced(DebtTransactionType.STRIPE_OFFSET, from, to))
@@ -108,17 +117,23 @@ public class AdminFinanceService {
         }
 
         BigDecimal cashCommission = "STRIPE".equals(method) ? BigDecimal.ZERO
-                : debtTransactionRepository.sumDriverCommission(driverUserId,
-                        EnumSet.of(DebtTransactionType.CASH_COMMISSION), from, to);
+                : debtTransactionRepository.sumDriverCommissionByMethod(
+                        driverUserId, DebtTransactionType.CASH_COMMISSION, "CASH", from, to);
         BigDecimal stripeCommission = "CASH".equals(method) ? BigDecimal.ZERO
-                : debtTransactionRepository.sumDriverCommission(driverUserId,
-                        EnumSet.of(DebtTransactionType.STRIPE_COMMISSION), from, to);
+                : debtTransactionRepository.sumDriverCommissionByMethod(
+                        driverUserId, DebtTransactionType.STRIPE_COMMISSION, "STRIPE", from, to);
+        BigDecimal cashGrossAdj = "STRIPE".equals(method) ? BigDecimal.ZERO
+                : debtTransactionRepository.sumDriverGrossAdjustmentByMethod(driverUserId, "CASH", from, to);
+        BigDecimal stripeGrossAdj = "CASH".equals(method) ? BigDecimal.ZERO
+                : debtTransactionRepository.sumDriverGrossAdjustmentByMethod(driverUserId, "STRIPE", from, to);
         BigDecimal debt = profile.getSystemDebt() != null ? profile.getSystemDebt() : BigDecimal.ZERO;
         BigDecimal creditLimit = resolveCreditLimit();
 
         return FinanceSummaryResponse.builder()
                 .cashCommission(cashCommission)
                 .stripeCommission(stripeCommission)
+                .cashGrossAdjustment(cashGrossAdj)
+                .stripeGrossAdjustment(stripeGrossAdj)
                 .commissionRevenue(cashCommission.add(stripeCommission))
                 .outstandingDebt(debt)
                 .stripeOffsetRecovered(debtTransactionRepository.sumDriverDebtReduced(
@@ -160,54 +175,52 @@ public class AdminFinanceService {
     }
 
     /**
-     * ADM-FEAT-02: Admin điều chỉnh công nợ thủ công (cộng phạt vi phạm hoặc trừ bù khách bùng chuyến)
+     * ADM-FEAT-02: Xem trước số tiền compensation theo bookingCode trước khi xác nhận điều chỉnh công nợ.
+     */
+    @Transactional(readOnly = true)
+    public DebtAdjustmentPreviewResponse previewAdjustDriverDebt(String driverUserId, String bookingCode, String adjustmentType) {
+        if (bookingCode == null || bookingCode.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+        DriverProfile profile = findDriverProfile(driverUserId);
+        return buildAdjustmentPlan(profile, bookingCode.trim().toUpperCase(Locale.ROOT), normalizeAdjustmentType(adjustmentType));
+    }
+
+    /**
+     * ADM-FEAT-02: Admin điều chỉnh công nợ (compensation theo bookingCode, tự tính số tiền từ giao dịch hoa hồng gốc)
      * và bắn Kafka event gửi thông báo tới tài xế.
      */
     @Transactional
     public DriverDebtResponse adjustDriverDebt(String driverUserId, AdjustDriverDebtRequest request) {
-        if (request == null || request.getAmount() == null || request.getAmount().signum() == 0
+        if (request == null || request.getBookingCode() == null || request.getBookingCode().isBlank()
                 || request.getReason() == null || request.getReason().isBlank()) {
             throw new AppException(ErrorCode.INVALID_KEY);
         }
 
-        DriverProfile profile = driverProfileRepository.findByUserId(driverUserId)
-                .or(() -> driverProfileRepository.findById(driverUserId))
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+        DriverProfile profile = findDriverProfile(driverUserId);
+        String adjustmentType = resolveAdjustmentType(request);
+        String normalizedCode = request.getBookingCode().trim().toUpperCase(Locale.ROOT);
+        DebtAdjustmentPreviewResponse plan = buildAdjustmentPlan(profile, normalizedCode, adjustmentType);
 
-        BigDecimal debtBefore = profile.getSystemDebt() != null ? profile.getSystemDebt() : BigDecimal.ZERO;
-        BigDecimal debtAfter = debtBefore.add(request.getAmount());
-        if (debtAfter.compareTo(BigDecimal.ZERO) < 0) {
-            debtAfter = BigDecimal.ZERO;
-        }
-        BigDecimal actualDelta = debtAfter.subtract(debtBefore);
+        BigDecimal debtBefore = plan.getDebtBefore();
+        BigDecimal debtAfter = plan.getDebtAfter();
+        BigDecimal actualDelta = plan.getDebtChange();
 
         profile.setSystemDebt(debtAfter);
         driverProfileRepository.save(profile);
 
         String trimmedReason = request.getReason().trim();
-        String bookingCode = request.getBookingCode() != null && !request.getBookingCode().isBlank()
-                ? request.getBookingCode().trim().toUpperCase(Locale.ROOT)
-                : null;
-        String bookingId = request.getBookingId() != null && !request.getBookingId().isBlank()
-                ? request.getBookingId().trim()
-                : null;
-
-        if (bookingCode != null) {
-            BookingLookupResponse resolvedBooking = resolveBookingByCode(bookingCode);
-            bookingId = resolvedBooking.getId();
-            if (resolvedBooking.getBookingCode() != null && !resolvedBooking.getBookingCode().isBlank()) {
-                bookingCode = resolvedBooking.getBookingCode();
-            }
-        }
-
         String resolvedUserId = profile.getUser() != null ? profile.getUser().getId() : driverUserId;
         BigDecimal creditLimit = resolveCreditLimit();
 
         if (actualDelta.signum() != 0) {
-            debtLedgerService.recordDebtChange(
+            debtLedgerService.recordAdjustment(
                     profile,
-                    DebtTransactionType.ADJUSTMENT,
-                    bookingId,
+                    plan.getBookingId(),
+                    plan.getPaymentMethod(),
+                    plan.getGrossAmount().negate(),
+                    plan.getCommissionRate(),
+                    plan.getCommissionAmount().negate(),
                     debtBefore,
                     debtAfter,
                     trimmedReason
@@ -218,8 +231,8 @@ public class AdminFinanceService {
                     debtBefore,
                     debtAfter,
                     trimmedReason,
-                    bookingId,
-                    bookingCode
+                    plan.getBookingId(),
+                    plan.getBookingCode()
             );
             debtReminderEventPublisher.publishIfThresholdCrossed(resolvedUserId, debtBefore, debtAfter, creditLimit);
         }
@@ -266,6 +279,82 @@ public class AdminFinanceService {
     }
 
     // ===================== Helpers =====================
+
+    private DriverProfile findDriverProfile(String driverUserId) {
+        return driverProfileRepository.findByUserId(driverUserId)
+                .or(() -> driverProfileRepository.findById(driverUserId))
+                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_PROFILE_NOT_FOUND));
+    }
+
+    private String resolveAdjustmentType(AdjustDriverDebtRequest request) {
+        if (request.getAdjustmentType() != null && !request.getAdjustmentType().isBlank()) {
+            return normalizeAdjustmentType(request.getAdjustmentType());
+        }
+        if (request.getAmount() != null && request.getAmount().signum() != 0) {
+            return request.getAmount().signum() < 0 ? "DECREASE" : "INCREASE";
+        }
+        throw new AppException(ErrorCode.INVALID_KEY);
+    }
+
+    private String normalizeAdjustmentType(String raw) {
+        if (raw == null) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+        String normalized = raw.trim().toUpperCase(Locale.ROOT);
+        if (!"DECREASE".equals(normalized) && !"INCREASE".equals(normalized)) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+        return normalized;
+    }
+
+    private DebtAdjustmentPreviewResponse buildAdjustmentPlan(DriverProfile profile, String bookingCode, String adjustmentType) {
+        BookingLookupResponse booking = resolveBookingByCode(bookingCode);
+        String bookingId = booking.getId();
+        String resolvedCode = booking.getBookingCode() != null && !booking.getBookingCode().isBlank()
+                ? booking.getBookingCode()
+                : bookingCode;
+
+        if (debtTransactionRepository.existsByBookingIdAndTypeIn(bookingId, EnumSet.of(DebtTransactionType.ADJUSTMENT))) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_ADJUSTED);
+        }
+
+        boolean isDecrease = "DECREASE".equals(adjustmentType);
+        DebtTransactionType expectedType = isDecrease
+                ? DebtTransactionType.CASH_COMMISSION
+                : DebtTransactionType.STRIPE_COMMISSION;
+        String resolvedUserId = profile.getUser() != null ? profile.getUser().getId() : profile.getId();
+
+        DebtTransaction original = debtTransactionRepository
+                .findTopByDriverUserIdAndBookingIdAndTypeOrderByCreatedAtDesc(resolvedUserId, bookingId, expectedType)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_COMMISSION_NOT_FOUND));
+
+        BigDecimal gross = original.getGrossAmount() != null ? original.getGrossAmount() : BigDecimal.ZERO;
+        BigDecimal commission = original.getCommissionAmount() != null ? original.getCommissionAmount() : BigDecimal.ZERO;
+        BigDecimal debtBefore = profile.getSystemDebt() != null ? profile.getSystemDebt() : BigDecimal.ZERO;
+
+        BigDecimal debtAfter;
+        if (isDecrease) {
+            // Khách bùng tiền mặt: hoàn trừ lại đúng phần hoa hồng đã cộng nợ sai
+            debtAfter = debtBefore.subtract(commission).max(BigDecimal.ZERO);
+        } else {
+            // Không đón khách Stripe nhưng vẫn nhận payout: thu hồi phần thực nhận (gross - commission)
+            BigDecimal driverNet = gross.subtract(commission).max(BigDecimal.ZERO);
+            debtAfter = debtBefore.add(driverNet);
+        }
+
+        return DebtAdjustmentPreviewResponse.builder()
+                .bookingId(bookingId)
+                .bookingCode(resolvedCode)
+                .adjustmentType(adjustmentType)
+                .paymentMethod(isDecrease ? "CASH" : "STRIPE")
+                .grossAmount(gross)
+                .commissionRate(original.getCommissionRate())
+                .commissionAmount(commission)
+                .debtBefore(debtBefore)
+                .debtChange(debtAfter.subtract(debtBefore))
+                .debtAfter(debtAfter)
+                .build();
+    }
 
     private BookingLookupResponse resolveBookingByCode(String bookingCode) {
         try {

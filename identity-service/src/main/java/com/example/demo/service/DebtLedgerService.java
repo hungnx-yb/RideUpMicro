@@ -79,6 +79,25 @@ public class DebtLedgerService {
                 .build());
     }
 
+    public void recordAdjustment(DriverProfile profile, String bookingId, String paymentMethod,
+                                 BigDecimal grossAmount, BigDecimal commissionRate, BigDecimal commissionAmount,
+                                 BigDecimal debtBefore, BigDecimal debtAfter, String note) {
+        save(DebtTransaction.builder()
+                .driverProfileId(profile.getId())
+                .driverUserId(resolveUserId(profile))
+                .bookingId(bookingId)
+                .type(DebtTransactionType.ADJUSTMENT)
+                .paymentMethod(paymentMethod)
+                .grossAmount(grossAmount)
+                .commissionRate(commissionRate)
+                .commissionAmount(commissionAmount)
+                .debtChange(debtAfter.subtract(debtBefore))
+                .debtBefore(debtBefore)
+                .debtAfter(debtAfter)
+                .note(note)
+                .build());
+    }
+
     private void save(DebtTransaction transaction) {
         debtTransactionRepository.save(transaction);
         log.info("[DebtLedger] {} driver={} change={} ({} -> {})", transaction.getType(),
@@ -105,7 +124,8 @@ public class DebtLedgerService {
         LocalDateTime to = effectiveEnd.plusDays(1).atStartOfDay();
         EnumSet<DebtTransactionType> commissionTypes = EnumSet.of(
                 DebtTransactionType.CASH_COMMISSION,
-                DebtTransactionType.STRIPE_COMMISSION
+                DebtTransactionType.STRIPE_COMMISSION,
+                DebtTransactionType.ADJUSTMENT
         );
 
         BigDecimal gross = debtTransactionRepository.sumDriverGross(driverUserId, commissionTypes, from, to);

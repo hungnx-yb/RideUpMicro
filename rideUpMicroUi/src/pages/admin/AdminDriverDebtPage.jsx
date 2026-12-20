@@ -16,6 +16,7 @@ import {
 import DriverDebtTable from "../../components/admin/DriverDebtTable";
 import {
   adjustDriverDebtApi,
+  previewAdjustDriverDebtApi,
   getDriverDebtTransactionsApi,
   getDriverDebtsApi,
 } from "../../services/adminApi";
@@ -39,9 +40,10 @@ function AdminDriverDebtPage() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [adjustDriver, setAdjustDriver] = useState(null);
   const [adjustType, setAdjustType] = useState("DECREASE");
-  const [adjustAmount, setAdjustAmount] = useState("");
   const [adjustBookingCode, setAdjustBookingCode] = useState("");
   const [adjustReason, setAdjustReason] = useState("");
+  const [adjustPreview, setAdjustPreview] = useState(null);
+  const [isPreviewingAdjust, setIsPreviewingAdjust] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
   const { showToast, toastElement } = useToast();
 
@@ -98,33 +100,52 @@ function AdminDriverDebtPage() {
   const openAdjustModal = (row) => {
     setAdjustDriver(row);
     setAdjustType("DECREASE");
-    setAdjustAmount("");
-    setAdjustBookingId("");
+    setAdjustBookingCode("");
     setAdjustReason("");
+    setAdjustPreview(null);
+  };
+
+  const handlePreviewAdjust = async (nextType = adjustType, nextCode = adjustBookingCode) => {
+    if (!adjustDriver?.userId || !nextCode.trim()) {
+      showToast("Vui lòng nhập mã đặt chỗ (bookingCode)", "error");
+      return;
+    }
+    try {
+      setIsPreviewingAdjust(true);
+      const preview = await previewAdjustDriverDebtApi(adjustDriver.userId, {
+        bookingCode: nextCode.trim(),
+        adjustmentType: nextType,
+      });
+      setAdjustPreview(preview);
+    } catch (error) {
+      setAdjustPreview(null);
+      showToast(getApiErrorMessage(error, "Không tìm thấy giao dịch hoa hồng phù hợp"), "error");
+    } finally {
+      setIsPreviewingAdjust(false);
+    }
   };
 
   const handleAdjustSubmit = async (e) => {
     e.preventDefault();
     if (!adjustDriver?.userId) return;
-    const rawAmount = Number(String(adjustAmount).replace(/[^\d]/g, ""));
-    if (!rawAmount || rawAmount <= 0) {
-      showToast("Vui lòng nhập số tiền điều chỉnh lớn hơn 0", "error");
+    if (!adjustBookingCode.trim()) {
+      showToast("Vui lòng nhập mã đặt chỗ (bookingCode)", "error");
       return;
     }
     if (!adjustReason.trim()) {
       showToast("Vui lòng nhập lý do điều chỉnh công nợ", "error");
       return;
     }
-    const signedAmount = adjustType === "DECREASE" ? -rawAmount : rawAmount;
     try {
       setIsAdjusting(true);
       await adjustDriverDebtApi(adjustDriver.userId, {
-        amount: signedAmount,
+        adjustmentType: adjustType,
         reason: adjustReason.trim(),
-        bookingCode: adjustBookingCode.trim() || null,
+        bookingCode: adjustBookingCode.trim(),
       });
       showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
       setAdjustDriver(null);
+      setAdjustPreview(null);
       await loadDebts();
     } catch (error) {
       showToast(getApiErrorMessage(error, "Không thể điều chỉnh công nợ"), "error");
@@ -222,33 +243,52 @@ function AdminDriverDebtPage() {
                     const openAdjustModal = (row) => {
     setAdjustDriver(row);
     setAdjustType("DECREASE");
-    setAdjustAmount("");
-    setAdjustBookingId("");
+    setAdjustBookingCode("");
     setAdjustReason("");
+    setAdjustPreview(null);
+  };
+
+  const handlePreviewAdjust = async (nextType = adjustType, nextCode = adjustBookingCode) => {
+    if (!adjustDriver?.userId || !nextCode.trim()) {
+      showToast("Vui lòng nhập mã đặt chỗ (bookingCode)", "error");
+      return;
+    }
+    try {
+      setIsPreviewingAdjust(true);
+      const preview = await previewAdjustDriverDebtApi(adjustDriver.userId, {
+        bookingCode: nextCode.trim(),
+        adjustmentType: nextType,
+      });
+      setAdjustPreview(preview);
+    } catch (error) {
+      setAdjustPreview(null);
+      showToast(getApiErrorMessage(error, "Không tìm thấy giao dịch hoa hồng phù hợp"), "error");
+    } finally {
+      setIsPreviewingAdjust(false);
+    }
   };
 
   const handleAdjustSubmit = async (e) => {
     e.preventDefault();
     if (!adjustDriver?.userId) return;
-    const rawAmount = Number(String(adjustAmount).replace(/[^\d]/g, ""));
-    if (!rawAmount || rawAmount <= 0) {
-      showToast("Vui lòng nhập số tiền điều chỉnh lớn hơn 0", "error");
+    if (!adjustBookingCode.trim()) {
+      showToast("Vui lòng nhập mã đặt chỗ (bookingCode)", "error");
       return;
     }
     if (!adjustReason.trim()) {
       showToast("Vui lòng nhập lý do điều chỉnh công nợ", "error");
       return;
     }
-    const signedAmount = adjustType === "DECREASE" ? -rawAmount : rawAmount;
     try {
       setIsAdjusting(true);
       await adjustDriverDebtApi(adjustDriver.userId, {
-        amount: signedAmount,
+        adjustmentType: adjustType,
         reason: adjustReason.trim(),
-        bookingCode: adjustBookingCode.trim() || null,
+        bookingCode: adjustBookingCode.trim(),
       });
       showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
       setAdjustDriver(null);
+      setAdjustPreview(null);
       await loadDebts();
     } catch (error) {
       showToast(getApiErrorMessage(error, "Không thể điều chỉnh công nợ"), "error");
@@ -299,52 +339,82 @@ function AdminDriverDebtPage() {
               <div className="mt-1.5 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setAdjustType("DECREASE")}
+                  onClick={() => {
+                    setAdjustType("DECREASE");
+                    setAdjustPreview(null);
+                  }}
                   className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                     adjustType === "DECREASE"
                       ? "border-emerald-500 bg-emerald-50 text-emerald-700"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  − Trừ nợ (Bù khách bùng)
+                  − Trừ nợ (Khách bùng tiền mặt)
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAdjustType("INCREASE")}
+                  onClick={() => {
+                    setAdjustType("INCREASE");
+                    setAdjustPreview(null);
+                  }}
                   className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                     adjustType === "INCREASE"
                       ? "border-red-500 bg-red-50 text-red-700"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  + Cộng nợ (Phạt vi phạm)
+                  + Cộng nợ (Không đón khách Stripe)
                 </button>
               </div>
             </div>
 
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Số tiền điều chỉnh (VNĐ)</span>
-              <input
-                type="number"
-                min="1000"
-                step="1000"
-                required
-                value={adjustAmount}
-                onChange={(e) => setAdjustAmount(e.target.value)}
-                placeholder="Ví dụ: 50000"
-                className={`${inputClass} mt-1 w-full`}
-              />
-            </label>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Mã đặt chỗ (bookingCode) *</span>
+              <div className="mt-1 flex gap-2">
+                <input
+                  required
+                  value={adjustBookingCode}
+                  onChange={(e) => {
+                    setAdjustBookingCode(e.target.value);
+                    setAdjustPreview(null);
+                  }}
+                  placeholder="VD: BK202612201234"
+                  className={`${inputClass} flex-1 uppercase`}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={isPreviewingAdjust || !adjustBookingCode.trim()}
+                  onClick={() => handlePreviewAdjust()}
+                >
+                  {isPreviewingAdjust ? "Đang kiểm tra…" : "Kiểm tra mã"}
+                </Button>
+              </div>
+            </div>
 
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Mã đặt chỗ liên quan (tùy chọn)</span>
-              <input
-                value={adjustBookingCode}
-                onChange={(e) => setAdjustBookingCode(e.target.value)}
-                placeholder="VD: BK20261220... (nếu có)"
-                className={`${inputClass} mt-1 w-full`}
-              />
-            </label>
+            {adjustPreview ? (
+              <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Mã vé:</span>
+                  <span className="font-mono font-bold text-slate-900">{adjustPreview.bookingCode}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Giá vé gốc:</span>
+                  <span className="font-semibold text-slate-800">{formatVnd(adjustPreview.grossAmount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Hoa hồng gốc:</span>
+                  <span className="font-semibold text-slate-800">{formatVnd(adjustPreview.commissionAmount)}</span>
+                </div>
+                <div className="flex justify-between border-t border-sky-200 pt-1.5">
+                  <span className="font-bold text-slate-700">Biến động công nợ dự kiến:</span>
+                  <span className={`font-extrabold ${Number(adjustPreview.debtChange) > 0 ? "text-red-600" : "text-emerald-600"}`}>
+                    {Number(adjustPreview.debtChange) > 0 ? "+" : ""}
+                    {formatVnd(adjustPreview.debtChange)} (còn {formatVnd(adjustPreview.debtAfter)})
+                  </span>
+                </div>
+              </div>
+            ) : null}
 
             <label className="block">
               <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Lý do (sẽ gửi thông báo cho tài xế)</span>
