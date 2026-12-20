@@ -110,9 +110,9 @@ return {
 };
 
 const DEBT_TX_META = {
-  CASH_COMMISSION: { label: 'Hoa hồng tiền mặt', color: '#D97706', bg: '#FEF3C7' },
-  STRIPE_COMMISSION: { label: 'Hoa hồng Stripe', color: '#0284C7', bg: '#E0F2FE' },
-  STRIPE_OFFSET: { label: 'Cấn trừ nợ Stripe', color: '#059669', bg: '#D1FAE5' },
+  CASH_COMMISSION: { label: 'Thanh toán tiền mặt', color: '#D97706', bg: '#FEF3C7' },
+  STRIPE_COMMISSION: { label: 'Thanh toán thẻ', color: '#0284C7', bg: '#E0F2FE' },
+  STRIPE_OFFSET: { label: 'Cấn trừ nợ', color: '#059669', bg: '#D1FAE5' },
   MANUAL_PAYMENT: { label: 'Nộp tiền trả nợ', color: '#059669', bg: '#D1FAE5' },
   ADJUSTMENT: { label: 'Điều chỉnh nợ', color: '#DC2626', bg: '#FEE2E2' },
 };
@@ -1674,10 +1674,7 @@ export default function DriverDashboardScreen() {
                               {trip.startProvinceName} → {trip.endProvinceName}
                             </Text>
                           </View>
-                          <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                            <View style={styles.historyStatusPill}>
-                              <Text style={styles.historyStatusText}>{trip.status}</Text>
-                            </View>
+                          <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
                             <Ionicons
                               name={isExpanded ? 'chevron-up' : 'chevron-down'}
                               size={16}

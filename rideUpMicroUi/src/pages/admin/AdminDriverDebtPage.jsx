@@ -22,9 +22,9 @@ import {
 import { getApiErrorMessage } from "../../services/authApi";
 
 const TX_TYPE_LABEL = {
-  CASH_COMMISSION: { label: "Tiền mặt", tone: "amber" },
-  STRIPE_COMMISSION: { label: "Thẻ", tone: "blue" },
-  STRIPE_OFFSET: { label: "Cấn trừ qua thẻ", tone: "green" },
+  CASH_COMMISSION: { label: "Thanh toán tiền mặt", tone: "amber" },
+  STRIPE_COMMISSION: { label: "Thanh toán thẻ", tone: "blue" },
+  STRIPE_OFFSET: { label: "Cấn trừ nợ", tone: "green" },
   MANUAL_PAYMENT: { label: "Tài xế nộp tiền", tone: "green" },
   ADJUSTMENT: { label: "Điều chỉnh", tone: "slate" },
 };
