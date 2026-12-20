@@ -44,6 +44,14 @@ public class BookingController {
                 .build();
     }
 
+    @GetMapping("/code/{bookingCode}")
+    public ApiResponse<BookingResponse> getBookingByCode(@PathVariable String bookingCode) {
+        return ApiResponse.<BookingResponse>builder()
+                .message("Booking retrieved successfully")
+                .result(bookingService.getBookingByCode(bookingCode))
+                .build();
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<BookingResponse> getBookingDetail(@PathVariable String id) {
         return ApiResponse.<BookingResponse>builder()

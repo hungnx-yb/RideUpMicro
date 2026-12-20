@@ -34,6 +34,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -346,6 +347,13 @@ public class BookingService {
         BookingResponse response = modelMapper.map(booking, BookingResponse.class);
         response.setPaymentMethod(resolvePaymentMethod(booking));
         return response;
+    }
+
+    public BookingResponse getBookingByCode(String bookingCode) {
+        String normalized = bookingCode != null ? bookingCode.trim().toUpperCase(Locale.ROOT) : "";
+        Booking booking = bookingRepository.findByBookingCode(normalized)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+        return toBookingResponse(booking);
     }
 
     public BookingResponse getBookingDetail(String bookingId) {

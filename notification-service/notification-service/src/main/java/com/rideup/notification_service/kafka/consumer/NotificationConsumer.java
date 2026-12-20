@@ -550,6 +550,8 @@ public class NotificationConsumer {
 			String debtAfter = formatVnd(event.getOrDefault("debtAfter", "0"));
 			String reason = event.getOrDefault("reason", "");
 			String bookingId = event.get("bookingId");
+			String bookingCode = event.get("bookingCode");
+			String displayCode = (bookingCode != null && !bookingCode.isBlank()) ? bookingCode : bookingId;
 
 			String title = isDecrease ? "Công nợ đã được điều chỉnh giảm" : "Công nợ đã được điều chỉnh tăng";
 			StringBuilder msg = new StringBuilder();
@@ -563,8 +565,8 @@ public class NotificationConsumer {
 			if (reason != null && !reason.isBlank()) {
 				msg.append(" Lý do: ").append(reason).append(".");
 			}
-			if (bookingId != null && !bookingId.isBlank()) {
-				msg.append(" Mã vé: ").append(bookingId).append(".");
+			if (displayCode != null && !displayCode.isBlank()) {
+				msg.append(" Mã vé: ").append(displayCode).append(".");
 			}
 
 			notificationService.createNotification(

@@ -55,6 +55,7 @@ public class AdminTripCustomerService {
             BookingReviewResponse review = loadReview(booking.getId());
             return TripCustomerResponse.builder()
                     .bookingId(booking.getId())
+                    .bookingCode(booking.getBookingCode())
                     .customerName(firstNonBlank(booking.getPassengerName(), user != null ? user.getFullName() : null))
                     .customerPhone(firstNonBlank(booking.getPassengerPhone(), user != null ? user.getPhoneNumber() : null))
                     .customerEmail(user != null ? user.getEmail() : null)

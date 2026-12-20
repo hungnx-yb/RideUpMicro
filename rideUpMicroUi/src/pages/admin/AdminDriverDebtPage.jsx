@@ -40,7 +40,7 @@ function AdminDriverDebtPage() {
   const [adjustDriver, setAdjustDriver] = useState(null);
   const [adjustType, setAdjustType] = useState("DECREASE");
   const [adjustAmount, setAdjustAmount] = useState("");
-  const [adjustBookingId, setAdjustBookingId] = useState("");
+  const [adjustBookingCode, setAdjustBookingCode] = useState("");
   const [adjustReason, setAdjustReason] = useState("");
   const [isAdjusting, setIsAdjusting] = useState(false);
   const { showToast, toastElement } = useToast();
@@ -121,7 +121,7 @@ function AdminDriverDebtPage() {
       await adjustDriverDebtApi(adjustDriver.userId, {
         amount: signedAmount,
         reason: adjustReason.trim(),
-        bookingId: adjustBookingId.trim() || null,
+        bookingCode: adjustBookingCode.trim() || null,
       });
       showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
       setAdjustDriver(null);
@@ -245,7 +245,7 @@ function AdminDriverDebtPage() {
       await adjustDriverDebtApi(adjustDriver.userId, {
         amount: signedAmount,
         reason: adjustReason.trim(),
-        bookingId: adjustBookingId.trim() || null,
+        bookingCode: adjustBookingCode.trim() || null,
       });
       showToast("Đã điều chỉnh công nợ và gửi thông báo tới tài xế", "success");
       setAdjustDriver(null);
@@ -339,9 +339,9 @@ function AdminDriverDebtPage() {
             <label className="block">
               <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Mã đặt chỗ liên quan (tùy chọn)</span>
               <input
-                value={adjustBookingId}
-                onChange={(e) => setAdjustBookingId(e.target.value)}
-                placeholder="Nhập bookingId nếu có"
+                value={adjustBookingCode}
+                onChange={(e) => setAdjustBookingCode(e.target.value)}
+                placeholder="VD: BK20261220... (nếu có)"
                 className={`${inputClass} mt-1 w-full`}
               />
             </label>

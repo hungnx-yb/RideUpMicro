@@ -815,8 +815,15 @@ export default function DriverTripsScreen({ navigation, route }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <Text style={[styles.bookingSub, { color: COLORS.text }]} numberOfLines={1}>{item.passengerName || item.userName || 'Khách hàng'}</Text>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
                 <Text style={[styles.bookingSub, { color: COLORS.text }]}>{item.seatCount} ghế</Text>
+                {(item.bookingCode || item.id) ? (
+                  <View style={styles.bookingCodeBadge}>
+                    <Text style={styles.bookingCodeText} selectable>
+                      Mã: {String(item.bookingCode || item.id).toUpperCase()}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
               {/* Số điện thoại chỉ hiện khi khách đã được duyệt */}
               {isConfirmed && !!(item.passengerPhone || item.userPhone) && (

@@ -17,6 +17,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TripCustomerResponse {
     String bookingId;
+    String bookingCode;
     String customerName;
     String customerPhone;
     String customerEmail;

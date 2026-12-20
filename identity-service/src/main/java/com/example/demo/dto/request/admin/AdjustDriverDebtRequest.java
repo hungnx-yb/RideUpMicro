@@ -20,5 +20,6 @@ public class AdjustDriverDebtRequest {
      */
     BigDecimal amount;
     String reason;
+    String bookingCode;
     String bookingId;
 }

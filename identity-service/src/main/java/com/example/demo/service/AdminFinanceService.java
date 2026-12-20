@@ -1,6 +1,9 @@
 package com.example.demo.service;
 
+import com.example.demo.client.booking.BookingLookupResponse;
+import com.example.demo.client.booking.BookingServiceClient;
 import com.example.demo.dto.request.admin.AdjustDriverDebtRequest;
+import com.example.demo.dto.response.ApiResponse;
 import com.example.demo.dto.request.admin.BroadcastAudienceRequest;
 import com.example.demo.dto.response.admin.BroadcastAudienceResponse;
 import com.example.demo.dto.response.admin.DebtTransactionResponse;
@@ -19,9 +22,11 @@ import com.example.demo.kafka.producer.DebtReminderEventPublisher;
 import com.example.demo.repository.DebtTransactionRepository;
 import com.example.demo.repository.DriverProfileRepository;
 import com.example.demo.repository.UserRepository;
+import feign.FeignException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +43,7 @@ import java.util.Set;
 /**
  * ADM-FEAT-02 (phần công nợ & hoa hồng) và ADM-FEAT-04 (lọc người nhận phát sóng).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -51,6 +57,7 @@ public class AdminFinanceService {
     CommissionService commissionService;
     DebtLedgerService debtLedgerService;
     DebtReminderEventPublisher debtReminderEventPublisher;
+    BookingServiceClient bookingServiceClient;
 
     @Transactional(readOnly = true)
     public FinanceSummaryResponse getFinanceSummary(LocalDate fromDate, LocalDate toDate, String paymentMethod) {
@@ -178,9 +185,21 @@ public class AdminFinanceService {
         driverProfileRepository.save(profile);
 
         String trimmedReason = request.getReason().trim();
+        String bookingCode = request.getBookingCode() != null && !request.getBookingCode().isBlank()
+                ? request.getBookingCode().trim().toUpperCase(Locale.ROOT)
+                : null;
         String bookingId = request.getBookingId() != null && !request.getBookingId().isBlank()
                 ? request.getBookingId().trim()
                 : null;
+
+        if (bookingCode != null) {
+            BookingLookupResponse resolvedBooking = resolveBookingByCode(bookingCode);
+            bookingId = resolvedBooking.getId();
+            if (resolvedBooking.getBookingCode() != null && !resolvedBooking.getBookingCode().isBlank()) {
+                bookingCode = resolvedBooking.getBookingCode();
+            }
+        }
+
         String resolvedUserId = profile.getUser() != null ? profile.getUser().getId() : driverUserId;
         BigDecimal creditLimit = resolveCreditLimit();
 
@@ -199,7 +218,8 @@ public class AdminFinanceService {
                     debtBefore,
                     debtAfter,
                     trimmedReason,
-                    bookingId
+                    bookingId,
+                    bookingCode
             );
             debtReminderEventPublisher.publishIfThresholdCrossed(resolvedUserId, debtBefore, debtAfter, creditLimit);
         }
@@ -246,6 +266,24 @@ public class AdminFinanceService {
     }
 
     // ===================== Helpers =====================
+
+    private BookingLookupResponse resolveBookingByCode(String bookingCode) {
+        try {
+            ApiResponse<BookingLookupResponse> response = bookingServiceClient.getBookingByCode(bookingCode);
+            BookingLookupResponse booking = response != null ? response.getResult() : null;
+            if (booking == null || booking.getId() == null || booking.getId().isBlank()) {
+                throw new AppException(ErrorCode.BOOKING_NOT_FOUND);
+            }
+            return booking;
+        } catch (FeignException.NotFound e) {
+            throw new AppException(ErrorCode.BOOKING_NOT_FOUND);
+        } catch (AppException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("[AdminFinance] Failed to lookup bookingCode={}: {}", bookingCode, e.getMessage());
+            throw new AppException(ErrorCode.BOOKING_NOT_FOUND);
+        }
+    }
 
     private BigDecimal resolveCreditLimit() {
         CommissionConfigResponse config = commissionService.getCommissionConfig();

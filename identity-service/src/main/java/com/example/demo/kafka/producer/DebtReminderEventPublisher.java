@@ -72,7 +72,7 @@ public class DebtReminderEventPublisher {
      * Gửi thông báo khi Admin điều chỉnh công nợ thủ công (cộng phạt hoặc trừ bù khách bùng).
      */
     public void publishDebtAdjusted(String driverUserId, BigDecimal delta, BigDecimal debtBefore,
-                                    BigDecimal debtAfter, String reason, String bookingId) {
+                                    BigDecimal debtAfter, String reason, String bookingId, String bookingCode) {
         if (driverUserId == null || delta == null || delta.signum() == 0) {
             return;
         }
@@ -84,6 +84,9 @@ public class DebtReminderEventPublisher {
         event.put("reason", reason != null ? reason : "");
         if (bookingId != null && !bookingId.isBlank()) {
             event.put("bookingId", bookingId.trim());
+        }
+        if (bookingCode != null && !bookingCode.isBlank()) {
+            event.put("bookingCode", bookingCode.trim());
         }
         event.put("createdAt", LocalDateTime.now().toString());
 
