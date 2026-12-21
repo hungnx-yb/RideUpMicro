@@ -22,6 +22,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { apiService } from '../services/apiService';
 import { resolveImageUrl } from '../utils/imageUrl';
 import PolicyModal from '../components/PolicyModal';
+import HelpCenterModal from '../components/HelpCenterModal';
+import CustomerTermsModal from '../components/CustomerTermsModal';
 import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 
 const COLORS = { 
@@ -100,6 +102,8 @@ const CustomerProfileScreen = ({ navigation }) => {
     avatarUrl: ''
   });
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   const [editForm, setEditForm] = useState({
     fullName: '',
@@ -322,25 +326,13 @@ const CustomerProfileScreen = ({ navigation }) => {
             subtitle="Cập nhật tên, ngày sinh, số điện thoại..."
             onPress={openEditModal} 
           />
-          <MenuItem 
-            icon="card-outline" 
-            title="Phương thức thanh toán" 
-            subtitle="Quản lý thẻ, VNPay"
-            onPress={() => {}} 
-          />
-          <MenuItem 
-            icon="location-outline" 
-            title="Địa chỉ đã lưu" 
-            subtitle="Nhà, công ty"
-            onPress={() => {}} 
-          />
         </View>
 
         <View style={styles.menuSection}>
           <Text style={styles.sectionTitle}>Chung</Text>
-          <MenuItem icon="help-circle-outline" title="Trung tâm trợ giúp" onPress={() => {}} />
+          <MenuItem icon="help-circle-outline" title="Trung tâm trợ giúp" onPress={() => setShowHelpModal(true)} />
           <MenuItem icon="settings-outline" title="Cài đặt ứng dụng" onPress={() => {}} />
-          <MenuItem icon="document-text-outline" title="Điều khoản & Chính sách" onPress={() => setShowPolicyModal(true)} />
+          <MenuItem icon="document-text-outline" title="Điều khoản & Chính sách" onPress={() => setShowTermsModal(true)} />
         </View>
 
         <View style={styles.menuSection}>
@@ -518,6 +510,8 @@ const CustomerProfileScreen = ({ navigation }) => {
       </Modal>
 
       <PolicyModal visible={showPolicyModal} onClose={() => setShowPolicyModal(false)} />
+      <HelpCenterModal visible={showHelpModal} onClose={() => setShowHelpModal(false)} />
+      <CustomerTermsModal visible={showTermsModal} onClose={() => setShowTermsModal(false)} />
     </SafeAreaView>
   );
 };
