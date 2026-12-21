@@ -55,8 +55,17 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, St
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             UPDATE driver_profile
-            SET system_debt = COALESCE(system_debt, 0) + :debtDelta,
+            SET reputation_score = LEAST(100, GREATEST(0, COALESCE(reputation_score, 80) + :reputationDelta)),
                 total_driver_rides = COALESCE(total_driver_rides, 0) + 1,
+                updated_at = NOW()
+            WHERE id = :driverId OR user_id = :driverId
+            """, nativeQuery = true)
+    int recordTripCompletedStats(@Param("driverId") String driverId, @Param("reputationDelta") int reputationDelta);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE driver_profile
+            SET system_debt = COALESCE(system_debt, 0) + :debtDelta,
                 updated_at = NOW()
             WHERE id = :id
             """, nativeQuery = true)

@@ -99,7 +99,6 @@ public class IdentityServiceConsumer {
                     java.math.BigDecimal debtBefore = driverProfile.getSystemDebt() != null ? driverProfile.getSystemDebt() : java.math.BigDecimal.ZERO;
                     java.math.BigDecimal debtDelta = isCash ? commission : java.math.BigDecimal.ZERO;
                     java.math.BigDecimal debtAfter = debtBefore.add(debtDelta);
-                    int nextRides = (driverProfile.getTotalDriverRides() != null ? driverProfile.getTotalDriverRides() : 0) + 1;
                     int currentReputation = driverProfile.getReputationScore();
                     String driverProfileId = driverProfile.getId();
                     String driverUserId = driverProfile.getUser() != null ? driverProfile.getUser().getId() : null;
@@ -109,7 +108,7 @@ public class IdentityServiceConsumer {
                             event.getTotalAmount(), dynamicRate, commission,
                             debtBefore, debtAfter);
 
-                    // 3. Atomic update công nợ & tổng số cuốc hoàn thành (không đụng reputation_score / driver_rating)
+                    // 3. Atomic update công nợ khi hoàn thành booking (số chuyến hoàn thành cộng theo TripCompletedEvent)
                     driverProfileRepository.recordBookingCompletedStats(driverProfileId, debtDelta);
 
                     // 4. Tự động nhắc nợ khi công nợ vừa chạm 80% / 100% hạn mức
@@ -120,9 +119,8 @@ public class IdentityServiceConsumer {
                                 driverUserId, debtBefore, debtAfter, creditLimit);
                     }
 
-                    log.info("[Kafka][Commission] Applied dynamic rate {} (commission: {}) to driver {}. Total debt: {}, total rides: {}, reputation: {}",
-                            dynamicRate, commission, event.getDriverId(), debtAfter,
-                            nextRides, currentReputation);
+                    log.info("[Kafka][Commission] Applied dynamic rate {} (commission: {}) to driver {}. Total debt: {}, reputation: {}",
+                            dynamicRate, commission, event.getDriverId(), debtAfter, currentReputation);
                 } else {
                     log.warn("[Kafka] DriverProfile not found for driverId: {}", event.getDriverId());
                 }
@@ -153,9 +151,9 @@ public class IdentityServiceConsumer {
 
             if (event.getDriverId() != null) {
                 commissionService.snapshotTripRateIfAbsent(event.getTripId(), event.getDriverId());
-                int updated = driverProfileRepository.adjustReputationScore(event.getDriverId(), 1);
+                int updated = driverProfileRepository.recordTripCompletedStats(event.getDriverId(), 1);
                 if (updated > 0) {
-                    log.info("[Kafka][Reputation] Rewarded +1 reputation atomically on trip completion (tripId={}) for driver {}",
+                    log.info("[Kafka][TripCompleted] Rewarded +1 reputation and +1 totalDriverRides atomically (tripId={}) for driver {}",
                             event.getTripId(), event.getDriverId());
                 } else {
                     log.warn("[Kafka] DriverProfile not found for driverId: {} on TripCompletedEvent.", event.getDriverId());
