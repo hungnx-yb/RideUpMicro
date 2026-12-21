@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { THEME_COLORS } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView,
@@ -17,7 +18,7 @@ const { width: SCREEN_W } = Dimensions.get('window');
 
 // ===== DESIGN TOKENS =====
 const COLORS = {
-  bg: '#F0F4F8', surface: '#FFFFFF', primary: '#0ea5e9', primaryDark: '#0284c7',
+  bg: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, primaryDark: THEME_COLORS.primaryDark,
   text: '#0F172A', textSec: '#475569', textMuted: '#94A3B8',
   green: '#10b981', greenBg: 'rgba(16,185,129,0.08)',
   orange: '#f97316', orangeBg: 'rgba(249,115,22,0.08)',

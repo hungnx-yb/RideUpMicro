@@ -10,12 +10,16 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { chatSocket } from '../services/chatSocket';
 import { notificationSocket } from '../services/notificationSocket';
 import { resolveImageUrl } from '../utils/imageUrl';
+import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
+import NoelBanner from '../components/NoelBanner';
+import NoelSnowOverlay from '../components/NoelSnowOverlay';
+import NoelInnerBackground from '../components/NoelInnerBackground';
 
 
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',
+  background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0',
   success: '#10b981', warning: '#f59e0b', error: '#ef4444'
 };
@@ -98,15 +102,15 @@ const buildDashboardStats = (statsRes, profitRes, driverRating) => {
   // Lợi nhuận = Doanh thu - Hoa hồng (cấn trừ bản chất là thu hoa hồng, không trừ lần nữa)
   const netProfit = Math.max(0, totalRevenue - totalCommission);
 
-return {
-  totalRevenue,
-  totalCommission,
-  totalOffset,
-  netProfit,
-  tripsCompleted: completed,
-  totalPassengers: passengers,
-  rating: Number(driverRating || 5.0).toFixed(1)
-};
+  return {
+    totalRevenue,
+    totalCommission,
+    totalOffset,
+    netProfit,
+    tripsCompleted: completed,
+    totalPassengers: passengers,
+    rating: Number(driverRating || 5.0).toFixed(1)
+  };
 };
 
 const DEBT_TX_META = {
@@ -758,6 +762,8 @@ export default function DriverDashboardScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
+      {isNoelTheme ? <NoelSnowOverlay count={10} /> : null}
       {/* HEADER TÀI XẾ (NHỎ GỌN) */}
       <View style={styles.header}>
         <View style={styles.headerTextContainer}>
@@ -771,6 +777,7 @@ export default function DriverDashboardScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => fetchDashboardData(true, dateRangeRef.current)} tintColor={COLORS.primary} />}
       >
+        <NoelBanner />
 
         {/* SMART FINANCIAL ALERT BANNERS (REQ-P3-04 & REQ-P3-06) */}
         {stripeStatus && stripeStatus.status !== 'ACTIVE' && (

@@ -21,14 +21,18 @@ import PolicyModal from '../components/PolicyModal';
 import { apiService } from '../services/apiService';
 import { NotificationContext } from '../context/NotificationContext';
 import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
+import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
+import NoelBanner from '../components/NoelBanner';
+import NoelSnowOverlay from '../components/NoelSnowOverlay';
+import NoelInnerBackground from '../components/NoelInnerBackground';
 
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8FAFC',
-  surface: '#FFFFFF',
-  primary: '#0ea5e9',
-  primaryDark: '#0284c7',
+  background: THEME_COLORS.background,
+  surface: THEME_COLORS.surface,
+  primary: THEME_COLORS.primary,
+  primaryDark: THEME_COLORS.primaryDark,
   accent: '#f59e0b',
   text: '#0F172A',
   textMuted: '#64748B',
@@ -141,7 +145,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
       // 3. Chuyến đi sắp tới (chỉ hiện chuyến tương lai, tối đa 3)
       const rawBookings = bookingsRes?.data?.result ?? (Array.isArray(bookingsRes?.data) ? bookingsRes.data : []);
       const bookingList = Array.isArray(rawBookings) ? rawBookings : [];
-      
+
       const activeStatuses = ['STARTED', 'CONFIRMED', 'WAITING_DRIVER_APPROVAL', 'PENDING_PAYMENT', 'RESERVED'];
       const candidates = bookingList.filter(b => activeStatuses.includes(b.status));
 
@@ -235,8 +239,10 @@ const CustomerDashboardScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
-      
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <NoelInnerBackground />
+      {isNoelTheme ? <NoelSnowOverlay count={10} /> : null}
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -265,6 +271,8 @@ const CustomerDashboardScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
         </View>
+
+        <NoelBanner />
 
         {/* ── SEARCH BAR HERO ── */}
         <View style={styles.searchHeroContainer}>

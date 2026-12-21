@@ -17,11 +17,19 @@ import RegisterScreen from './src/screens/RegisterScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
 import NoelMusicPlayer from './src/components/NoelMusicPlayer';
+import { THEME_COLORS } from './src/config/seasonalTheme';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0' };
+const COLORS = {
+  background: THEME_COLORS.background,
+  surface: THEME_COLORS.surface,
+  primary: THEME_COLORS.primary,
+  text: '#0F172A',
+  textMuted: '#64748B',
+  border: THEME_COLORS.tabBorder,
+};
 
 function MainTabNavigator() {
   const { unreadCount } = React.useContext(NotificationContext);
@@ -61,14 +69,14 @@ function MainTabNavigator() {
       <Tab.Screen name="Dashboard" component={CustomerDashboardScreen} options={{ tabBarLabel: 'Tổng quan' }} />
       <Tab.Screen name="SearchRide" component={SearchRideScreen} options={{ tabBarLabel: 'Tìm chuyến' }} />
       <Tab.Screen name="MyTrips" component={MyTripsScreen} options={{ tabBarLabel: 'Lịch sử' }} />
-      <Tab.Screen 
-        name="Notifications" 
-        component={NotificationsScreen} 
-        options={{ 
+      <Tab.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{
           tabBarLabel: 'Thông báo',
           tabBarBadge: unreadCount > 0 ? unreadCount : null,
           tabBarBadgeStyle: { backgroundColor: '#ef4444', fontSize: 10 }
-        }} 
+        }}
       />
       <Tab.Screen name="Profile" component={CustomerProfileScreen} options={{ tabBarLabel: 'Hồ sơ' }} />
     </Tab.Navigator>

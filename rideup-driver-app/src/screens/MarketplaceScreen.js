@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import NoelInnerBackground from '../components/NoelInnerBackground';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -23,11 +25,11 @@ import { apiService } from '../services/apiService';
 import DropdownSelect from '../components/DropdownSelect';
 
 const COLORS = {
-  background: '#F8FAFC',
-  surface: '#FFFFFF',
-  primary: '#0ea5e9',
-  primaryDark: '#0284c7',
-  primaryLight: '#E0F2FE',
+  background: THEME_COLORS.background,
+  surface: THEME_COLORS.surface,
+  primary: THEME_COLORS.primary,
+  primaryDark: THEME_COLORS.primaryDark,
+  primaryLight: isNoelTheme ? '#FEF2F2' : '#E0F2FE',
   text: '#0F172A',
   textMuted: '#64748B',
   border: '#E2E8F0',
@@ -739,6 +741,7 @@ export default function MarketplaceScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
       {/* ===== HEADER VỚI SMART LOCATION PILL ===== */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
@@ -1502,11 +1505,11 @@ const styles = StyleSheet.create({
 
   // Header & Smart Location Pill
   header: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: isNoelTheme ? 'transparent' : COLORS.surface,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 10,
-    borderBottomWidth: 1,
+    borderBottomWidth: isNoelTheme ? 0 : 1,
     borderBottomColor: COLORS.border,
   },
   headerTop: {

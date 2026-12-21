@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { THEME_COLORS } from '../config/seasonalTheme';
 import { 
   View, 
   Text, 
@@ -16,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
 
 const COLORS = { 
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', 
+  background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, 
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' 
 };
 const SIZES = { font: 14, medium: 16 };

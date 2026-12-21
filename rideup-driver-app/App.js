@@ -22,11 +22,20 @@ import DriverReviewsScreen from './src/screens/DriverReviewsScreen';
 
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
 import NoelMusicPlayer from './src/components/NoelMusicPlayer';
+import { THEME_COLORS } from './src/config/seasonalTheme';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0', error: '#ef4444' };
+const COLORS = {
+  background: THEME_COLORS.background,
+  surface: THEME_COLORS.surface,
+  primary: THEME_COLORS.primary,
+  text: '#0F172A',
+  textMuted: '#64748B',
+  border: THEME_COLORS.tabBorder,
+  error: '#ef4444',
+};
 
 function MainTabNavigator() {
   const { unreadCount, fetchUnreadCount } = useContext(NotificationContext) || { unreadCount: 0 };

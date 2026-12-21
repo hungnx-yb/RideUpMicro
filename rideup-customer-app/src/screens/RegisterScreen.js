@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { THEME_COLORS } from '../config/seasonalTheme';
 import { 
   View, 
   Text, 
@@ -13,7 +14,7 @@ import {
 } from 'react-native';
 import { apiService } from '../services/apiService';
 
-const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' };
+const COLORS = { background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' };
 const SIZES = { base: 8, small: 12, medium: 16, large: 20, extraLarge: 28, title: 32 };
 
 const RegisterScreen = ({ navigation }) => {

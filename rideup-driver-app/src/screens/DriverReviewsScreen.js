@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import NoelInnerBackground from '../components/NoelInnerBackground';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -41,6 +43,7 @@ export default function DriverReviewsScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
           <Ionicons name="arrow-back" size={24} color="#0F172A" />
@@ -50,7 +53,7 @@ export default function DriverReviewsScreen({ navigation }) {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#0ea5e9" />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={THEME_COLORS.primary} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}
@@ -64,8 +67,10 @@ export default function DriverReviewsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
+  container: { flex: 1, backgroundColor: THEME_COLORS.background },
+  header: isNoelTheme
+    ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: 'transparent' }
+    : { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
   headerBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
   content: { padding: 16, paddingBottom: 40 },

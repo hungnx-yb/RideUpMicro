@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import NoelInnerBackground from '../components/NoelInnerBackground';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
@@ -32,7 +34,7 @@ import { resolveImageUrl } from '../utils/imageUrl';
 const fmtDMY = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 
 const COLORS = {
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',
+  background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
   border: '#E2E8F0', green: '#10b981',
 };
@@ -1310,6 +1312,7 @@ export default function SearchRideScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
       {/* Header */}
       <View style={styles.header}>
         <View>
@@ -2338,7 +2341,9 @@ export default function SearchRideScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
+  header: isNoelTheme
+    ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: 'transparent', zIndex: 10 }
+    : { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
   headerSub: { color: COLORS.primary, fontSize: SIZES.small, fontWeight: 'bold', letterSpacing: 1, marginBottom: 2 },
   headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.text },
 

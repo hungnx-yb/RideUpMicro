@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { THEME_COLORS } from '../config/seasonalTheme';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Linking, Image, ActivityIndicator, ActionSheetIOS, Alert, Modal } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,7 +9,7 @@ import { chatSocket } from '../services/chatSocket';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
-const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0', success: '#10b981' };
+const COLORS = { background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0', success: '#10b981' };
 
 const getMediaUrl = (path) => {
   if (!path) return null;

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import NoelInnerBackground from '../components/NoelInnerBackground';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput,
@@ -10,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiService } from '../services/apiService';
 
 const COLORS = {
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',
+  background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0',
   success: '#10b981', warning: '#f59e0b', error: '#ef4444'
 };
@@ -565,6 +567,7 @@ export default function CreateTripScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View>
@@ -1045,7 +1048,9 @@ const styles = StyleSheet.create({
   fareValue: { fontSize: 14, color: '#0F172A', fontWeight: '800' },
   fareValueSmall: { fontSize: 13, color: '#0F172A', fontWeight: '700' },
   container: { flex: 1, backgroundColor: COLORS.background },
-  header: { padding: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.border, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
+  header: isNoelTheme
+    ? { padding: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: 'transparent', zIndex: 10 }
+    : { padding: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.border, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
   headerAppTitle: { fontSize: 12, fontWeight: 'bold', color: COLORS.primary, letterSpacing: 1, marginBottom: 2 },
   headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.text, marginBottom: 4 },
   headerSub: { fontSize: 14, color: COLORS.textMuted },

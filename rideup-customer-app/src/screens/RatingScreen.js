@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -19,11 +20,11 @@ import { resolveImageUrl } from '../utils/imageUrl';
 import { apiService } from '../services/apiService';
 
 const COLORS = { 
-  background: '#F8FAFC', 
-  surface: '#FFFFFF', 
-  primary: '#0284C7', 
-  primaryLight: '#E0F2FE',
-  primaryBorder: '#BAE6FD',
+  background: THEME_COLORS.background, 
+  surface: THEME_COLORS.surface, 
+  primary: THEME_COLORS.primaryDark, 
+  primaryLight: isNoelTheme ? '#FEF2F2' : '#E0F2FE',
+  primaryBorder: isNoelTheme ? '#FECACA' : '#BAE6FD',
   text: '#0F172A', 
   textSec: '#334155',
   textMuted: '#64748B', 

@@ -1,4 +1,6 @@
 import React, { useState, useCallback, useContext, useRef } from 'react';
+import NoelInnerBackground from '../components/NoelInnerBackground';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import { NotificationContext } from '../context/NotificationContext';
 import {
@@ -20,7 +22,7 @@ import { apiService } from '../services/apiService';
 import { notificationSocket } from '../services/notificationSocket';
 
 const COLORS = {
-  background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9',
+  background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
   border: '#E2E8F0', success: '#10b981', info: '#3b82f6'
 };
@@ -291,6 +293,7 @@ const NotificationsScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
       {/* HEADER */}
       <View style={styles.header}>
         <View>
@@ -424,7 +427,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
   // Header
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
+  header: isNoelTheme
+    ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: 'transparent', zIndex: 10 }
+    : { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: COLORS.surface, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 4, zIndex: 10 },
   headerSub: { color: COLORS.primary, fontSize: SIZES.small, fontWeight: 'bold', letterSpacing: 1, marginBottom: 2 },
   headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   markAllBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(14, 165, 233, 0.1)', alignItems: 'center', justifyContent: 'center' },

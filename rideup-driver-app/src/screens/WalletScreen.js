@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import NoelInnerBackground from '../components/NoelInnerBackground';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -18,9 +20,9 @@ import { apiService } from '../services/apiService';
 import DriverRatingCard from '../components/DriverRatingCard';
 
 const COLORS = {
-  background: '#F8FAFC',
-  surface: '#FFFFFF',
-  primary: '#0EA5E9',
+  background: THEME_COLORS.background,
+  surface: THEME_COLORS.surface,
+  primary: THEME_COLORS.primary,
   stripeBrand: '#6366F1',
   success: '#10B981',
   warning: '#F59E0B',
@@ -288,6 +290,7 @@ export default function WalletScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NoelInnerBackground />
       {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -623,8 +626,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
+    backgroundColor: isNoelTheme ? 'transparent' : COLORS.surface,
+    borderBottomWidth: isNoelTheme ? 0 : 1,
     borderBottomColor: COLORS.border
   },
   backButton: { padding: 6 },
