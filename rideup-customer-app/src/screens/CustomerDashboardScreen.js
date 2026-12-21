@@ -25,6 +25,7 @@ import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
 import NoelBanner from '../components/NoelBanner';
 import NoelSnowOverlay from '../components/NoelSnowOverlay';
 import NoelInnerBackground from '../components/NoelInnerBackground';
+import PromoBannerCarousel from '../components/PromoBannerCarousel';
 
 const { width } = Dimensions.get('window');
 
@@ -364,6 +365,9 @@ const CustomerDashboardScreen = ({ navigation }) => {
             <Text style={styles.coreActionLabel}>Chính sách</Text>
           </TouchableOpacity>
         </View>
+
+        {/* ── BANNER CAROUSEL ── */}
+        <PromoBannerCarousel />
 
         {/* ── ACTIVE / UPCOMING TRIP CARD ── */}
         <View style={styles.sectionWrap}>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import NoelInnerBackground from '../components/NoelInnerBackground';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView,
@@ -491,6 +492,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={s.safe}>
+      <NoelInnerBackground />
       {/* ── TOP BAR ── */}
       <View style={s.topBar}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn} activeOpacity={0.7}>
@@ -1316,7 +1318,9 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
 
   // Top Bar
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.divider, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6 },
+  topBar: isNoelTheme
+    ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: 'transparent' }
+    : { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.divider, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   topTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
 
