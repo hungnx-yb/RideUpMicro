@@ -21,6 +21,7 @@ import WalletScreen from './src/screens/WalletScreen';
 import DriverReviewsScreen from './src/screens/DriverReviewsScreen';
 
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
+import NoelMusicPlayer from './src/components/NoelMusicPlayer';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -120,6 +121,7 @@ export default function App() {
             <Stack.Screen name="DriverReviews" component={DriverReviewsScreen} />
           </Stack.Navigator>
         </NavigationContainer>
+        <NoelMusicPlayer />
       </NotificationProvider>
     </StripeProvider>
   );

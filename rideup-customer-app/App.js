@@ -16,6 +16,7 @@ import CustomerProfileScreen from './src/screens/CustomerProfileScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
+import NoelMusicPlayer from './src/components/NoelMusicPlayer';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -94,6 +95,7 @@ export default function App() {
             <Stack.Screen name="Rating" component={RatingScreen} options={{ headerShown: false }} />
           </Stack.Navigator>
         </NavigationContainer>
+        <NoelMusicPlayer />
       </NotificationProvider>
     </StripeProvider>
   );

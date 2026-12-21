@@ -57,6 +57,50 @@
     transform: none !important;
     transition: none !important;
   }
+  .noel-snowflake,
+  .noel-bulb {
+    animation: none !important;
+  }
+}
+
+/* Hiệu ứng trang trí Noel */
+.noel-snowflake {
+  position: fixed;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 45%, rgba(186, 230, 253, 0.85) 100%);
+  box-shadow: 0 1px 4px rgba(14, 116, 144, 0.18);
+  animation-name: noel-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes noel-snow-fall {
+  0% {
+    transform: translate3d(0, -12px, 0);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 14px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 106vh, 0);
+  }
+}
+
+.noel-bulb {
+  animation: noel-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes noel-twinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
 }
 
 /* Ô chọn (select): thay mũi tên mặc định của trình duyệt bằng mũi tên tự vẽ, cách lề phải 14px */

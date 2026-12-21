@@ -1,17 +1,17 @@
 import React, { useRef, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  SafeAreaView, 
-  KeyboardAvoidingView, 
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   Alert,
   Modal,
-  ScrollView, Image,
+  ScrollView, Image, ImageBackground,
   Linking,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,11 +19,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiService, isDriverProfileMissing } from '../services/apiService';
 import { chatSocket } from '../services/chatSocket';
 import LogoLoadingOverlay, { LOGO_ANIMATION_MS } from '../components/LogoLoadingOverlay';
+import { isNoelTheme } from '../config/seasonalTheme';
+import NoelSnowOverlay from '../components/NoelSnowOverlay';
 
 // Chờ logo chạy đủ một lượt rồi mới vào app
 const MIN_LOADING_MS = LOGO_ANIMATION_MS;
 
-const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' };
+const COLORS = isNoelTheme
+  ? { background: '#F8FAFC', surface: '#FFFFFF', primary: '#C81E1E', text: '#0F172A', textMuted: '#64748B', error: '#dc2626', border: '#E2E8F0' }
+  : { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' };
 const SIZES = { base: 8, small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 32 };
 
 const LoginScreen = ({ navigation }) => {
@@ -160,62 +164,72 @@ const LoginScreen = ({ navigation }) => {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
+  const screenContent = (
+    <SafeAreaView style={[styles.container, isNoelTheme && { backgroundColor: 'transparent' }]}>
+      {isNoelTheme && !loading ? <NoelSnowOverlay count={18} /> : null}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }} enabled={Platform.OS === 'ios'}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.headerContainer}>
-          <Image
-            ref={logoRef}
-            source={require('../../assets/images/vinflash-logo.png')}
-            // Ẩn logo gốc khi màn chờ đang hiện (logo đã "bay" sang màn chờ)
-            style={[styles.logoImage, loading && { opacity: 0 }]}
-            resizeMode="contain"
-            accessibilityLabel="VINFLASH"
-          />
-          <Text style={[styles.subText, loading && { opacity: 0 }]}>Cùng nhau đi muôn nơi</Text>
-        </View>
-
-        <View style={[styles.formContainer, loading && { opacity: 0 }]}>
-          {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-          
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input} placeholder="Nhập email của bạn" placeholderTextColor={COLORS.textMuted}
-              value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address"
-              autoComplete="off" textContentType="none" importantForAutofill="no"
+            <Image
+              ref={logoRef}
+              source={
+                isNoelTheme
+                  ? require('../../assets/images/vinflash-logo-noel.png')
+                  : require('../../assets/images/vinflash-logo.png')
+              }
+              // Ẩn logo gốc khi màn chờ đang hiện (logo đã "bay" sang màn chờ)
+              style={[styles.logoImage, isNoelTheme && styles.logoImageNoel, loading && { opacity: 0 }]}
+              resizeMode="contain"
+              accessibilityLabel="VINFLASH"
             />
+            <Text style={[styles.subText, isNoelTheme && styles.subTextNoel, loading && { opacity: 0 }]}>Cùng nhau đi muôn nơi</Text>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Mật khẩu</Text>
-            <View style={styles.passwordWrapper}>
+          <View style={[styles.formContainer, loading && { opacity: 0 }]}>
+            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Email</Text>
               <TextInput
-                style={styles.passwordInput} placeholder="Nhập mật khẩu" placeholderTextColor={COLORS.textMuted}
-                secureTextEntry={!showPassword} value={password} onChangeText={setPassword}
-                autoComplete="off" textContentType="oneTimeCode" importantForAutofill="no"
+                style={[styles.input, isNoelTheme && styles.inputNoel]} placeholder="Nhập email của bạn" placeholderTextColor={COLORS.textMuted}
+                value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address"
+                autoComplete="off" textContentType="none" importantForAutofill="no"
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
-                <Ionicons name={showPassword ? 'eye-outline' : 'eye-off-outline'} size={20} color={COLORS.textMuted} />
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Mật khẩu</Text>
+              <View style={[styles.passwordWrapper, isNoelTheme && styles.inputNoel]}>
+                <TextInput
+                  style={styles.passwordInput} placeholder="Nhập mật khẩu" placeholderTextColor={COLORS.textMuted}
+                  secureTextEntry={!showPassword} value={password} onChangeText={setPassword}
+                  autoComplete="off" textContentType="oneTimeCode" importantForAutofill="no"
+                />
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
+                  <Ionicons name={showPassword ? 'eye-outline' : 'eye-off-outline'} size={20} color={COLORS.textMuted} />
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity style={styles.forgotLink} onPress={openForgotModal} disabled={loading}>
+                <Text style={styles.forgotLinkText}>Quên mật khẩu?</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.forgotLink} onPress={openForgotModal} disabled={loading}>
-              <Text style={styles.forgotLinkText}>Quên mật khẩu?</Text>
-            </TouchableOpacity>
-          </View>
 
-          <TouchableOpacity style={styles.loginButton} onPress={handleLogin} disabled={loading}>
-            {loading ? <ActivityIndicator color={COLORS.background} /> : <Text style={styles.loginButtonText}>ĐĂNG NHẬP</Text>}
+          <TouchableOpacity
+            style={[styles.loginButton, isNoelTheme && styles.loginButtonNoel]}
+            onPress={handleLogin}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.loginButtonText}>ĐĂNG NHẬP</Text>}
           </TouchableOpacity>
 
-          <View style={[styles.footer, loading && { opacity: 0 }]}>
-            <Text style={styles.footerText}>Chưa có tài khoản? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-              <Text style={styles.registerText}>Đăng ký ngay</Text>
-            </TouchableOpacity>
+            <View style={[styles.footer, loading && { opacity: 0 }]}>
+              <Text style={[styles.footerText, isNoelTheme && styles.footerTextNoel]}>Chưa có tài khoản? </Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+                <Text style={styles.registerText}>Đăng ký ngay</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -292,38 +306,78 @@ const LoginScreen = ({ navigation }) => {
       <LogoLoadingOverlay visible={loading} fromRect={logoRect} />
     </SafeAreaView>
   );
+
+  if (isNoelTheme) {
+    return (
+      <ImageBackground
+        source={require('../../assets/images/noel-login-bg.jpg')}
+        style={styles.bgImage}
+        resizeMode="cover"
+      >
+        {screenContent}
+      </ImageBackground>
+    );
+  }
+
+  return screenContent;
 };
 
 const styles = StyleSheet.create({
+  bgImage: { flex: 1, width: '100%', height: '100%' },
   container: { flex: 1, backgroundColor: COLORS.background },
-  supportButton: { position: 'absolute', top: Platform.OS === 'android' ? 44 : 56, right: 20, padding: 6 },
-  content: { padding: 24, paddingTop: Platform.OS === 'ios' ? 80 : 100, minHeight: '100%' },
-  headerContainer: { alignItems: 'center', marginBottom: 50 },
+  supportButton: { position: 'absolute', top: Platform.OS === 'android' ? 44 : 56, right: 20, padding: 8, backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)' },
+  content: { padding: 24, paddingTop: Platform.OS === 'ios' ? 92 : 108, minHeight: '100%' },
+  headerContainer: { alignItems: 'center', marginBottom: 42 },
   logoText: { fontSize: 48, fontWeight: 'bold', color: COLORS.text, letterSpacing: 1 },
   logoImage: { width: 240, height: 120 },
+  logoImageNoel: { width: 256, height: 142 },
   subText: { fontSize: SIZES.medium, color: COLORS.textMuted, marginTop: 8 },
+  subTextNoel: { color: '#475569', fontWeight: '500', marginTop: 4 },
   formContainer: { width: '100%' },
-  inputContainer: { marginBottom: 20 },
-  label: { color: COLORS.text, fontSize: SIZES.font, marginBottom: 8, fontWeight: '500' },
+  inputContainer: { marginBottom: 18 },
+  label: { color: COLORS.text, fontSize: SIZES.font, marginBottom: 8, fontWeight: '600' },
   input: {
     backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border,
-    borderRadius: 12, padding: 16, color: COLORS.text, fontSize: SIZES.medium,
+    borderRadius: 16, padding: 16, color: COLORS.text, fontSize: SIZES.medium,
+  },
+  inputNoel: {
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
   },
   passwordWrapper: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12,
+    backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16,
   },
   passwordInput: { flex: 1, padding: 16, color: COLORS.text, fontSize: SIZES.medium },
   eyeBtn: { paddingHorizontal: 16 },
   loginButton: {
-    backgroundColor: COLORS.primary, borderRadius: 12, padding: 16, alignItems: 'center',
-    marginTop: 10, shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 5,
+    backgroundColor: COLORS.primary, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 20,
+    alignItems: 'center', justifyContent: 'center', marginTop: 10,
+    shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3, shadowRadius: 12, elevation: 5,
   },
-  loginButtonText: { color: COLORS.background, fontSize: SIZES.medium, fontWeight: 'bold', letterSpacing: 1 },
-  errorText: { color: COLORS.error, fontSize: SIZES.font, marginBottom: 16, textAlign: 'center' },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 32 },
+  loginButtonNoel: {
+    backgroundColor: '#C81E1E',
+    borderRadius: 16,
+    paddingVertical: 17,
+    borderWidth: 1,
+    borderColor: '#EF4444',
+    shadowColor: '#7F1D1D',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.32,
+    shadowRadius: 14,
+    elevation: 6,
+  },
+  loginButtonText: { color: '#FFFFFF', fontSize: SIZES.medium, fontWeight: 'bold', letterSpacing: 1.2 },
+  errorText: { color: COLORS.error, fontSize: SIZES.font, marginBottom: 16, textAlign: 'center', fontWeight: '500' },
+  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 28 },
   footerText: { color: COLORS.textMuted, fontSize: SIZES.medium },
+  footerTextNoel: { color: '#334155' },
   registerText: { color: COLORS.primary, fontWeight: 'bold', fontSize: SIZES.medium },
   forgotLink: { alignSelf: 'flex-end', marginTop: 10 },
   forgotLinkText: { color: COLORS.primary, fontSize: SIZES.font, fontWeight: '600' },
