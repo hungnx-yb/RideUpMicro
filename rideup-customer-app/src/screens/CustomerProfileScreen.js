@@ -331,7 +331,7 @@ const CustomerProfileScreen = ({ navigation }) => {
         <View style={styles.menuSection}>
           <Text style={styles.sectionTitle}>Chung</Text>
           <MenuItem icon="help-circle-outline" title="Trung tâm trợ giúp" onPress={() => setShowHelpModal(true)} />
-          <MenuItem icon="settings-outline" title="Cài đặt ứng dụng" onPress={() => {}} />
+          <MenuItem icon="settings-outline" title="Cài đặt ứng dụng" onPress={() => Alert.alert('Tính năng', 'Cài đặt sắp ra mắt')} />
           <MenuItem icon="document-text-outline" title="Điều khoản & Chính sách" onPress={() => setShowTermsModal(true)} />
         </View>
 
