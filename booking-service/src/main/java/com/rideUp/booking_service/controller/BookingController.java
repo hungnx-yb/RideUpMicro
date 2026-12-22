@@ -6,7 +6,9 @@ import com.rideUp.booking_service.dto.request.PaymentCompletedRequest;
 import com.rideUp.booking_service.dto.request.PaymentFailedRequest;
 import com.rideUp.booking_service.dto.response.ApiResponse;
 import com.rideUp.booking_service.dto.response.BookingResponse;
+import com.rideUp.booking_service.dto.response.CustomerWrappedResponse;
 import com.rideUp.booking_service.service.BookingService;
+import com.rideUp.booking_service.service.CustomerWrappedService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -27,6 +30,17 @@ import java.util.List;
 public class BookingController {
 
     BookingService bookingService;
+    CustomerWrappedService customerWrappedService;
+
+    @GetMapping("/wrapped")
+    public ApiResponse<CustomerWrappedResponse> getCustomerWrapped(
+            @RequestParam(required = false) Integer year
+    ) {
+        return ApiResponse.<CustomerWrappedResponse>builder()
+                .message("Wrapped retrieved successfully")
+                .result(customerWrappedService.getCustomerWrapped(year))
+                .build();
+    }
 
     @GetMapping("/check-duplicate/{tripId}")
     public ApiResponse<Void> checkDuplicateBooking(@PathVariable String tripId) {

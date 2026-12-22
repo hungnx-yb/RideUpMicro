@@ -26,6 +26,7 @@ import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seaso
 import { AppSettingsModal } from '../components/LoginSettingsButton';
 import HelpCenterModal from '../components/HelpCenterModal';
 import CustomerTermsModal from '../components/CustomerTermsModal';
+import WrappedBanner from '../components/WrappedBanner';
 
 const buildColors = () => ({ 
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, 
@@ -318,6 +319,14 @@ const CustomerProfileScreen = ({ navigation }) => {
             </View>
           </View>
           <Ionicons name="chevron-forward" size={20} color={COLORS.textMuted} />
+        </View>
+
+        {/* VINFLASH WRAPPED BANNER (lazy-load API khi bấm vào) */}
+        <View style={{ marginTop: 18 }}>
+          <WrappedBanner
+            year={new Date().getFullYear()}
+            onPress={() => navigation.navigate('VinFlashWrapped', { year: new Date().getFullYear() })}
+          />
         </View>
 
         {/* MENU LIST */}

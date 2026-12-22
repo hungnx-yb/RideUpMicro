@@ -10,7 +10,10 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
-  Modal, Image, ImageBackground,
+  Modal,
+  ScrollView,
+  Image,
+  ImageBackground,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiService } from '../services/apiService';
@@ -129,7 +132,8 @@ const LoginScreen = ({ navigation }) => {
   const screenContent = (
     <SafeAreaView style={[styles.container, isNoelTheme && { backgroundColor: 'transparent' }]}>
       {isNoelTheme && !loading ? <NoelSnowOverlay count={18} /> : null}
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.content}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }} enabled={Platform.OS === 'ios'}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.headerContainer}>
           <Image
             ref={logoRef}
@@ -189,6 +193,7 @@ const LoginScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
 
       {/* Nút cài đặt giao diện & âm thanh (chỉ có ở màn đăng nhập) */}
@@ -266,7 +271,7 @@ const LoginScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   bgImage: { flex: 1, width: '100%', height: '100%' },
   container: { flex: 1, backgroundColor: COLORS.background },
-  content: { flex: 1, justifyContent: 'center', padding: 24 },
+  content: { padding: 24, paddingTop: Platform.OS === 'ios' ? 92 : 108, minHeight: '100%' },
   headerContainer: { alignItems: 'center', marginBottom: 42 },
   logoText: { fontSize: 48, fontWeight: 'bold', color: COLORS.text, letterSpacing: 1 },
   logoImage: { width: 240, height: 120 },

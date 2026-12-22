@@ -77,6 +77,12 @@ export const apiService = {
   getMyBookings: async () => {
     return await apiClient.get('/api/booking/bookings/my-bookings');
   },
+  getCustomerWrapped: async (year) => {
+    return await apiClient.get('/api/booking/bookings/wrapped', {
+      params: year ? { year } : undefined,
+      timeout: 45000,
+    });
+  },
   rateTrip: async (bookingId, payload) => {
     return await apiClient.post('/api/review/reviews', { ...payload, bookingId });
   },

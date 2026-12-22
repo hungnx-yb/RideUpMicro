@@ -15,6 +15,7 @@ import RatingScreen from './src/screens/RatingScreen';
 import CustomerProfileScreen from './src/screens/CustomerProfileScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
+import VinFlashWrappedScreen from './src/screens/VinFlashWrappedScreen';
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
 import NoelMusicPlayer from './src/components/NoelMusicPlayer';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
@@ -102,6 +103,11 @@ function AppContent() {
           <Stack.Screen name="BookingChat" component={BookingChatScreen} options={{ headerShown: false }} />
           <Stack.Screen name="MyTrips" component={MyTripsScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Rating" component={RatingScreen} options={{ headerShown: false }} />
+          <Stack.Screen
+            name="VinFlashWrapped"
+            component={VinFlashWrappedScreen}
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
         </Stack.Navigator>
       </NavigationContainer>
       <NoelMusicPlayer />
