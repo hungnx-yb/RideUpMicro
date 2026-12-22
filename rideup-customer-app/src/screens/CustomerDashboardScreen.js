@@ -21,7 +21,7 @@ import PolicyModal from '../components/PolicyModal';
 import { apiService } from '../services/apiService';
 import { NotificationContext } from '../context/NotificationContext';
 import { DEFAULT_TIMEOUT_CONFIGS, formatDurationVi } from '../utils/policyConfig';
-import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
+import { THEME_COLORS, isNoelTheme, registerThemeRefresh } from '../config/seasonalTheme';
 import NoelBanner from '../components/NoelBanner';
 import NoelSnowOverlay from '../components/NoelSnowOverlay';
 import NoelInnerBackground from '../components/NoelInnerBackground';
@@ -29,7 +29,7 @@ import PromoBannerCarousel from '../components/PromoBannerCarousel';
 
 const { width } = Dimensions.get('window');
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background,
   surface: THEME_COLORS.surface,
   primary: THEME_COLORS.primary,
@@ -41,7 +41,8 @@ const COLORS = {
   success: '#10b981',
   warning: '#f59e0b',
   error: '#ef4444',
-};
+});
+const COLORS = buildColors();
 
 const formatMoney = (val) => {
   if (!val && val !== 0) return '0 đ';
@@ -574,7 +575,7 @@ const CustomerDashboardScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   scrollContent: { paddingBottom: 40 },
 
@@ -1043,6 +1044,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   policyCloseBtnText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default CustomerDashboardScreen;

@@ -30,16 +30,18 @@ import CommissionSimulatorModal from '../components/CommissionSimulatorModal';
 import DocumentScannerModal from '../components/DocumentScannerModal';
 import DriverTermsModal from '../components/DriverTermsModal';
 import { VEHICLE_TYPE_OPTIONS, getVehicleTypeLabel } from '../constants/vehicleTypes';
-import { THEME_COLORS } from '../config/seasonalTheme';
+import { THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
+import { AppSettingsModal } from '../components/LoginSettingsButton';
 
 const SUPABASE_PUBLIC_URL = 'https://tgbtragwxkulpittcjzw.supabase.co/storage/v1/object/public/Ride_Up_Micro/';
 const toStorageUri = (path) => (path ? (path.startsWith('http') ? path : `${SUPABASE_PUBLIC_URL}${path}`) : null);
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
   border: '#E2E8F0', success: '#10b981', warning: '#f59e0b'
-};
+});
+const COLORS = buildColors();
 
 // Helpers chuyển đổi định dạng ngày giữa UI (DD/MM/YYYY) và Backend API (YYYY-MM-DD)
 const formatDateToDisplay = (dateStr) => {
@@ -122,6 +124,7 @@ export default function DriverProfileScreen({ navigation, route }) {
   const [datePickerDate, setDatePickerDate] = useState(new Date(2000, 0, 1));
   const [isVehicleModalVisible, setIsVehicleModalVisible] = useState(false);
   const [isDriverModalVisible, setIsDriverModalVisible] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   // Kéo từ trên xuống để tải lại màn Phương tiện của tôi / Thông tin cá nhân
   const [isVehicleRefreshing, setIsVehicleRefreshing] = useState(false);
   const [isDriverRefreshing, setIsDriverRefreshing] = useState(false);
@@ -623,7 +626,8 @@ export default function DriverProfileScreen({ navigation, route }) {
             <View style={styles.divider} />
             <MenuItem
               icon="settings" title="Cài đặt ứng dụng"
-              onPress={() => Alert.alert('Tính năng', 'Cài đặt sắp ra mắt')}
+              subtitle="Chủ đề giao diện & âm thanh nền"
+              onPress={() => setShowSettingsModal(true)}
             />
             <View style={styles.divider} />
             <MenuItem
@@ -1432,11 +1436,16 @@ export default function DriverProfileScreen({ navigation, route }) {
           fetchProfileData();
         }}
       />
+
+      <AppSettingsModal
+        visible={showSettingsModal}
+        onClose={() => setShowSettingsModal(false)}
+      />
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
   // Header 
@@ -1529,4 +1538,9 @@ const styles = StyleSheet.create({
   bottomBar: { padding: 20, borderTopWidth: 1, borderTopColor: COLORS.border, backgroundColor: COLORS.surface },
   editButton: { flexDirection: 'row', backgroundColor: COLORS.primary, height: 46, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   editButtonText: { color: COLORS.background, fontSize: 14, fontWeight: 'bold' }
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });

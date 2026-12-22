@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { THEME_COLORS } from '../config/seasonalTheme';
+import { useTheme } from '../context/ThemeContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -35,6 +35,7 @@ export const PROMO_BANNERS = [
 ];
 
 export default function PromoBannerCarousel({ banners = PROMO_BANNERS }) {
+  const { themeColors } = useTheme();
   const scrollX = useRef(new Animated.Value(0)).current;
   const listRef = useRef(null);
   const activeIndexRef = useRef(0);
@@ -183,7 +184,7 @@ export default function PromoBannerCarousel({ banners = PROMO_BANNERS }) {
                 styles.dot,
                 active && {
                   width: 18,
-                  backgroundColor: THEME_COLORS.primary,
+                  backgroundColor: themeColors.primary,
                 },
               ]}
             />

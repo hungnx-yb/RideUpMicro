@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
@@ -33,11 +33,12 @@ import { resolveImageUrl } from '../utils/imageUrl';
 
 const fmtDMY = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
   border: '#E2E8F0', green: '#10b981',
-};
+});
+const COLORS = buildColors();
 const SIZES = { small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 32 };
 
 // Helper xóa dấu tiếng Việt để tìm kiếm không dấu / có dấu đều ra
@@ -2339,7 +2340,7 @@ export default function SearchRideScreen({ navigation, route }) {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: isNoelTheme
     ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: 'transparent', zIndex: 10 }
@@ -2940,5 +2941,10 @@ const styles = StyleSheet.create({
   reqChipText: { fontSize: 11, fontWeight: '600', color: COLORS.text },
   reqNoteInput: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, padding: 10, fontSize: 13, color: COLORS.text, minHeight: 60, textAlignVertical: 'top' },
   reqModalActions: { flexDirection: 'row', gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useVideoPlayer } from 'expo-video';
-import { isNoelTheme } from '../config/seasonalTheme';
+import { useTheme } from '../context/ThemeContext';
 
 const BGM_SOURCE = require('../../assets/audio/noel-bgm.mp3');
 // Âm lượng nền vừa phải (0.0 -> 1.0)
@@ -28,7 +28,7 @@ function NoelMusicController() {
         } else if (state === 'background' || state === 'inactive') {
           player.pause();
         }
-      } catch (_e) {}
+      } catch (_e) { }
     });
     return () => sub.remove();
   }, [player]);
@@ -37,6 +37,7 @@ function NoelMusicController() {
 }
 
 export default function NoelMusicPlayer() {
-  if (!isNoelTheme) return null;
+  const { isNoelTheme, soundEnabled } = useTheme();
+  if (!isNoelTheme || !soundEnabled) return null;
   return <NoelMusicController />;
 }

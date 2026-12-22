@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { THEME_COLORS } from '../config/seasonalTheme';
+import { THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Linking, Image, ActivityIndicator, ActionSheetIOS, Alert, Modal } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +9,8 @@ import { chatSocket } from '../services/chatSocket';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
-const COLORS = { background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0', success: '#10b981' };
+const buildColors = () => ({ background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0', success: '#10b981' });
+const COLORS = buildColors();
 
 const getMediaUrl = (path) => {
   if (!path) return null;
@@ -320,7 +321,7 @@ const BookingChatScreen = ({ route, navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -359,6 +360,11 @@ const styles = StyleSheet.create({
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 2 },
   mediaImage: { width: 220, height: 180, borderRadius: 14 },
   mediaVideo: { width: 220, height: 160, borderRadius: 14 },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default BookingChatScreen;

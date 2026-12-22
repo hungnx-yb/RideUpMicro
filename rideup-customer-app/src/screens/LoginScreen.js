@@ -15,18 +15,18 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiService } from '../services/apiService';
 import LogoLoadingOverlay, { LOGO_ANIMATION_MS } from '../components/LogoLoadingOverlay';
-import { isNoelTheme } from '../config/seasonalTheme';
+import { useTheme } from '../context/ThemeContext';
 import NoelSnowOverlay from '../components/NoelSnowOverlay';
+import LoginSettingsButton from '../components/LoginSettingsButton';
 
 // Màn chờ logo chạy đủ một lượt trước khi chuyển màn
 const MIN_LOADING_MS = LOGO_ANIMATION_MS;
 
-const COLORS = isNoelTheme
-  ? { background: '#F8FAFC', surface: '#FFFFFF', primary: '#C81E1E', text: '#0F172A', textMuted: '#64748B', error: '#dc2626', border: '#E2E8F0', success: '#15803d' }
-  : { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' };
+const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' };
 const SIZES = { base: 8, small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 32 };
 
 const LoginScreen = ({ navigation }) => {
+  const { isNoelTheme, themeColors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -165,12 +165,16 @@ const LoginScreen = ({ navigation }) => {
               autoComplete="off" textContentType="oneTimeCode" importantForAutofill="no"
             />
             <TouchableOpacity style={styles.forgotLink} onPress={openForgotModal} disabled={loading}>
-              <Text style={styles.forgotLinkText}>Quên mật khẩu?</Text>
+              <Text style={[styles.forgotLinkText, { color: themeColors.primary }]}>Quên mật khẩu?</Text>
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity
-            style={[styles.loginButton, isNoelTheme && styles.loginButtonNoel]}
+            style={[
+              styles.loginButton,
+              { backgroundColor: themeColors.primary, shadowColor: themeColors.primary },
+              isNoelTheme && styles.loginButtonNoel,
+            ]}
             onPress={handleLogin}
             disabled={loading}
             activeOpacity={0.85}
@@ -181,11 +185,14 @@ const LoginScreen = ({ navigation }) => {
           <View style={styles.footer}>
             <Text style={[styles.footerText, isNoelTheme && styles.footerTextNoel]}>Chưa có tài khoản? </Text>
             <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-              <Text style={styles.registerText}>Đăng ký ngay</Text>
+              <Text style={[styles.registerText, { color: themeColors.primary }]}>Đăng ký ngay</Text>
             </TouchableOpacity>
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Nút cài đặt giao diện & âm thanh (chỉ có ở màn đăng nhập) */}
+      {!loading ? <LoginSettingsButton /> : null}
 
       <Modal
         visible={forgotModalVisible}
@@ -222,7 +229,7 @@ const LoginScreen = ({ navigation }) => {
                 <Text style={styles.modalCancelText}>Hủy</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalSubmitBtn]}
+                style={[styles.modalBtn, styles.modalSubmitBtn, { backgroundColor: themeColors.primary }]}
                 onPress={handleForgotPassword}
                 disabled={forgotLoading}
               >

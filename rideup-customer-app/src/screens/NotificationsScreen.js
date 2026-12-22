@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useContext, useRef } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import { NotificationContext } from '../context/NotificationContext';
 import {
@@ -21,11 +21,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
 import { notificationSocket } from '../services/notificationSocket';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
   border: '#E2E8F0', success: '#10b981', info: '#3b82f6'
-};
+});
+const COLORS = buildColors();
 
 const SIZES = { small: 12, font: 14, medium: 16, large: 20, title: 28 };
 const PAGE_SIZE = 20;
@@ -423,7 +424,7 @@ const NotificationsScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
   // Header
@@ -480,6 +481,11 @@ const styles = StyleSheet.create({
   modalCloseBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.textMuted },
   modalActionBtn: { flex: 1.6, flexDirection: 'row', gap: 6, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   modalActionBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default NotificationsScreen;

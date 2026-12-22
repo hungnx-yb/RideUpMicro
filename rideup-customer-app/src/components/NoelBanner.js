@@ -1,12 +1,13 @@
 import React from 'react';
 import { ImageBackground, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { isNoelTheme } from '../config/seasonalTheme';
+import { useTheme } from '../context/ThemeContext';
 
 export default function NoelBanner({
   title = 'Giáng sinh an lành',
   subtitle = 'Đặt chuyến về nhà ấm áp cùng VinFlash',
 }) {
+  const { isNoelTheme } = useTheme();
   if (!isNoelTheme) return null;
 
   return (

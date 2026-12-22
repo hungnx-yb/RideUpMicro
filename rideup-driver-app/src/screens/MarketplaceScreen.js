@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -24,7 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/apiService';
 import DropdownSelect from '../components/DropdownSelect';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background,
   surface: THEME_COLORS.surface,
   primary: THEME_COLORS.primary,
@@ -37,7 +37,8 @@ const COLORS = {
   warning: '#F59E0B',
   error: '#EF4444',
   chipBg: '#F1F5F9',
-};
+});
+const COLORS = buildColors();
 
 export default function MarketplaceScreen({ navigation, route }) {
   const [requests, setRequests] = useState([]);
@@ -1500,7 +1501,7 @@ export default function MarketplaceScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
   // Header & Smart Location Pill
@@ -2586,4 +2587,9 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     marginTop: 2,
   },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });

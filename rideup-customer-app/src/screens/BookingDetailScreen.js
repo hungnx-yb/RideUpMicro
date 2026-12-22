@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import NoelInnerBackground from '../components/NoelInnerBackground';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -18,7 +18,7 @@ import { resolveImageUrl } from '../utils/imageUrl';
 const { width: SCREEN_W } = Dimensions.get('window');
 
 // ===== DESIGN TOKENS =====
-const COLORS = {
+const buildColors = () => ({
   bg: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, primaryDark: THEME_COLORS.primaryDark,
   text: '#0F172A', textSec: '#475569', textMuted: '#94A3B8',
   green: '#10b981', greenBg: 'rgba(16,185,129,0.08)',
@@ -26,7 +26,8 @@ const COLORS = {
   yellow: '#f59e0b', yellowBg: 'rgba(245,158,11,0.08)',
   red: '#ef4444', redBg: 'rgba(239,68,68,0.08)',
   border: '#E2E8F0', divider: '#F1F5F9',
-};
+});
+const COLORS = buildColors();
 
 // ===== STATUS CONFIG =====
 const STATUS_MAP = {
@@ -223,7 +224,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
       if (newNoti.metadata) {
         try {
           meta = typeof newNoti.metadata === 'string' ? JSON.parse(newNoti.metadata) : newNoti.metadata;
-        } catch (_) {}
+        } catch (_) { }
       }
       const targetBookingId = meta.bookingId || newNoti.bookingId;
       if (!targetBookingId || targetBookingId === booking?.id) {
@@ -1314,7 +1315,7 @@ const InfoRow = ({ icon, label, value }) => (
 );
 
 // ════════════════════════════════ STYLES ════════════════════════════════
-const s = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
 
   // Top Bar
@@ -1676,6 +1677,11 @@ const s = StyleSheet.create({
     fontWeight: '800',
     color: '#fff',
   },
+});
+let s = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  s = buildStyles();
 });
 
 export default BookingDetailScreen;

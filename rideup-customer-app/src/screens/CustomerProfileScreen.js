@@ -22,13 +22,15 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { apiService } from '../services/apiService';
 import { resolveImageUrl } from '../utils/imageUrl';
 import PolicyModal from '../components/PolicyModal';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
+import { AppSettingsModal } from '../components/LoginSettingsButton';
 
-const COLORS = { 
+const buildColors = () => ({ 
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, 
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444', 
   border: '#E2E8F0', disabled: '#CBD5E1', success: '#10b981'
-};
+});
+const COLORS = buildColors();
 const SIZES = { base: 8, small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 28 };
 
 // Helpers chuyển đổi định dạng ngày giữa UI (DD/MM/YYYY) và Backend API (YYYY-MM-DD)
@@ -100,6 +102,7 @@ const CustomerProfileScreen = ({ navigation }) => {
     avatarUrl: ''
   });
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   const [editForm, setEditForm] = useState({
     fullName: '',
@@ -339,7 +342,7 @@ const CustomerProfileScreen = ({ navigation }) => {
         <View style={styles.menuSection}>
           <Text style={styles.sectionTitle}>Chung</Text>
           <MenuItem icon="help-circle-outline" title="Trung tâm trợ giúp" onPress={() => {}} />
-          <MenuItem icon="settings-outline" title="Cài đặt ứng dụng" onPress={() => {}} />
+          <MenuItem icon="settings-outline" title="Cài đặt ứng dụng" onPress={() => setShowSettingsModal(true)} />
           <MenuItem icon="document-text-outline" title="Điều khoản & Chính sách" onPress={() => setShowPolicyModal(true)} />
         </View>
 
@@ -518,11 +521,12 @@ const CustomerProfileScreen = ({ navigation }) => {
       </Modal>
 
       <PolicyModal visible={showPolicyModal} onClose={() => setShowPolicyModal(false)} />
+      <AppSettingsModal visible={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   center: { justifyContent: 'center', alignItems: 'center' },
   
@@ -598,6 +602,11 @@ const styles = StyleSheet.create({
   pickerStyle: { width: '100%', height: 170, backgroundColor: '#FFFFFF' },
   datePickerDoneBtn: { alignSelf: 'flex-end', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: COLORS.primary, borderRadius: 8, marginTop: 8 },
   datePickerDoneText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 }
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default CustomerProfileScreen;

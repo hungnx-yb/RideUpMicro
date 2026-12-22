@@ -10,7 +10,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { chatSocket } from '../services/chatSocket';
 import { notificationSocket } from '../services/notificationSocket';
 import { resolveImageUrl } from '../utils/imageUrl';
-import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
+import { THEME_COLORS, isNoelTheme, registerThemeRefresh } from '../config/seasonalTheme';
 import NoelBanner from '../components/NoelBanner';
 import NoelSnowOverlay from '../components/NoelSnowOverlay';
 import NoelInnerBackground from '../components/NoelInnerBackground';
@@ -18,11 +18,12 @@ import NoelInnerBackground from '../components/NoelInnerBackground';
 
 const { width } = Dimensions.get('window');
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0',
   success: '#10b981', warning: '#f59e0b', error: '#ef4444'
-};
+});
+const COLORS = buildColors();
 
 const formatMoney = (val) => {
   if (!val && val !== 0) return '0 đ';
@@ -1801,7 +1802,7 @@ export default function DriverDashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 },
   headerTextContainer: { flex: 1 },
@@ -2051,4 +2052,9 @@ const styles = StyleSheet.create({
   historyPageBtnDisabled: { backgroundColor: '#F1F5F9' },
   historyPageBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
   historyPageIndicator: { fontSize: 12, fontWeight: '700', color: COLORS.text },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });

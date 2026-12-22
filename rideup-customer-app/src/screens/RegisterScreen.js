@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { THEME_COLORS } from '../config/seasonalTheme';
+import { THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import { 
   View, 
   Text, 
@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 import { apiService } from '../services/apiService';
 
-const COLORS = { background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' };
+const buildColors = () => ({ background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary, text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0', success: '#10b981' });
+const COLORS = buildColors();
 const SIZES = { base: 8, small: 12, medium: 16, large: 20, extraLarge: 28, title: 32 };
 
 const RegisterScreen = ({ navigation }) => {
@@ -129,7 +130,7 @@ const RegisterScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: 24, justifyContent: 'center', minHeight: '100%' },
   title: { fontSize: SIZES.title, fontWeight: 'bold', color: COLORS.primary, marginBottom: 8 },
@@ -146,6 +147,11 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 32 },
   footerText: { color: COLORS.textMuted, fontSize: SIZES.medium },
   loginText: { color: COLORS.primary, fontWeight: 'bold', fontSize: SIZES.medium }
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default RegisterScreen;

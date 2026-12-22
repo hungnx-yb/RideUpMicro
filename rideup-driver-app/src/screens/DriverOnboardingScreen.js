@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { THEME_COLORS } from '../config/seasonalTheme';
+import { THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -26,7 +26,7 @@ import DocumentScannerModal from '../components/DocumentScannerModal';
 import DriverTermsModal from '../components/DriverTermsModal';
 import { VEHICLE_TYPE_OPTIONS } from '../constants/vehicleTypes';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background,
   surface: THEME_COLORS.surface,
   primary: THEME_COLORS.primary,
@@ -37,7 +37,8 @@ const COLORS = {
   success: '#10b981',
   warning: '#f59e0b',
   error: '#ef4444',
-};
+});
+const COLORS = buildColors();
 
 
 export default function DriverOnboardingScreen({ navigation }) {
@@ -2108,7 +2109,7 @@ export default function DriverOnboardingScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   center: { justifyContent: 'center', alignItems: 'center' },
   scrollContent: { paddingHorizontal: 16, paddingBottom: 120 },
@@ -2520,4 +2521,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });

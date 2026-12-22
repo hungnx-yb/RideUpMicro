@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView, FlatList,
@@ -12,11 +12,12 @@ import { apiService } from '../services/apiService';
 import { notificationSocket } from '../services/notificationSocket';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0',
   success: '#10b981', warning: '#f59e0b', error: '#ef4444'
-};
+});
+const COLORS = buildColors();
 
 const formatMoney = (val) => {
   if (!val) return '0 đ';
@@ -1646,7 +1647,7 @@ export default function DriverTripsScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: isNoelTheme
     ? { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: 'transparent', zIndex: 10 }
@@ -1917,4 +1918,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });

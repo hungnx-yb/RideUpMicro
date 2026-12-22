@@ -22,23 +22,14 @@ import DriverReviewsScreen from './src/screens/DriverReviewsScreen';
 
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
 import NoelMusicPlayer from './src/components/NoelMusicPlayer';
-import { THEME_COLORS } from './src/config/seasonalTheme';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const COLORS = {
-  background: THEME_COLORS.background,
-  surface: THEME_COLORS.surface,
-  primary: THEME_COLORS.primary,
-  text: '#0F172A',
-  textMuted: '#64748B',
-  border: THEME_COLORS.tabBorder,
-  error: '#ef4444',
-};
-
 function MainTabNavigator() {
   const { unreadCount, fetchUnreadCount } = useContext(NotificationContext) || { unreadCount: 0 };
+  const { themeColors } = useTheme();
 
   // Provider được mount từ trước khi đăng nhập (chưa có token) nên phải tải lại số chưa đọc
   // + kết nối socket khi vào màn chính, và mỗi lần app quay lại foreground.
@@ -57,13 +48,13 @@ function MainTabNavigator() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
+          backgroundColor: themeColors.surface,
+          borderTopColor: themeColors.tabBorder,
           borderTopWidth: 1,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarActiveTintColor: themeColors.primary,
+        tabBarInactiveTintColor: '#64748B',
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
 
@@ -95,7 +86,7 @@ function MainTabNavigator() {
         options={{ 
           tabBarLabel: 'Thông báo',
           tabBarBadge: unreadCount > 0 ? unreadCount : null,
-          tabBarBadgeStyle: { backgroundColor: COLORS.error, color: '#fff', fontSize: 10 }
+          tabBarBadgeStyle: { backgroundColor: '#ef4444', color: '#fff', fontSize: 10 }
         }} 
       />
       <Tab.Screen name="Profile" component={DriverProfileScreen} options={{ tabBarLabel: 'Hồ sơ' }} />
@@ -107,31 +98,50 @@ const STRIPE_PUBLISHABLE_KEY = "pk_test_51Tnh1VCbDzrK5kTtfmmaD9oTXwuIzcgGGwn65xw
 
 import { navigationRef } from './src/services/navigationRef';
 
+function AppContent() {
+  const { theme, themeColors, isReady } = useTheme();
+  const navStateRef = React.useRef(undefined);
+  if (!isReady) return null;
+
+  return (
+    <NotificationProvider>
+      <NavigationContainer
+        key={theme}
+        ref={navigationRef}
+        initialState={navStateRef.current}
+        onStateChange={(state) => {
+          navStateRef.current = state;
+        }}
+      >
+        <StatusBar style="dark" />
+        <Stack.Navigator 
+          initialRouteName="Login"
+          screenOptions={{
+            headerShown: false,
+            cardStyle: { backgroundColor: themeColors.background }
+          }}
+        >
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Register" component={RegisterScreen} />
+          <Stack.Screen name="DriverOnboarding" component={DriverOnboardingScreen} />
+          <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+          <Stack.Screen name="Chat" component={BookingChatScreen} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="Wallet" component={WalletScreen} />
+          <Stack.Screen name="DriverReviews" component={DriverReviewsScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+      <NoelMusicPlayer />
+    </NotificationProvider>
+  );
+}
+
 export default function App() {
   return (
     <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
-      <NotificationProvider>
-        <NavigationContainer ref={navigationRef}>
-          <StatusBar style="dark" />
-          <Stack.Navigator 
-            initialRouteName="Login"
-            screenOptions={{
-              headerShown: false,
-              cardStyle: { backgroundColor: '#F8FAFC' }
-            }}
-          >
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
-            <Stack.Screen name="DriverOnboarding" component={DriverOnboardingScreen} />
-            <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-            <Stack.Screen name="Chat" component={BookingChatScreen} />
-            <Stack.Screen name="Notifications" component={NotificationsScreen} />
-            <Stack.Screen name="Wallet" component={WalletScreen} />
-            <Stack.Screen name="DriverReviews" component={DriverReviewsScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
-        <NoelMusicPlayer />
-      </NotificationProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </StripeProvider>
   );
 }

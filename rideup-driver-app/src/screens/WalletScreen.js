@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -19,7 +19,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { apiService } from '../services/apiService';
 import DriverRatingCard from '../components/DriverRatingCard';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background,
   surface: THEME_COLORS.surface,
   primary: THEME_COLORS.primary,
@@ -32,7 +32,8 @@ const COLORS = {
   border: '#E2E8F0',
   gold: '#D97706',
   cardBgLight: '#F1F5F9'
-};
+});
+const COLORS = buildColors();
 
 // Hạn mức mặc định khi chưa tải được cấu hình từ server (Admin có thể thay đổi)
 const DEFAULT_DEBT_LIMIT = 500000;
@@ -617,7 +618,7 @@ export default function WalletScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   header: {
@@ -982,4 +983,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.textMuted
   }
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });

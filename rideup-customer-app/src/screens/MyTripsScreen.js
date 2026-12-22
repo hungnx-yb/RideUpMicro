@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import {
   View, Text, StyleSheet, SafeAreaView,
   ActivityIndicator, FlatList, TouchableOpacity, RefreshControl, ScrollView,
@@ -12,11 +12,12 @@ import { apiService } from '../services/apiService';
 import { useStripe } from '@stripe/stripe-react-native';
 import InvitationCard from '../components/InvitationCard';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', error: '#ef4444',
   border: '#E2E8F0', green: '#10b981', blue: '#3b82f6',
-};
+});
+const COLORS = buildColors();
 const SIZES = { small: 12, font: 14, medium: 16, large: 20, extraLarge: 24 };
 
 // Helper xóa dấu tiếng Việt để tìm kiếm không dấu / có dấu đều ra
@@ -1726,7 +1727,7 @@ const MyTripsScreen = ({ navigation, route }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
   header: isNoelTheme
@@ -2279,6 +2280,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: COLORS.primary,
   },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default MyTripsScreen;

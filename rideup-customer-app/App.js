@@ -17,22 +17,14 @@ import RegisterScreen from './src/screens/RegisterScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
 import { NotificationProvider, NotificationContext } from './src/context/NotificationContext';
 import NoelMusicPlayer from './src/components/NoelMusicPlayer';
-import { THEME_COLORS } from './src/config/seasonalTheme';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const COLORS = {
-  background: THEME_COLORS.background,
-  surface: THEME_COLORS.surface,
-  primary: THEME_COLORS.primary,
-  text: '#0F172A',
-  textMuted: '#64748B',
-  border: THEME_COLORS.tabBorder,
-};
-
 function MainTabNavigator() {
   const { unreadCount } = React.useContext(NotificationContext);
+  const { themeColors } = useTheme();
 
   return (
     <Tab.Navigator
@@ -40,13 +32,13 @@ function MainTabNavigator() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border || COLORS.background,
+          backgroundColor: themeColors.surface,
+          borderTopColor: themeColors.tabBorder || themeColors.background,
           borderTopWidth: 1,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarActiveTintColor: themeColors.primary,
+        tabBarInactiveTintColor: '#64748B',
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
 
@@ -85,26 +77,44 @@ function MainTabNavigator() {
 
 const STRIPE_PUBLISHABLE_KEY = "pk_test_51Tnh1VCbDzrK5kTtfmmaD9oTXwuIzcgGGwn65xwB9vdB3JVuNQ7FALsVkad3s11A11MWmSqDwiV0Apq6GSWoqeLu00KUtkUqZ5";
 
+function AppContent() {
+  const { theme, isReady } = useTheme();
+  const navStateRef = React.useRef(undefined);
+  if (!isReady) return null;
+
+  return (
+    <NotificationProvider>
+      <NavigationContainer
+        key={theme}
+        initialState={navStateRef.current}
+        onStateChange={(state) => {
+          navStateRef.current = state;
+        }}
+      >
+        <StatusBar style="auto" />
+        <Stack.Navigator initialRouteName="Login">
+          <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Main" component={MainTabNavigator} options={{ headerShown: false }} />
+          <Stack.Screen name="SearchRide" component={SearchRideScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Search" component={SearchRideScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="BookingDetail" component={BookingDetailScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="BookingChat" component={BookingChatScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="MyTrips" component={MyTripsScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Rating" component={RatingScreen} options={{ headerShown: false }} />
+        </Stack.Navigator>
+      </NavigationContainer>
+      <NoelMusicPlayer />
+    </NotificationProvider>
+  );
+}
+
 export default function App() {
   return (
     <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
-      <NotificationProvider>
-        <NavigationContainer>
-          <StatusBar style="auto" />
-          <Stack.Navigator initialRouteName="Login">
-            <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Main" component={MainTabNavigator} options={{ headerShown: false }} />
-            <Stack.Screen name="SearchRide" component={SearchRideScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Search" component={SearchRideScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="BookingDetail" component={BookingDetailScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="BookingChat" component={BookingChatScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="MyTrips" component={MyTripsScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Rating" component={RatingScreen} options={{ headerShown: false }} />
-          </Stack.Navigator>
-        </NavigationContainer>
-        <NoelMusicPlayer />
-      </NotificationProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </StripeProvider>
   );
 }

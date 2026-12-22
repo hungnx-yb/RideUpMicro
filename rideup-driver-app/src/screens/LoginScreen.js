@@ -19,18 +19,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiService, isDriverProfileMissing } from '../services/apiService';
 import { chatSocket } from '../services/chatSocket';
 import LogoLoadingOverlay, { LOGO_ANIMATION_MS } from '../components/LogoLoadingOverlay';
-import { isNoelTheme } from '../config/seasonalTheme';
+import { useTheme } from '../context/ThemeContext';
 import NoelSnowOverlay from '../components/NoelSnowOverlay';
+import LoginSettingsButton from '../components/LoginSettingsButton';
 
 // Chờ logo chạy đủ một lượt rồi mới vào app
 const MIN_LOADING_MS = LOGO_ANIMATION_MS;
 
-const COLORS = isNoelTheme
-  ? { background: '#F8FAFC', surface: '#FFFFFF', primary: '#C81E1E', text: '#0F172A', textMuted: '#64748B', error: '#dc2626', border: '#E2E8F0' }
-  : { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' };
+const COLORS = { background: '#F8FAFC', surface: '#FFFFFF', primary: '#0ea5e9', text: '#0F172A', textMuted: '#64748B', error: '#ef4444', border: '#E2E8F0' };
 const SIZES = { base: 8, small: 12, font: 14, medium: 16, large: 20, extraLarge: 24, title: 32 };
 
 const LoginScreen = ({ navigation }) => {
+  const { isNoelTheme, themeColors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -210,12 +210,16 @@ const LoginScreen = ({ navigation }) => {
                 </TouchableOpacity>
               </View>
               <TouchableOpacity style={styles.forgotLink} onPress={openForgotModal} disabled={loading}>
-                <Text style={styles.forgotLinkText}>Quên mật khẩu?</Text>
+                <Text style={[styles.forgotLinkText, { color: themeColors.primary }]}>Quên mật khẩu?</Text>
               </TouchableOpacity>
             </View>
 
           <TouchableOpacity
-            style={[styles.loginButton, isNoelTheme && styles.loginButtonNoel]}
+            style={[
+              styles.loginButton,
+              { backgroundColor: themeColors.primary, shadowColor: themeColors.primary },
+              isNoelTheme && styles.loginButtonNoel,
+            ]}
             onPress={handleLogin}
             disabled={loading}
             activeOpacity={0.85}
@@ -226,32 +230,15 @@ const LoginScreen = ({ navigation }) => {
             <View style={[styles.footer, loading && { opacity: 0 }]}>
               <Text style={[styles.footerText, isNoelTheme && styles.footerTextNoel]}>Chưa có tài khoản? </Text>
               <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                <Text style={styles.registerText}>Đăng ký ngay</Text>
+                <Text style={[styles.registerText, { color: themeColors.primary }]}>Đăng ký ngay</Text>
               </TouchableOpacity>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Nút hỗ trợ góc trên bên phải, giống màn Hồ sơ */}
-      {!loading ? (
-        <TouchableOpacity
-          style={styles.supportButton}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          onPress={() =>
-            Alert.alert(
-              'Hỗ trợ & Khiếu nại',
-              'Liên hệ tổng đài 1900 1900 hoặc tới văn phòng để được hỗ trợ.',
-              [
-                { text: 'Đóng', style: 'cancel' },
-                { text: 'Gọi 1900 1900', onPress: () => Linking.openURL('tel:19001900') },
-              ]
-            )
-          }
-        >
-          <Ionicons name="headset" size={24} color={COLORS.primary} />
-        </TouchableOpacity>
-      ) : null}
+      {/* Nút cài đặt giao diện & âm thanh (thay nút hỗ trợ ở màn đăng nhập) */}
+      {!loading ? <LoginSettingsButton /> : null}
 
       <Modal
         visible={forgotModalVisible}
@@ -288,7 +275,7 @@ const LoginScreen = ({ navigation }) => {
                 <Text style={styles.modalCancelText}>Hủy</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalSubmitBtn]}
+                style={[styles.modalBtn, styles.modalSubmitBtn, { backgroundColor: themeColors.primary }]}
                 onPress={handleForgotPassword}
                 disabled={forgotLoading}
               >

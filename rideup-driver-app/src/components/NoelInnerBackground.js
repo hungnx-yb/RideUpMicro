@@ -1,8 +1,9 @@
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { isNoelTheme } from '../config/seasonalTheme';
+import { useTheme } from '../context/ThemeContext';
 
 export default function NoelInnerBackground() {
+  const { isNoelTheme } = useTheme();
   if (!isNoelTheme) return null;
 
   return (

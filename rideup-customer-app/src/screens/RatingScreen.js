@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { THEME_COLORS, isNoelTheme } from '../config/seasonalTheme';
+import { THEME_COLORS, isNoelTheme, registerThemeRefresh } from '../config/seasonalTheme';
 import {
   View,
   Text,
@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { resolveImageUrl } from '../utils/imageUrl';
 import { apiService } from '../services/apiService';
 
-const COLORS = { 
+const buildColors = () => ({ 
   background: THEME_COLORS.background, 
   surface: THEME_COLORS.surface, 
   primary: THEME_COLORS.primaryDark, 
@@ -38,7 +38,8 @@ const COLORS = {
   successBorder: '#A7F3D0',
   successText: '#065F46',
   cardBg: '#FFFFFF',
-};
+});
+const COLORS = buildColors();
 
 const QUICK_TAGS = [
   'Lái xe an toàn',
@@ -440,7 +441,7 @@ const RatingScreen = ({ route, navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   container: { 
     flex: 1, 
     backgroundColor: COLORS.background 
@@ -729,6 +730,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.textMuted,
   },
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
 
 export default RatingScreen;

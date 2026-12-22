@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import NoelInnerBackground from '../components/NoelInnerBackground';
-import { isNoelTheme, THEME_COLORS } from '../config/seasonalTheme';
+import { isNoelTheme, THEME_COLORS, registerThemeRefresh } from '../config/seasonalTheme';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput,
@@ -11,11 +11,12 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiService } from '../services/apiService';
 
-const COLORS = {
+const buildColors = () => ({
   background: THEME_COLORS.background, surface: THEME_COLORS.surface, primary: THEME_COLORS.primary,
   text: '#0F172A', textMuted: '#64748B', border: '#E2E8F0',
   success: '#10b981', warning: '#f59e0b', error: '#ef4444'
-};
+});
+const COLORS = buildColors();
 
 const SEAT_OPTIONS = ['1', '2', '3', '4', '7'];
 const PRICE_OPTIONS = ['100000', '150000', '200000', '250000', '300000'];
@@ -1038,7 +1039,7 @@ export default function CreateTripScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   fareCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(14, 165, 233, 0.08)', borderRadius: 12, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.25)', paddingVertical: 10, paddingHorizontal: 12, marginBottom: 12 },
   fareCardError: { backgroundColor: 'rgba(239, 68, 68, 0.06)', borderColor: 'rgba(239, 68, 68, 0.35)' },
   fareCardHint: { fontSize: 12.5, color: '#64748B' },
@@ -1185,4 +1186,9 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     lineHeight: 15,
   }
+});
+let styles = buildStyles();
+registerThemeRefresh(() => {
+  Object.assign(COLORS, buildColors());
+  styles = buildStyles();
 });
