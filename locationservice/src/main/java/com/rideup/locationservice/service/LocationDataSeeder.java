@@ -25,8 +25,10 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -41,6 +43,11 @@ public class LocationDataSeeder {
     );
 
     private static final long DELAY_BETWEEN_PROVINCE_MS = 2_000;
+    private static final int MAX_WARD_ROUNDS = 5;
+    private static final long COOLDOWN_BETWEEN_ROUNDS_MS = 60_000;
+    private static final int OVERPASS_QUERY_TIMEOUT_S = 90;
+    // Sau sáp nhập 2025, xã/phường/đặc khu trên OSM nằm ở admin_level=6 (level 8 chỉ còn dữ liệu cũ)
+    private static final int WARD_ADMIN_LEVEL = 6;
 
     private final ProvinceRepository provinceRepository;
     private final WardRepository wardRepository;
@@ -55,6 +62,10 @@ public class LocationDataSeeder {
 
     @Value("${location.seeding.initial-backoff-ms:1500}")
     private long initialBackoffMs;
+
+    // Cả nước có 3.321 đơn vị cấp xã, chừa biên cho phần OSM chưa cập nhật
+    @Value("${location.seeding.min-expected-wards:3300}")
+    private long minExpectedWards;
 
 
     @EventListener(ApplicationReadyEvent.class)
@@ -107,95 +118,81 @@ public class LocationDataSeeder {
             return;
         }
 
-        long provinceCount = provinceRepository.count();
-        long wardCount = wardRepository.count();
-
-        if (provinceCount > 0 && wardCount > 0) {
-            log.info("[LocationSeeder] Province/ward data already exists – skipping seed.");
-            return;
-        }
-
-        if (provinceCount > 0) {
-            log.info("[LocationSeeder] Provinces exist but wards are empty – seeding wards only...");
-            try {
-                backfillMissingProvinceCodes();
-                seedWardsOnly();
-                log.info("[LocationSeeder] Ward-only seed completed successfully.");
-            } catch (Exception ex) {
-                log.error("[LocationSeeder] Ward-only seed failed: {}", ex.getMessage(), ex);
-            }
-            return;
-        }
-
-        log.info("[LocationSeeder] Province table is empty – starting data seed from Overpass API...");
         try {
-            seedAll();
-            log.info("[LocationSeeder] Seed completed successfully.");
+            if (provinceRepository.count() == 0) {
+                log.info("[LocationSeeder] Province table is empty – seeding provinces from Overpass API...");
+                List<Province> provinces = fetchAndSaveProvinces(createHttpClient());
+                log.info("[LocationSeeder] Saved {} provinces.", provinces.size());
+            }
+
+            // Chỉ bỏ qua khi dữ liệu ward đã (gần) đủ, để lần cào dở dang được bù ở lần khởi động sau
+            long wardCount = wardRepository.count();
+            if (wardCount >= minExpectedWards) {
+                log.info("[LocationSeeder] Ward data is complete ({} wards) – skipping seed.", wardCount);
+                return;
+            }
+
+            log.info("[LocationSeeder] Only {}/{} wards – syncing missing wards...", wardCount, minExpectedWards);
+            backfillMissingProvinceCodes();
+            seedWards();
         } catch (Exception ex) {
             log.error("[LocationSeeder] Seed failed: {}", ex.getMessage(), ex);
         }
     }
 
 
-    private void seedAll() throws InterruptedException {
-        RestTemplate http = restTemplateBuilder
-                .setConnectTimeout(Duration.ofSeconds(15))
-                .setReadTimeout(Duration.ofSeconds(30))
-                .build();
+    private void seedWards() throws InterruptedException {
+        RestTemplate http = createHttpClient();
+        List<Province> pending = provinceRepository.findAll();
+        int totalSaved = 0;
 
-        List<Province> provinces = fetchAndSaveProvinces(http);
-        log.info("[LocationSeeder] Saved {} provinces.", provinces.size());
-
-        int totalWards = 0;
-        for (Province province : provinces) {
-            try {
-                int count = fetchAndSaveWards(http, province);
-                totalWards += count;
-                log.info("[LocationSeeder]  → {} wards for {}", count, province.getName());
-            } catch (Exception ex) {
-                log.warn("[LocationSeeder]  ↳ Could not fetch wards for {}: {}",
-                        province.getName(), ex.getMessage());
+        for (int round = 1; round <= MAX_WARD_ROUNDS && !pending.isEmpty(); round++) {
+            if (round > 1) {
+                // Overpass thường đang quá tải/giới hạn tốc độ, nghỉ lâu dần trước khi thử lại
+                long cooldownMs = COOLDOWN_BETWEEN_ROUNDS_MS * (round - 1);
+                log.info("[LocationSeeder] Waiting {}s before retrying {} provinces...", cooldownMs / 1000, pending.size());
+                Thread.sleep(cooldownMs);
             }
-            Thread.sleep(DELAY_BETWEEN_PROVINCE_MS);
+            List<Province> failed = new ArrayList<>();
+            for (Province province : pending) {
+                try {
+                    int count = fetchAndSaveWards(http, province);
+                    totalSaved += count;
+                    log.info("[LocationSeeder]  → {} new wards for {}", count, province.getName());
+                } catch (Exception ex) {
+                    failed.add(province);
+                    log.warn("[LocationSeeder]  ↳ Could not fetch wards for {} (round {}): {}",
+                            province.getName(), round, ex.getMessage());
+                }
+                Thread.sleep(DELAY_BETWEEN_PROVINCE_MS);
+            }
+            pending = failed;
         }
-        log.info("[LocationSeeder] Total wards saved: {}", totalWards);
+
+        if (!pending.isEmpty()) {
+            log.error("[LocationSeeder] Wards still missing for {} provinces: {}. Restart the service to retry.",
+                    pending.size(), pending.stream().map(Province::getName).toList());
+        }
+        log.info("[LocationSeeder] Saved {} new wards, {} in total.", totalSaved, wardRepository.count());
     }
 
-    private void seedWardsOnly() throws InterruptedException {
-        RestTemplate http = restTemplateBuilder
+    private RestTemplate createHttpClient() {
+        return restTemplateBuilder
                 .setConnectTimeout(Duration.ofSeconds(15))
-                .setReadTimeout(Duration.ofSeconds(30))
+                .setReadTimeout(Duration.ofSeconds(OVERPASS_QUERY_TIMEOUT_S + 10))
                 .build();
-
-        List<Province> provinces = provinceRepository.findAll();
-        int totalWards = 0;
-        for (Province province : provinces) {
-            try {
-                int count = fetchAndSaveWards(http, province);
-                totalWards += count;
-                log.info("[LocationSeeder]  → {} wards for {}", count, province.getName());
-            } catch (Exception ex) {
-                log.warn("[LocationSeeder]  ↳ Could not fetch wards for {}: {}",
-                        province.getName(), ex.getMessage());
-            }
-            Thread.sleep(DELAY_BETWEEN_PROVINCE_MS);
-        }
-        log.info("[LocationSeeder] Total wards saved (ward-only mode): {}", totalWards);
     }
 
     private void backfillMissingProvinceCodes() {
-        RestTemplate http = restTemplateBuilder
-                .setConnectTimeout(Duration.ofSeconds(15))
-                .setReadTimeout(Duration.ofSeconds(30))
-                .build();
+        RestTemplate http = createHttpClient();
 
         String query =
-                "[out:json][timeout:30];" +
+                "[out:json][timeout:90];" +
                         "area[\"ISO3166-1\"=\"VN\"][admin_level=2];" +
                         "rel(area)[\"admin_level\"=\"4\"][\"boundary\"=\"administrative\"];" +
                         "out tags;";
 
-        Map<String, Object> body = callOverpass(http, query, 30_000);
+        Map<String, Object> body = callOverpass(http, query);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> elements = (List<Map<String, Object>>) body.get("elements");
         if (elements == null || elements.isEmpty()) {
@@ -236,12 +233,12 @@ public class LocationDataSeeder {
     @Transactional
     public List<Province> fetchAndSaveProvinces(RestTemplate http) {
         String query =
-                "[out:json][timeout:30];" +
+                "[out:json][timeout:90];" +
                         "area[\"ISO3166-1\"=\"VN\"][admin_level=2];" +
                         "rel(area)[\"admin_level\"=\"4\"][\"boundary\"=\"administrative\"];" +
                         "out tags center;";
 
-        Map<String, Object> body = callOverpass(http, query, 30_000);
+        Map<String, Object> body = callOverpass(http, query);
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> elements = (List<Map<String, Object>>) body.get("elements");
@@ -278,46 +275,32 @@ public class LocationDataSeeder {
     }
 
 
-    @Transactional
-    public int fetchAndSaveWards(RestTemplate http, Province province) {
+    private int fetchAndSaveWards(RestTemplate http, Province province) {
         if (province.getOsmId() == null) return 0;
 
-        int saved = doFetchWards(http, province, 8);
-        if (saved == 0) {
-            log.debug("[LocationSeeder]  ↳ Retrying {} with admin_level=6", province.getName());
-            saved = doFetchWards(http, province, 6);
-        }
-        return saved;
-    }
-
-    private int doFetchWards(RestTemplate http, Province province, int adminLevel) {
         String query = String.format(
-                "[out:json][timeout:30];" +
-                "area(%d)->.provArea;" +
+                "[out:json][timeout:%d];" +
+                        "area(%d)->.provArea;" +
                         "rel(area.provArea)[\"admin_level\"=\"%d\"][\"boundary\"=\"administrative\"];" +
                         "out tags center;",
-            toOverpassAreaId(province.getOsmId()), adminLevel);
+                OVERPASS_QUERY_TIMEOUT_S, toOverpassAreaId(province.getOsmId()), WARD_ADMIN_LEVEL);
 
-        Map<String, Object> body;
-        try {
-            body = callOverpass(http, query, 35_000);
-        } catch (Exception ex) {
-            log.warn("[LocationSeeder]   ↳ Overpass error for {} (level {}): {}",
-                    province.getName(), adminLevel, ex.getMessage());
-            return 0;
-        }
+        Map<String, Object> body = callOverpass(http, query);
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> elements = (List<Map<String, Object>>) body.get("elements");
-        if (elements == null || elements.isEmpty()) return 0;
+        if (elements == null || elements.isEmpty()) {
+            // Tỉnh nào cũng có xã/phường, kết quả rỗng nghĩa là truy vấn hỏng -> cần thử lại
+            throw new IllegalStateException("Overpass returned no wards");
+        }
+
+        // Bỏ qua ward đã tồn tại (idempotent), chỉ truy vấn DB một lần cho cả tỉnh
+        Set<Long> existingOsmIds = wardRepository.findExistingOsmIds(
+                elements.stream().map(el -> toLong(el.get("id"))).toList());
 
         List<Ward> wards = elements.stream()
                 .filter(el -> el.get("tags") != null && el.get("center") != null)
-                .filter(el -> {
-                    // Bỏ qua ward đã tồn tại (idempotent)
-                    Long osmId = toLong(el.get("id"));
-                    return osmId == null || !wardRepository.existsByOsmId(osmId);
-                })
+                .filter(el -> !existingOsmIds.contains(toLong(el.get("id"))))
                 .map(el -> {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> tags   = (Map<String, Object>) el.get("tags");
@@ -345,11 +328,11 @@ public class LocationDataSeeder {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> callOverpass(RestTemplate http, String query, int timeoutMs) {
+    private Map<String, Object> callOverpass(RestTemplate http, String query) {
         RuntimeException lastFailure = null;
         for (String endpoint : OVERPASS_URLS) {
             try {
-                return postWithRetry(http, endpoint, query, timeoutMs);
+                return postWithRetry(http, endpoint, query);
             } catch (RuntimeException ex) {
                 lastFailure = ex;
                 log.warn("[LocationSeeder] Overpass endpoint failed {}: {}", endpoint, ex.getMessage());
@@ -360,7 +343,7 @@ public class LocationDataSeeder {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> postWithRetry(RestTemplate http, String endpoint, String query, int timeoutMs) {
+    private Map<String, Object> postWithRetry(RestTemplate http, String endpoint, String query) {
         long backoff = initialBackoffMs;
 
         for (int attempt = 1; attempt <= maxRetries; attempt++) {
@@ -377,6 +360,11 @@ public class LocationDataSeeder {
                 Map<String, Object> response = http.postForObject(endpoint, request, Map.class);
                 if (response == null) {
                     throw new RuntimeException("Empty response from Overpass");
+                }
+                // Overpass trả HTTP 200 kèm "remark" khi hết giờ/hết bộ nhớ, dữ liệu khi đó bị thiếu
+                Object remark = response.get("remark");
+                if (remark != null && remark.toString().contains("runtime error")) {
+                    throw new RuntimeException("Incomplete Overpass result: " + remark);
                 }
                 return response;
             } catch (HttpStatusCodeException ex) {

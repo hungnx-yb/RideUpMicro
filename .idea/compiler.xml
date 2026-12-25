@@ -9,6 +9,7 @@
         <outputRelativeToContentRoot value="true" />
         <module name="api-gateway" />
         <module name="discovery-server" />
+        <module name="demo (2)" />
         <module name="demo (1)" />
         <module name="demo" />
         <module name="ai-service" />
@@ -20,6 +21,7 @@
       <module name="api-gateway" options="-parameters" />
       <module name="demo" options="-parameters" />
       <module name="demo (1)" options="-parameters" />
+      <module name="demo (2)" options="-parameters" />
       <module name="discovery-server" options="-parameters" />
     </option>
   </component>

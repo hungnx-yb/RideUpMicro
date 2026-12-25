@@ -7,12 +7,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface WardRepository extends JpaRepository<Ward, String> {
     List<Ward> findByProvinceId(String provinceId);
-    boolean existsByOsmId(Long osmId);
+
+    @Query("SELECT w.osmId FROM Ward w WHERE w.osmId IN :osmIds")
+    Set<Long> findExistingOsmIds(@Param("osmIds") Collection<Long> osmIds);
 
     @Query(value = """
     SELECT * 
