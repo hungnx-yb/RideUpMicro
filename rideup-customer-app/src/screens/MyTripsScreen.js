@@ -1436,16 +1436,11 @@ const MyTripsScreen = ({ navigation, route }) => {
             {/* Header */}
             <View style={styles.confirmModalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={styles.confirmHeaderIconBox}>
-                  <Ionicons name="car-sport" size={20} color={COLORS.primary} />
-                </View>
                 <View>
                   <Text style={styles.confirmHeaderTitle}>Xác nhận chốt chuyến</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                    <Text style={styles.confirmHeaderSub}>Đồng ý lời mời</Text>
                     {selectedInviteData?.invitation?.tripId && (
                       <View style={styles.confirmTripIdBadge}>
-                        <Ionicons name="barcode-outline" size={11} color={COLORS.primary} />
                         <Text style={styles.confirmTripIdText}>
                           Mã: #{selectedInviteData.invitation.tripId.length > 12 ? selectedInviteData.invitation.tripId.slice(0, 8).toUpperCase() : selectedInviteData.invitation.tripId}
                         </Text>
@@ -1497,12 +1492,6 @@ const MyTripsScreen = ({ navigation, route }) => {
                       )}
                     </View>
                   </View>
-                  {selectedInviteData?.invitation?.driverPhone ? (
-                    <View style={styles.confirmPhoneBadge}>
-                      <Ionicons name="call" size={12} color="#0284c7" />
-                      <Text style={styles.confirmPhoneText}>{selectedInviteData.invitation.driverPhone}</Text>
-                    </View>
-                  ) : null}
                 </View>
 
                 {/* Car Details */}
@@ -1524,16 +1513,6 @@ const MyTripsScreen = ({ navigation, route }) => {
 
               {/* Route Info */}
               <View style={styles.confirmSectionBox}>
-                <Text style={styles.confirmSectionTitle}>LỘ TRÌNH ĐÓN TRẢ</Text>
-                
-                {selectedInviteData?.invitation?.departureTime && (
-                  <View style={styles.confirmTimeRow}>
-                    <Ionicons name="time" size={14} color={COLORS.primary} />
-                    <Text style={styles.confirmTimeText}>
-                      Khởi hành: {new Date(selectedInviteData.invitation.departureTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} • {new Date(selectedInviteData.invitation.departureTime).toLocaleDateString('vi-VN')}
-                    </Text>
-                  </View>
-                )}
 
                 <View style={styles.confirmRoutePoint}>
                   <View style={[styles.confirmDot, { backgroundColor: COLORS.green }]} />
@@ -1581,8 +1560,7 @@ const MyTripsScreen = ({ navigation, route }) => {
                     <Ionicons name="cash-outline" size={20} color="#10B981" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.invitePaymentTitle}>Tiền mặt trực tiếp</Text>
-                    <Text style={styles.invitePaymentSub}>Thanh toán cho tài xế sau khi chuyến đi hoàn tất</Text>
+                    <Text style={styles.invitePaymentTitle}>Tiền mặt</Text>
                   </View>
                   <View style={[styles.inviteRadioCircle, invitePaymentMethod === 'CASH' && styles.inviteRadioCircleActive]}>
                     {invitePaymentMethod === 'CASH' && <View style={styles.inviteRadioDot} />}
@@ -1619,11 +1597,8 @@ const MyTripsScreen = ({ navigation, route }) => {
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <Text style={[styles.invitePaymentTitle, !isStripeAllowedForInvite && { color: COLORS.textMuted }]}>
-                        Thẻ ATM / Visa / Mastercard
+                        Thẻ
                       </Text>
-                      <View style={styles.inviteEscrowBadge}>
-                        <Text style={styles.inviteEscrowBadgeText}>🛡️ Escrow</Text>
-                      </View>
                     </View>
                     <Text style={styles.invitePaymentSub}>
                       {isStripeAllowedForInvite
@@ -1650,7 +1625,7 @@ const MyTripsScreen = ({ navigation, route }) => {
                   </Text>
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <Text style={{ fontSize: 13, color: COLORS.textMuted }}>Hình thức chọn</Text>
+                  <Text style={{ fontSize: 13, color: COLORS.textMuted }}>Hình thức thanh toán</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <Ionicons
                       name={invitePaymentMethod === 'STRIPE' ? 'card-outline' : 'cash-outline'}
@@ -1658,7 +1633,7 @@ const MyTripsScreen = ({ navigation, route }) => {
                       color={invitePaymentMethod === 'STRIPE' ? COLORS.primary : COLORS.green}
                     />
                     <Text style={{ fontSize: 13, fontWeight: '600', color: invitePaymentMethod === 'STRIPE' ? COLORS.primary : COLORS.green }}>
-                      {invitePaymentMethod === 'STRIPE' ? 'Thẻ Stripe Escrow' : 'Tiền mặt khi lên xe'}
+                      {invitePaymentMethod === 'STRIPE' ? 'Thẻ' : 'Tiền mặt'}
                     </Text>
                   </View>
                 </View>
@@ -2028,7 +2003,9 @@ const buildStyles = () => StyleSheet.create({
   confirmTimeHeroBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     borderRadius: 14,
     padding: 12,
     marginBottom: 12,
@@ -2044,14 +2021,14 @@ const buildStyles = () => StyleSheet.create({
   confirmTimeHeroSub: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: '#64748B',
     letterSpacing: 0.8,
     marginBottom: 2,
   },
   confirmTimeHeroMain: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#0F172A',
   },
   confirmSectionBox: {
     backgroundColor: '#F8FAFC',
@@ -2072,20 +2049,6 @@ const buildStyles = () => StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.text,
-  },
-  confirmPhoneBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E0F2FE',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  confirmPhoneText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0284c7',
   },
   confirmCarRow: {
     flexDirection: 'row',
