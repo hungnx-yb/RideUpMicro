@@ -190,7 +190,6 @@ export default function AdminTripStatsPage() {
   return (
     <AdminLayout
       title="Thống kê chuyến đi"
-      subtitle="Số chuyến xe theo ngày khởi hành, tách theo trạng thái."
       icon={FaChartLine}
       actions={(
         <Button variant="secondary" onClick={loadStats} disabled={isLoading}>

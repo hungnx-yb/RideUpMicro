@@ -169,7 +169,6 @@ function AdminCustomerManagementPage() {
   return (
     <AdminLayout
       title="Quản lý khách hàng"
-      subtitle="Tra cứu tài khoản khách hàng, lọc theo trạng thái xác thực, ngày tạo tài khoản và xem chi tiết."
       icon={FaUserFriends}
       actions={(
         <Button variant="secondary" onClick={loadCustomers} disabled={isLoading}>

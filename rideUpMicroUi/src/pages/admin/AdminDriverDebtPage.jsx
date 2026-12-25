@@ -157,7 +157,6 @@ function AdminDriverDebtPage() {
   return (
     <AdminLayout
       title="Công nợ"
-      subtitle="Theo dõi công nợ hoa hồng của tài xế, xem lịch sử biến động. Hệ thống tự động nhắc nợ khi tài xế đạt 80% hạn mức."
       icon={FaUserLock}
     >
       <section className="mb-6 grid gap-4 sm:grid-cols-3">

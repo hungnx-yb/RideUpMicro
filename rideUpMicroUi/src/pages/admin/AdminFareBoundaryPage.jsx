@@ -104,7 +104,6 @@ function AdminFareBoundaryPage() {
   return (
     <AdminLayout
       title="Khung giá cước theo km"
-      subtitle="Chặn tài xế phá giá hoặc đội giá: giá vé 1 ghế phải nằm trong [Quãng đường × giá sàn, Quãng đường × giá trần]. Quãng đường = khoảng cách giữa tâm 2 tỉnh × hệ số đường bộ. Chuyến nội tỉnh không áp dụng."
       icon={FaRoute}
       actions={(
         <>

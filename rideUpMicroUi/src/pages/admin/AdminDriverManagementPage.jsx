@@ -907,7 +907,6 @@ function AdminDriverManagementPage() {
   return (
     <AdminLayout
       title="Quản lý tài xế"
-      subtitle="Tra cứu toàn bộ tài xế đã gửi hồ sơ, lọc theo trạng thái hồ sơ, phương tiện, khả năng nhận chuyến và xem chi tiết giấy tờ."
       icon={FaUsers}
       actions={(
         <Button variant="secondary" onClick={loadDrivers} disabled={isLoading}>

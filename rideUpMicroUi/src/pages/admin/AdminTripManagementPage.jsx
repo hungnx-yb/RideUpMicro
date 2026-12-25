@@ -417,7 +417,6 @@ function AdminTripManagementPage() {
   return (
     <AdminLayout
       title="Quản lý chuyến xe"
-      subtitle="Tra cứu toàn bộ chuyến xe tài xế đã tạo, lọc theo trạng thái, tuyến đường, ngày khởi hành và xem chi tiết chuyến."
       icon={FaCarSide}
       actions={(
         <Button variant="secondary" onClick={loadTrips} disabled={isLoading}>

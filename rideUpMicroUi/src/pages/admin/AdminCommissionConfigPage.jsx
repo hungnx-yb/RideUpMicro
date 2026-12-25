@@ -174,7 +174,6 @@ function AdminCommissionConfigPage() {
   return (
     <AdminLayout
       title="Hoa hồng & Uy tín"
-      subtitle="Thiết lập chính sách hoa hồng cá nhân hóa theo Rating và Điểm uy tín, hạn mức nợ tiền mặt và ngưỡng uy tín tối thiểu nhận chuyến. Thay đổi có hiệu lực ngay, không cần triển khai lại hệ thống."
       icon={FaPercentage}
       actions={(
         <Button onClick={handleSave} disabled={isLoading || isSaving || hasErrors}>
@@ -405,34 +404,7 @@ function AdminCommissionConfigPage() {
             </div>
           </Card>
 
-          <Card title="Bảng tham chiếu nhanh" icon={FaWallet}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[320px] text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase text-slate-400">
-                    <th className="pb-2">Hồ sơ</th>
-                    <th className="pb-2">Rating</th>
-                    <th className="pb-2">Uy tín</th>
-                    <th className="pb-2 text-right">
-                      <span className="rounded bg-orange-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-orange-700">
-                        R_final
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {SAMPLE_PROFILES.map((profile) => (
-                    <tr key={profile.label} className="border-t border-slate-100">
-                      <td className="py-2 font-semibold text-slate-700">{profile.label}</td>
-                      <td className="py-2">{profile.rating}★</td>
-                      <td className="py-2">{profile.reputation}</td>
-                      <td className="py-2 text-right font-bold text-orange-600">{simulateRate(form, profile.rating, profile.reputation).final}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+
         </div>
       </div>
       {toastElement}

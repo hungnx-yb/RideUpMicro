@@ -162,7 +162,6 @@ function AdminBroadcastPage() {
   return (
     <AdminLayout
       title="Phát sóng thông báo"
-      subtitle="Soạn và gửi thông báo hàng loạt: thay đổi chính sách, cảnh báo thời tiết/tuyến đường, bảo trì hệ thống, hoặc thông điệp tới nhóm tài xế theo điểm uy tín."
       icon={FaBroadcastTower}
       actions={(
         <>
