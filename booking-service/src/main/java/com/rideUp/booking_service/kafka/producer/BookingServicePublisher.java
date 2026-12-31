@@ -5,13 +5,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rideUp.booking_service.dto.event.BookingCancelledEvent;
 import com.rideUp.booking_service.dto.event.BookingConfirmedEvent;
 import com.rideUp.booking_service.dto.event.PaymentRequestedEvent;
+import com.rideUp.booking_service.kafka.outbox.OutboxWriter;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BookingServicePublisher {
 
-    KafkaTemplate<String, String> kafkaTemplate;
+    OutboxWriter outboxWriter;
     ObjectMapper objectMapper;
 
     @NonFinal
@@ -46,8 +46,8 @@ public class BookingServicePublisher {
     public void publishPaymentRequested(PaymentRequestedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(paymentRequestedTopic, event.getBookingId(), payload);
-            log.info("Published PaymentRequestedEvent eventId={}, bookingId={}, paymentMethod={}, correlationId={}",
+            outboxWriter.append(paymentRequestedTopic, event.getBookingId(), payload);
+            log.info("Queued PaymentRequestedEvent eventId={}, bookingId={}, paymentMethod={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getPaymentMethod(), event.getCorrelationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize PaymentRequestedEvent", ex);
@@ -57,8 +57,8 @@ public class BookingServicePublisher {
     public void publishBookingConfirmed(BookingConfirmedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingConfirmedTopic, event.getBookingId(), payload);
-            log.info("Published BookingConfirmedEvent eventId={}, bookingId={}, correlationId={}",
+            outboxWriter.append(bookingConfirmedTopic, event.getBookingId(), payload);
+            log.info("Queued BookingConfirmedEvent eventId={}, bookingId={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getCorrelationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingConfirmedEvent", ex);
@@ -68,8 +68,8 @@ public class BookingServicePublisher {
     public void publishBookingCancelled(BookingCancelledEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingCancelledTopic, event.getBookingId(), payload);
-            log.info("Published BookingCancelledEvent eventId={}, bookingId={}, correlationId={}",
+            outboxWriter.append(bookingCancelledTopic, event.getBookingId(), payload);
+            log.info("Queued BookingCancelledEvent eventId={}, bookingId={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getCorrelationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingCancelledEvent", ex);
@@ -80,8 +80,8 @@ public class BookingServicePublisher {
     public void publishBookingCancellRequest(BookingCancelledEvent event) {
         try{
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingCancellRequestTopic, event.getBookingId(), payload);
-            log.info("Published BookingCancellRequestEvent eventId={}, bookingId={}, correlationId={}",
+            outboxWriter.append(bookingCancellRequestTopic, event.getBookingId(), payload);
+            log.info("Queued BookingCancellRequestEvent eventId={}, bookingId={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getCorrelationId());
         }
         catch (JsonProcessingException ex){
@@ -100,8 +100,8 @@ public class BookingServicePublisher {
     public void publishBookingWaitingApproval(com.rideUp.booking_service.dto.event.BookingWaitingApprovalEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingWaitingApprovalTopic, event.getBookingId(), payload);
-            log.info("Published BookingWaitingApprovalEvent eventId={}, bookingId={}, correlationId={}",
+            outboxWriter.append(bookingWaitingApprovalTopic, event.getBookingId(), payload);
+            log.info("Queued BookingWaitingApprovalEvent eventId={}, bookingId={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getCorrelationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingWaitingApprovalEvent", ex);
@@ -111,8 +111,8 @@ public class BookingServicePublisher {
     public void publishBookingCompleted(com.rideUp.booking_service.dto.event.BookingCompletedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingCompletedTopic, event.getBookingId(), payload);
-            log.info("Published BookingCompletedEvent eventId={}, bookingId={}, correlationId={}",
+            outboxWriter.append(bookingCompletedTopic, event.getBookingId(), payload);
+            log.info("Queued BookingCompletedEvent eventId={}, bookingId={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getCorrelationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingCompletedEvent", ex);
@@ -122,8 +122,8 @@ public class BookingServicePublisher {
     public void publishBookingRejected(com.rideUp.booking_service.dto.event.BookingRejectedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingRejectedTopic, event.getBookingId(), payload);
-            log.info("Published BookingRejectedEvent eventId={}, bookingId={}, correlationId={}",
+            outboxWriter.append(bookingRejectedTopic, event.getBookingId(), payload);
+            log.info("Queued BookingRejectedEvent eventId={}, bookingId={}, correlationId={}",
                     event.getEventId(), event.getBookingId(), event.getCorrelationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingRejectedEvent", ex);
@@ -137,8 +137,8 @@ public class BookingServicePublisher {
     public void publishMarketplaceBookingCreated(com.rideUp.booking_service.dto.event.MarketplaceBookingCreatedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingMarketplaceCreatedTopic, event.getBookingId(), payload);
-            log.info("Published MarketplaceBookingCreatedEvent bookingId={}, invitationId={}",
+            outboxWriter.append(bookingMarketplaceCreatedTopic, event.getBookingId(), payload);
+            log.info("Queued MarketplaceBookingCreatedEvent bookingId={}, invitationId={}",
                     event.getBookingId(), event.getInvitationId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize MarketplaceBookingCreatedEvent", ex);
@@ -156,8 +156,8 @@ public class BookingServicePublisher {
     public void publishBookingModificationRequested(com.rideUp.booking_service.dto.event.BookingModificationRequestedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingModificationRequestedTopic, event.getBookingId(), payload);
-            log.info("Published BookingModificationRequestedEvent eventId={}, modId={}, bookingId={}",
+            outboxWriter.append(bookingModificationRequestedTopic, event.getBookingId(), payload);
+            log.info("Queued BookingModificationRequestedEvent eventId={}, modId={}, bookingId={}",
                     event.getEventId(), event.getModificationId(), event.getBookingId());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingModificationRequestedEvent", ex);
@@ -167,8 +167,8 @@ public class BookingServicePublisher {
     public void publishBookingModificationResolved(com.rideUp.booking_service.dto.event.BookingModificationResolvedEvent event) {
         try {
             String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(bookingModificationResolvedTopic, event.getBookingId(), payload);
-            log.info("Published BookingModificationResolvedEvent eventId={}, modId={}, status={}",
+            outboxWriter.append(bookingModificationResolvedTopic, event.getBookingId(), payload);
+            log.info("Queued BookingModificationResolvedEvent eventId={}, modId={}, status={}",
                     event.getEventId(), event.getModificationId(), event.getStatus());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize BookingModificationResolvedEvent", ex);

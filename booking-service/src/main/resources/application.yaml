@@ -1,4 +1,10 @@
 spring:
+  # Nhiều luồng để relay chờ Kafka không chặn các job quét hết hạn
+  task:
+    scheduling:
+      pool:
+        size: 3
+
   application:
     name: booking-service
 
@@ -129,6 +135,8 @@ app:
 booking:
   expire:
     fixed-delay-ms: 30000
+  outbox:
+    fixed-delay-ms: 2000
   cancellation-cutoff-hours: ${BOOKING_CANCELLATION_CUTOFF_HOURS:2}
 
 location:

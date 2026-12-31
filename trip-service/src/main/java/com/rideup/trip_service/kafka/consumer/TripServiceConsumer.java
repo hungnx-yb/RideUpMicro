@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rideup.trip_service.dto.event.BookingCancelledEvent;
 import com.rideup.trip_service.dto.request.SeatReleaseRequest;
-import com.rideup.trip_service.service.TripService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -23,12 +22,11 @@ import org.springframework.transaction.annotation.Transactional;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TripServiceConsumer {
 
-    TripService tripService;
+    com.rideup.trip_service.service.SeatReleaseEventHandler seatReleaseEventHandler;
     com.rideup.trip_service.service.TripRequestService tripRequestService;
     ObjectMapper objectMapper;
 
     @RetryableTopic(exclude = {JsonProcessingException.class})
-    @Transactional
     @KafkaListener(
             topics = "${app.kafka.topics.booking-cancelled}",
             groupId = "${spring.kafka.consumer.group-id}"
@@ -38,7 +36,8 @@ public class TripServiceConsumer {
         log.info("[BookingCancelledEvent] eventId={}, bookingId={}, tripId={}, correlationId={}",
                 event.getEventId(), event.getBookingId(), event.getTripId(), event.getCorrelationId());
         if (event.getSeatCount() != null && event.getSeatCount() > 0) {
-            tripService.releaseSeats(
+            seatReleaseEventHandler.releaseOnce(
+                    event.getEventId(),
                     SeatReleaseRequest.builder()
                             .tripId(event.getTripId())
                             .seatCount(event.getSeatCount())
